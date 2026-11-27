@@ -6,7 +6,7 @@ It enables Claude to interpret, summarize, and extract relevant information from
 
 ## Metadata
 - **Name**: analyse
-- **Version**: 1.0.0
+- **Version**: 1.5.5
 - **Author**: AI-KIDO Team
 - **Category**: analysis / comprehension
 - **Metadata tokens**: ~100 (loaded on each invocation)

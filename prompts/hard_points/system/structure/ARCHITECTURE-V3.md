@@ -1,6 +1,6 @@
 # Architecture V3.0 - Multi-Index Scalable
 
-> **Version**: 3.0 | **Date**: 2025-12-09 | **Status**: Specification
+> **Version**: 1.5.5 | **Date**: 2025-12-09 | **Status**: Specification
 >
 > Scalable multi-index architecture for managing large file volumes (10K+) with constant O(1) performance.
 

@@ -1,6 +1,6 @@
 # Agent-Aikido-Helper
 
-**Version**: 1.4.0  
+**Version**: 1.5.5  
 **Type**: User assistance & pedagogy agent  
 **Domain**: Usage, understanding, and exploitation of the AI-KIDO Memory Bank
 

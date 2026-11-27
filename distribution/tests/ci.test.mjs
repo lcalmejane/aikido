@@ -64,6 +64,19 @@ test('release tag lookup distinguishes a missing tag from transport failure', t 
   assert.throws(() => run('check-tag'), /Invalid release version/);
 });
 
+test('npm release check uses the synchronized package version', t => {
+  const previous = process.env.VERSION;
+  const manifest = JSON.parse(readFileSync(new URL('../npm/package.json', import.meta.url), 'utf8'));
+  process.env.VERSION = manifest.version;
+  t.after(() => {
+    if (previous === undefined) delete process.env.VERSION;
+    else process.env.VERSION = previous;
+  });
+  const calls = intercept(t, { status: 1, stdout: '' });
+  run('npm-check');
+  assert.deepEqual(calls[0].args, ['view', `${manifest.name}@${manifest.version}`, 'version']);
+});
+
 test('CI release preparation uses explicit arguments and verifies the resulting tree', t => {
   const calls = intercept(t);
   const originalRead = childProcess.execFileSync;

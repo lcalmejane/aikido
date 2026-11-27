@@ -7,7 +7,7 @@ It ensures compliance with naming conventions, the tree depth defined in the har
 ## Metadata
 ```yaml
 name: "Structure"
-version: "V3.1"
+version: "1.5.5"
 author: "AI-KIDO Team"
 category: "System – Structure Management"
 metadata_tokens: 102

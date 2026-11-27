@@ -6,7 +6,7 @@ It enables Claude to query, filter, and retrieve relevant information from docum
 
 ## Metadata
 - **Name**: search
-- **Version**: 1.0.0
+- **Version**: 1.5.5
 - **Author**: AI-KIDO Team
 - **Category**: search / exploration
 - **Metadata tokens** ≈ 100

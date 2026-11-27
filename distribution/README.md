@@ -30,6 +30,15 @@ command interpreter. Git, npm and the approved Claude validator remain native
 tool dependencies. Publishing remains manual and refuses existing release tags
 or an existing temporary worktree; branch and tag are pushed atomically.
 
+## Source version maintenance
+
+`npm/package.json` owns the release `version` and the separate hard-point
+`formatVersion`. From the repository root, run
+`node distribution/scripts/version-sync.mjs --check` to report out-of-sync
+metadata, or `--write` to update it. The check runs in CI and before release.
+Skill `metadata.source` values must be JSON-quoted YAML strings; examples in
+document bodies and private Task Stores are not rewritten.
+
 ## Choose an assistant
 
 See the [host integration guide](docs/host-integrations.md) for package

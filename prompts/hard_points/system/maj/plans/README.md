@@ -1,6 +1,6 @@
 # AI-KIDO Update Plans
 
-> **Version** : 2.0 | **Date** : 2026-01-05 | **Type** : System Documentation
+> **Version** : 1.5.5 | **Date** : 2026-01-05 | **Type** : System Documentation
 
 ## 🎯 Plans Architecture
 

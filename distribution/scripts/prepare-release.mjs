@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDistribution } from './build.mjs';
+import { assertVersions } from './version-sync.mjs';
 import { validatePackage } from '../lib/package.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -89,7 +90,10 @@ function releaseReadme(version, hosts) {
 export function prepareRelease({ outDir, sourceRevision, version, checkSource = true }) {
   if (!/^[0-9a-f]{40}$/.test(sourceRevision ?? '')) throw new Error('A release requires a full lowercase 40-character source SHA');
   if (!VERSION.test(version ?? '')) throw new Error('A release requires a semantic version x.y.z[-prerelease]');
-  if (checkSource) assertReleaseSource(sourceRevision);
+  if (checkSource) {
+    assertVersions();
+    assertReleaseSource(sourceRevision);
+  }
 
   const outputRoot = resolve(outDir);
   const report = buildDistribution({ outDir: outputRoot, sourceRevision, version });

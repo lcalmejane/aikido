@@ -7,7 +7,7 @@ model: inherit
 
 # AI-KIDO Orchestrator
 
-> **Version**: 2.0 | **Date**: 2026-10-09 | **Status**: Active | **Truth Source**: User specification + runtime capabilities + [JSON contract](../system/orchestrator/contract.schema.json)
+> **Version**: 1.5.5 | **Date**: 2026-10-09 | **Status**: Active | **Truth Source**: User specification + runtime capabilities + [JSON contract](../system/orchestrator/contract.schema.json)
 
 Internal agent/persona/mode: identical name and single canonical specification.
 Do NOT load `/prompts/index.md`; use the hard points directly.

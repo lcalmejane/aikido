@@ -7,7 +7,7 @@ This Skill manages the complete AI-KIDO system update process: it detects the pr
 | Field          | Value                               |
 |----------------|-------------------------------------|
 | **Name**       | maj                                 |
-| **Version**    | 1.0.0                               |
+| **Version**    | 1.5.5                               |
 | **Author**     | AI-KIDO Team                        |
 | **Category**   | update                              |
 | **Tokens**     | ~100                                |

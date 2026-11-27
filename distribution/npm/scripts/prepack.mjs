@@ -7,6 +7,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDistribution } from '../../scripts/build.mjs';
 import { assertReleaseSource } from '../../scripts/prepare-release.mjs';
+import { assertVersions } from '../../scripts/version-sync.mjs';
 
 const NPM_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const REPO = resolve(NPM_ROOT, '..', '..');
@@ -17,6 +18,7 @@ const docsTarget = join(NPM_ROOT, 'docs');
 
 let sourceRevision = 'uncommitted';
 if (process.env.AIKIDO_NPM_ALLOW_DIRTY !== '1') {
+  assertVersions();
   sourceRevision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: REPO, encoding: 'utf8' }).trim();
   assertReleaseSource(sourceRevision); // refuses to publish bytes that differ from the commit
 }

@@ -2,6 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { appendFileSync, cpSync, existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { assertVersions } from './version-sync.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 function execute(program, args, options = {}) {
@@ -78,6 +79,7 @@ function npmPackage() {
   return resolve(root, 'distribution/npm');
 }
 function npmCheck() {
+  assertVersions();
   const manifest = JSON.parse(readFileSync(join(npmPackage(), 'package.json'), 'utf8'));
   if (manifest.version !== version()) throw new Error(`npm package version ${manifest.version} does not match ${version()}`);
   const probe = spawnSync('npm', ['view', `${manifest.name}@${manifest.version}`, 'version'], { cwd: root, encoding: 'utf8', shell: false });
@@ -93,6 +95,7 @@ function npmPublish() {
 
 export function run(stage) {
   if (stage === 'tests') {
+    assertVersions();
     execute(process.execPath, ['--test', ...tests([
       'distribution/tests', 'prompts/hard_points/system/orchestrator',
       'prompts/hard_points/system/skill-manage', 'prompts/hard_points/system/refactoring/scripts',

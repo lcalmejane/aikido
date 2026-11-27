@@ -12,7 +12,7 @@ contains unsafe and unavailable operations. For managed installations, prefer
 the packaged Node planner below; review its output and obtain approval before
 applying. If the required safe workflow is unavailable, stop and report it.
 
-> **Version**: 3.0 | **Architecture**: Modular Plans V2.0 | **Role**: Orchestrator
+> **Version**: 1.5.5 | **Architecture**: Modular Plans V2.0 | **Role**: Orchestrator
 
 ---
 

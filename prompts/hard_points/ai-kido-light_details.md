@@ -1,6 +1,6 @@
 # AI-KIDO LIGHT - Practical Guide for Lightweight Bases
 
-> **Version**: 1.3.1-LIGHT | **Usage**: Lightweight AI-KIDO configuration for unit agents
+> **Version**: 1.5.5 | **Mode**: LIGHT | **Usage**: Lightweight AI-KIDO configuration for unit agents
 >
 > This document defines the specific rules for initializing and managing an AI-KIDO base in LIGHT mode.
 
