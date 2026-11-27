@@ -39,6 +39,8 @@ test('full CI covers all test families and propagates process failure', t => {
   assert.throws(() => run('tests'), /failed \(7\)/);
   assert.ok(calls[0].args.includes('prompts/hard_points/system/orchestrator/runtime.test.mjs'));
   assert.ok(calls[0].args.includes('prompts/hard_points/system/skill-manage/skill-manage.test.mjs'));
+  assert.ok(calls[0].args.includes('prompts/hard_points/system/optimize/automation-score.test.mjs'));
+  assert.ok(calls[0].args.includes('prompts/hard_points/system/optimize/compile.test.mjs'));
   assert.throws(() => run('unknown'), /Unknown CI stage/);
 });
 

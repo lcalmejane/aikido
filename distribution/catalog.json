@@ -52,6 +52,7 @@
     { "name": "aikido-workflow", "source": "prompts/hard_points/system/aikido-workflow" },
     { "name": "analyse", "source": "prompts/hard_points/system/analyse" },
     { "name": "maj", "source": "prompts/hard_points/system/maj" },
+    { "name": "optimize", "source": "prompts/hard_points/system/optimize" },
     { "name": "orchestrator", "source": "prompts/hard_points/system/orchestrator" },
     { "name": "refactoring", "source": "prompts/hard_points/system/refactoring" },
     { "name": "search", "source": "prompts/hard_points/system/search" },

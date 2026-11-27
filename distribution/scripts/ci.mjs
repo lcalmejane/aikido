@@ -96,6 +96,7 @@ export function run(stage) {
     execute(process.execPath, ['--test', ...tests([
       'distribution/tests', 'prompts/hard_points/system/orchestrator',
       'prompts/hard_points/system/skill-manage', 'prompts/hard_points/system/refactoring/scripts',
+      'prompts/hard_points/system/optimize',
     ])]);
   } else if (stage === 'compatibility') {
     execute(process.execPath, ['--test', ...tests(['distribution/tests'],
