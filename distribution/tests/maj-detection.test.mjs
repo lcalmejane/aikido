@@ -158,6 +158,8 @@ test('unreadable prompts does not silently become MONO', (t) => {
 
 const versionFixtures = [
   ['standard', '> **Version**: 1.3.0 | Date: fixture\n', '1.3.0'],
+  ['legacy LLM', '> **Version**: 1.3.1\u2011LLM | Date: fixture\n', '1.3.1'],
+  ['legacy light', '> **Version**: 1.3.1-LIGHT | Date: fixture\n', '1.3.1'],
   ['spaces', '> **Version**:  1 . 3 . 0 - custom  | Date: fixture\n', '1.3.0-custom'],
   ['multiple', '> **Version**: first | date\n> **Version**: second\n', 'first'],
   ['exact prefix', ' > **Version**: ignored\n> **Version**: chosen\n', 'chosen'],
@@ -166,6 +168,26 @@ const versionFixtures = [
   ['tabs retained', '> **Version**: \t1.2.3\t | Date: fixture\n', '\t1.2.3\t'],
   ['no final newline', '> **Version**: 1.2.3', '1.2.3'],
 ];
+
+test('installed lock takes precedence over VERSION and the legacy header', (t) => {
+  const root = fixture(t);
+  const header = putVersion(root, '> **Version**: 1.3.1-LIGHT\n');
+  const state = join(root, '.aikido');
+  mkdirSync(state);
+  writeFileSync(join(state, 'VERSION'), '1.5.4\n');
+  assert.equal(detectVersion(header), '1.5.4');
+  writeFileSync(join(state, 'lock.json'), JSON.stringify({ aikido: { version: '1.5.5' } }));
+  assert.equal(detectVersion(header), '1.5.5');
+  writeFileSync(join(state, 'lock.json'), '{invalid');
+  assert.throws(() => detectVersion(header), /Invalid version metadata/);
+});
+
+test('installed version works even when the legacy header is absent', (t) => {
+  const root = fixture(t);
+  mkdirSync(join(root, '.aikido'));
+  writeFileSync(join(root, '.aikido/VERSION'), '1.6.0\n');
+  assert.equal(detectVersion(join(root, 'prompts/hard_points/ai-kido.md')), '1.6.0');
+});
 
 test('version extraction fixtures retain first match and legacy textual rules', (t) => {
   const root = fixture(t);

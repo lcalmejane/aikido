@@ -79,6 +79,10 @@ test('real fallback plans list deterministically and return honest diagnostics',
   const terraform = readFileSync(join(root, 'prompts/hard_points/system/search/plans/terraform/plan.md'), 'utf8');
   assert.equal(status(validate('search', terraform, 'terraform/plan.md'), 'method'), 'pass');
   assert.equal(formatReport(result), formatReport(result));
+  const standard = readFileSync(join(root, 'prompts/hard_points/system/analyse/plans/plan-standard.md'), 'utf8');
+  const standardResult = validate('analyse', standard, 'plan-standard.md');
+  assert.equal(status(standardResult, 'agent:prompts'), 'pass');
+  assert.equal(standardResult.checks.some(check => check.status === 'error'), false);
 });
 
 test('functional test only counts requested literal extensions within explicit scope', () => {

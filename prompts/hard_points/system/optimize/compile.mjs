@@ -7,20 +7,47 @@ import { markdownAutomation, markdownSteps, classifyStep } from "./automation-sc
 export const LIBRARY_DIR = ".aikido/scripts/lib";
 const command = /`((?:node|npx|npm|pnpm|bash|sh|git|rtk|aikido|docker|python3?|make|jq|grep|sed)\s[^`]+)`/;
 
-const normalize = text => String(text).trim().replace(/\s+/g, " ");
+const normalize = text => String(text).trim();
 export const fingerprint = text => createHash("sha256").update(normalize(text)).digest("hex").slice(0, 12);
 const slug = text => normalize(text).split(" ").slice(0, 2).join("-").replace(/[^\w-]+/g, "").toLowerCase() || "step";
 
+function commandArgs(value) {
+  const text = normalize(value), args = [];
+  let token = "", quote = null, started = false;
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (/[|&;<>$`*?[\]{}~\n\r]/.test(char)) return null;
+    if (char === "\\" && quote !== "'") {
+      if (++i === text.length) return null;
+      if (text[i] === "\n" || text[i] === "\r") return null;
+      if (quote === '"' && text[i] !== '"' && text[i] !== "\\") token += "\\";
+      token += text[i]; started = true; continue;
+    }
+    if ((char === "'" || char === '"') && (!quote || quote === char)) {
+      quote = quote ? null : char; started = true; continue;
+    }
+    if (/\s/.test(char) && !quote) {
+      if (started) { args.push(token); token = ""; started = false; }
+    } else { token += char; started = true; }
+  }
+  if (quote) return null;
+  if (started) args.push(token);
+  if (!args.length || /(?:^|\/)(?:bash|sh|zsh|cmd|powershell|pwsh)(?:\.exe)?$/i.test(args[0])) return null;
+  return args;
+}
+
 /** Script généré : rejoue la commande d'origine (arguments supplémentaires ajoutés), `--print` l'affiche sans l'exécuter. */
 export function scriptSource(cmd) {
+  const args = commandArgs(cmd);
+  if (!args) throw new Error("Cannot compile shell syntax or a shell interpreter");
   return `#!/usr/bin/env node
 // Généré par la compilation AI-KIDO (K1). Empreinte ${fingerprint(cmd)}. Ne pas modifier à la main : recompiler.
 import { spawnSync } from "node:child_process";
 export const command = ${JSON.stringify(normalize(cmd))};
 const args = process.argv.slice(2);
 if (args[0] === "--print") { process.stdout.write(command + "\\n"); process.exit(0); }
-const quoted = args.map(arg => "'" + arg.replace(/'/g, "'\\\\''") + "'").join(" ");
-const run = spawnSync(quoted ? command + " " + quoted : command, { shell: true, stdio: "inherit" });
+const run = spawnSync(${JSON.stringify(args[0])}, [...${JSON.stringify(args.slice(1))}, ...args], { shell: false, stdio: "inherit" });
+if (run.error) process.stderr.write("Unable to execute compiled command: " + run.error.message + "\\n");
 process.exit(run.status ?? 1);
 `;
 }
@@ -56,6 +83,7 @@ export async function compileDefinitions(items, { tools = [], library = {}, prop
       let cmd = command.exec(step)?.[1];
       if (!cmd && found.class === "open" && propose) cmd = (await propose(step)) || undefined;
       if (!cmd || /^node\s+\S+\.mjs\b/.test(cmd) && cmd.includes(LIBRARY_DIR)) { steps.push({ index, class: found.class }); continue; }
+      if (!commandArgs(cmd)) { steps.push({ index, class: found.class, unsupported: true }); continue; }
       const fp = fingerprint(cmd);
       if (!uses.has(fp)) uses.set(fp, { cmd: normalize(cmd), items: new Set() });
       uses.get(fp).items.add(item.id);
@@ -84,10 +112,12 @@ export async function compileDefinitions(items, { tools = [], library = {}, prop
     // Vérification : même nombre d'étapes, chaque script rejoue exactement la commande remplacée, part non dégradée.
     const equivalent = own.every(script => normalize(script.command) === script.command);
     const accepted = compiled && after.steps.length === before.steps.length && equivalent && after.score >= before.score;
-    const reason = !compiled ? "aucune étape déterministe à compiler"
+    const reason = !compiled && steps.some(step => step.unsupported) ? "syntaxe shell non prise en charge : étape conservée"
+      : !compiled ? "aucune étape déterministe à compiler"
       : !accepted ? "qualité mesurée en baisse : compilation refusée" : "compilée";
     return { id: item.id, before: before.score, after: after.score, steps: after.steps, scripts: own.map(script => script.path),
-      definition: accepted ? version.text : item.text, version: accepted ? { from: version.from, to: version.to } : null, accepted, reason };
+      definition: accepted ? version.text : item.text, version: accepted ? { from: version.from, to: version.to } : null, accepted, reason,
+      warnings: steps.filter(step => step.unsupported).map(step => ({ step: step.index + 1, reason: "syntaxe shell non prise en charge" })) };
   });
   return { schemaVersion: "compile/1", results, scripts, harmonized: scripts.filter(script => script.shared).length };
 }

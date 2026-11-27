@@ -141,6 +141,9 @@ Expected output:
 **Hierarchy strategy** : INVESTIGATION scenario
 - Code (implementation) > Config (operational) > Docs (intentional) > Memory Bank (historical)
 
+**Specialized prompt** : Evaluate the detected contradictions using the INVESTIGATION hierarchy.
+Return the chosen source of truth, evidence and unresolved conflicts as JSON.
+
 ### RACI Classification (If enabled)
 
 **Condition** : RACI structure enabled in /prompts/hard_points/
@@ -149,6 +152,9 @@ Expected output:
 
 **Mapping** : Complete classification of extracted documents by domain and role
 
+**Specialized prompt** : Classify the extracted documents by domain and RACI role.
+Return proposed locations and any ambiguous classifications as JSON.
+
 ### Automatic Population (If accepted)
 
 **Condition** : Gaps > 0 AND user accepts
@@ -156,6 +162,9 @@ Expected output:
 **Agent** : `agent-aikido-bank-populate`
 
 **Strategy** : Capitalization from code/docs/config with expert personas
+
+**Specialized prompt** : Populate the accepted gaps from the verified code, documentation
+and configuration. Preserve existing context and report changes and unresolved gaps as JSON.
 
 ### Final Validation (Mandatory)
 
@@ -167,6 +176,9 @@ Expected output:
 - Rule 7: Balancing (3-7 children, ≤ 4 levels)
 - Frontmatter present and valid
 - Correct location according to RACI
+
+**Specialized prompt** : Validate the resulting documents against the strict rules above.
+Return JSON with violations, affected paths and validation status; do not silently repair them.
 
 ## 📊 Extraction Strategy
 

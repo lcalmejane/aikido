@@ -256,7 +256,7 @@ function validateSubmission(value, { scheduled = false } = {}) {
   }
   const targetId = value.targetId ?? 'core-agent';
   if (targetId !== 'core-agent') {
-    cliError('host_unavailable', 'Only the advertised Core Agent target is supported; Copilot Cloud and other targets are unavailable');
+    cliError('host_unavailable', 'Only the advertised Core Agent target is supported; other targets are unavailable');
   }
   const common = {
     submissionId,
@@ -276,7 +276,7 @@ function validateSubmission(value, { scheduled = false } = {}) {
     : null;
   const timestampMs = timestamp ? Date.parse(scheduledAt) : Number.NaN;
   if (!timestamp || !Number.isFinite(timestampMs) || timestampMs <= Date.now()) {
-    cliError('host_command_input', 'scheduledAt must be a valid future ISO 8601 timestamp with an explicit UTC offset; use /aikido-launch-task for immediate execution');
+    cliError('host_command_input', 'scheduledAt must be a valid future ISO 8601 timestamp with an explicit UTC offset; use the host launch action for immediate execution');
   }
   const calendar = timestamp.slice(1, 7).map(Number);
   const normalized = new Date(Date.UTC(calendar[0], calendar[1] - 1, calendar[2], calendar[3], calendar[4], Number(timestamp[6] ?? 0)));

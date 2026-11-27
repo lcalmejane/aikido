@@ -70,10 +70,15 @@ run `node --test distribution/tests/maj-detection.test.mjs`). No jq dependency.
   the historical `ERROR: prompts directory not found\n` on stdout, exit 1.
 - `detect-version [file]`: defaults to `prompts/hard_points/ai-kido.md`,
   including an empty argument; trailing arguments are ignored. No help/options:
-  `--help` is a literal filename. The first exact `> **Version**:` line wins.
+  `--help` is a literal filename. For canonical project header paths, an
+  installed `.aikido/lock.json` version takes precedence over `.aikido/VERSION`,
+  then the header. Invalid installed metadata fails rather than falling back.
+  Legacy `-LLM` / `-LIGHT` suffixes and non-breaking hyphens are normalized.
+  Otherwise the first exact `> **Version**:` line wins.
   Extraction before `|` and removal of ASCII spaces are retained;
   tabs/CR are retained for nonempty versions.
-  No semver validation. Success prints one version plus newline, exit 0;
+  Installed metadata must be a version; legacy headers retain their textual
+  extraction rules. Success prints one version plus newline, exit 0;
   missing/non-regular files report `❌ File not found: PATH` on stderr, exit 1.
 - Node CLI entry points receive explicit arguments and return an exit status;
   no shell wrapper is required. Node missing: explicit stderr, exit 127; Node
