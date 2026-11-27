@@ -72,18 +72,22 @@ export function tokenBudget(inputRoot = ROOT, packagesDir) {
 }
 
 function main(args) {
-  let root = ROOT, packages, check = false;
+  let root = ROOT, packages, check = false, summary = false;
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--root' && args[i + 1]) root = resolve(args[++i]);
     else if (args[i] === '--packages' && args[i + 1]) packages = resolve(args[++i]);
     else if (args[i] === '--check') check = true;
-    else throw new Error('Usage: token-budget.mjs [--root repository] [--packages directory] [--check]');
+    else if (args[i] === '--summary') summary = true;
+    else throw new Error('Usage: token-budget.mjs [--root repository] [--packages directory] [--check] [--summary]');
   }
   const report = tokenBudget(root, packages);
   const exceeded = [...report.source, ...Object.values(report.packages).flatMap(item => item.files)]
     .filter(item => item.overBudget).length
     + Number(report.context.overBudget);
-  process.stdout.write(`${JSON.stringify({ ...report, exceeded })}\n`);
+  const output = summary ? { schemaVersion: report.schemaVersion, method: report.method,
+    sourceFiles: report.source.length, contextTokens: report.context.estimatedTokens,
+    packageCount: Object.keys(report.packages).length, exceeded } : { ...report, exceeded };
+  process.stdout.write(`${JSON.stringify(output)}\n`);
   if (check && exceeded) process.exitCode = 1;
 }
 

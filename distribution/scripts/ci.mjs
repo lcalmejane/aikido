@@ -101,6 +101,8 @@ export function run(stage) {
       'prompts/hard_points/system/skill-manage', 'prompts/hard_points/system/refactoring/scripts',
       'prompts/hard_points/system/optimize',
     ])]);
+    execute(process.execPath, ['prompts/hard_points/system/optimize/token-budget.mjs', '--summary']);
+    execute(process.execPath, ['distribution/scripts/description-overlap.mjs', '--summary']);
   } else if (stage === 'compatibility') {
     execute(process.execPath, ['--test', ...tests(['distribution/tests'],
       name => /^(node-runtime|catalog|maj-|structure-|search-|plan-validation|web-download)/.test(name)

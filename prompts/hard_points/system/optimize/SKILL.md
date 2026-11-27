@@ -31,7 +31,15 @@ reports UTF-8 bytes and the plan's approximate one-token-per-four-bytes
 estimate. `--check` exits nonzero when command, agent or aggregate source
 context budgets are exceeded. Package measurements use their manifests; the
 source context estimate counts whole files and is not an actual host trace.
+The current CI reports source budgets without enforcing pre-existing overruns;
+use `--check` to enforce them after the optimization gate.
 
 `prompt-score.mjs <markdown-file>` reports static signals for triggering,
 clarity, safety, cost and automation. Semantic scope, overlaps and behavioral
 correctness are not inferred from these signals.
+
+`distribution/scripts/description-overlap.mjs --root <repository>` lists
+descriptions sharing at least three nontrivial words and reports missing or
+unparsed descriptions. These are review candidates, not proven conflicts;
+`--check` exits nonzero while any candidate or missing description remains.
+CI reports the counts without treating candidate word matches as semantic proof.

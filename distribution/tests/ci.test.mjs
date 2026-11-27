@@ -44,6 +44,15 @@ test('full CI covers all test families and propagates process failure', t => {
   assert.throws(() => run('unknown'), /Unknown CI stage/);
 });
 
+test('full CI reports budget and description candidates after tests', t => {
+  const calls = intercept(t);
+  run('tests');
+  assert.ok(calls.some(call => call.args.includes('prompts/hard_points/system/optimize/token-budget.mjs')
+    && call.args.includes('--summary')));
+  assert.ok(calls.some(call => call.args.includes('distribution/scripts/description-overlap.mjs')
+    && call.args.includes('--summary')));
+});
+
 test('release tag lookup distinguishes a missing tag from transport failure', t => {
   const previous = process.env.VERSION;
   process.env.VERSION = '1.5.2-test';
