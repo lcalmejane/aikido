@@ -73,6 +73,8 @@ run `node --test distribution/tests/maj-detection.test.mjs`). No jq dependency.
   `--help` is a literal filename. For canonical project header paths, an
   installed `.aikido/lock.json` version takes precedence over `.aikido/VERSION`,
   then the header. Invalid installed metadata fails rather than falling back.
+  If the legacy project header is absent, the `.aikido/hard_points/ai-kido.md`
+  header is used when present.
   Legacy `-LLM` / `-LIGHT` suffixes and non-breaking hyphens are normalized.
   Otherwise the first exact `> **Version**:` line wins.
   Extraction before `|` and removal of ASCII spaces are retained;

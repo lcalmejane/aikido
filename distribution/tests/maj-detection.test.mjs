@@ -189,6 +189,14 @@ test('installed version works even when the legacy header is absent', (t) => {
   assert.equal(detectVersion(join(root, 'prompts/hard_points/ai-kido.md')), '1.6.0');
 });
 
+test('new header is used when neither version metadata nor a legacy header exists', (t) => {
+  const root = fixture(t);
+  const header = join(root, '.aikido/hard_points/ai-kido.md');
+  mkdirSync(dirname(header), { recursive: true });
+  writeFileSync(header, '> **Version**: 1.6.0 | Date: fixture\n');
+  assert.equal(detectVersion(join(root, 'prompts/hard_points/ai-kido.md')), '1.6.0');
+});
+
 test('version extraction fixtures retain first match and legacy textual rules', (t) => {
   const root = fixture(t);
   for (const [label, content, expected] of versionFixtures) {

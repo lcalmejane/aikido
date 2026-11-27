@@ -44,16 +44,29 @@ function installedVersion(root) {
 
 export function detectVersion(file = 'prompts/hard_points/ai-kido.md') {
   file ||= 'prompts/hard_points/ai-kido.md';
-  const installed = installedVersion(canonicalRoot(file));
+  const root = canonicalRoot(file);
+  const installed = installedVersion(root);
   if (installed !== null) return installed;
   let stat;
   try {
     stat = statSync(file);
   } catch (error) {
     if (error.code === 'ENOENT' || error.code === 'ENOTDIR') {
-      throw new Error(`❌ File not found: ${file}`);
+      if (root && resolve(file).endsWith(`${sep}prompts${sep}hard_points${sep}ai-kido.md`)) {
+        const alternative = join(root, '.aikido', 'hard_points', 'ai-kido.md');
+        try {
+          stat = statSync(alternative);
+          file = alternative;
+        } catch (alternativeError) {
+          if (alternativeError.code !== 'ENOENT' && alternativeError.code !== 'ENOTDIR') {
+            throw new Error(`❌ Unable to read ${alternative}: ${alternativeError.message}`);
+          }
+        }
+      }
+      if (!stat) throw new Error(`❌ File not found: ${file}`);
+    } else {
+      throw new Error(`❌ Unable to read ${file}: ${error.message}`);
     }
-    throw new Error(`❌ Unable to read ${file}: ${error.message}`);
   }
   if (!stat.isFile()) throw new Error(`❌ File not found: ${file}`);
   let text;
