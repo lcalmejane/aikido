@@ -7,7 +7,20 @@ import { markdownAutomation, markdownSteps, classifyStep } from "./automation-sc
 export const LIBRARY_DIR = ".aikido/scripts/lib";
 const command = /`((?:node|npx|npm|pnpm|bash|sh|git|rtk|aikido|docker|python3?|make|jq|grep|sed)\s[^`]+)`/;
 
-const normalize = text => String(text).trim();
+const normalize = value => {
+  const text = String(value).trim();
+  let result = "", quote = null, escaped = false, space = false;
+  for (const char of text) {
+    if (escaped) { result += char; escaped = false; continue; }
+    if (char === "\\" && quote !== "'") { if (space) result += " "; space = false; result += char; escaped = true; continue; }
+    if ((char === "'" || char === '"') && (!quote || quote === char)) quote = quote ? null : char;
+    if (/\s/.test(char) && !quote) { space = true; continue; }
+    if (space) result += " ";
+    space = false;
+    result += char;
+  }
+  return result;
+};
 export const fingerprint = text => createHash("sha256").update(normalize(text)).digest("hex").slice(0, 12);
 const slug = text => normalize(text).split(" ").slice(0, 2).join("-").replace(/[^\w-]+/g, "").toLowerCase() || "step";
 

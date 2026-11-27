@@ -33,6 +33,8 @@ test("compiled commands preserve literal arguments without a shell", t => {
   const run = spawnSync(process.execPath, [script, "extra arg"], { encoding: "utf8" });
   assert.equal(run.status, 0, run.stderr);
   assert.deepEqual(JSON.parse(run.stdout), ["a  b", "extra arg"]);
+  assert.equal(fingerprint("npm  test"), fingerprint("npm test"));
+  assert.notEqual(fingerprint('node script.mjs "a  b"'), fingerprint('node script.mjs "a b"'));
 });
 
 test("shell syntax stays in the original definition with a warning", async () => {
