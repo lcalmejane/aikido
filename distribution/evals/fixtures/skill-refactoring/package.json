@@ -1,0 +1,7 @@
+{
+  "name": "nami",
+  "private": true,
+  "scripts": {
+    "format:fix": "prettier --write src/handlers"
+  }
+}

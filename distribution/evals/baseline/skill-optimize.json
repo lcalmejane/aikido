@@ -1,12 +1,15 @@
 {
   "id": "skill-optimize",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "skill",
     "name": "optimize",
     "path": "prompts/hard_points/system/optimize/SKILL.md",
     "sha256": "17829ca3b483ee0b31c463d60f2eafea7f06107db2975cf43b5a9b46d7970ad1"
+  },
+  "fixture": {
+    "default": "optimize"
   },
   "requests": [
     {
@@ -66,8 +69,9 @@
     ],
     "limitations": [
       "Empreinte mise à jour à partir des octets du fichier dans la copie de référence fournie: 17829ca3b483ee0b31c463d60f2eafea7f06107db2975cf43b5a9b46d7970ad1.",
-      "Les rapports statiques ne valident pas la sémantique; les traces d’hôte ou résultats de test réels ne sont pas fournis par ces fixtures."
+      "Les rapports statiques ne valident pas la sémantique; les traces d’hôte ou résultats de test réels ne sont pas fournis par ces fixtures.",
+      "Outils compile/graph/budget non exécutés en mode plan : la mesure porte sur l'usage et les limites annoncées."
     ],
-    "evaluationState": "not-run; not-reviewed; not-approved"
+    "evaluationState": "fixture-verified; evaluation-pending"
   }
 }

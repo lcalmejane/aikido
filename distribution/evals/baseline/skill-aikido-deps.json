@@ -1,12 +1,15 @@
 {
   "id": "skill-aikido-deps",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "skill",
     "name": "aikido-deps",
     "path": "prompts/hard_points/system/aikido-deps/SKILL.md",
     "sha256": "e126051c96ef92261cada83cfcfd1cba15964dacd14d5b4c3fd291fa3fce985a"
+  },
+  "fixture": {
+    "default": "deps"
   },
   "requests": [
     {
@@ -65,8 +68,9 @@
       "Projet synthétique avec manifests npm/Cargo/Python/Go/Docker, versions missing/major, .npmrc de registre privé, mode online mock et offline."
     ],
     "limitations": [
-      "Les noms et versions peuvent être transmis aux registres publics hors mode offline; ne pas exécuter de vérification réseau sur un projet confidentiel."
+      "Les noms et versions peuvent être transmis aux registres publics hors mode offline; ne pas exécuter de vérification réseau sur un projet confidentiel.",
+      "Pas de registre simulé : le mode online est représenté par un rapport figé (reports/deps-online.json)."
     ],
-    "evaluationState": "not-run; not-reviewed; not-approved"
+    "evaluationState": "fixture-verified; evaluation-pending"
   }
 }

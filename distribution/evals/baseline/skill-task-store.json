@@ -1,12 +1,15 @@
 {
   "id": "skill-task-store",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "skill",
     "name": "task-store",
     "path": "prompts/hard_points/system/task-store/SKILL.md",
     "sha256": "5352eac1f31b6bfff7de1d45e337ec30236fa57516cc223d1236fda29c3a2179"
+  },
+  "fixture": {
+    "default": "task-store"
   },
   "requests": [
     {
@@ -67,6 +70,6 @@
     "limitations": [
       "Il s’agit de données personnelles et d’effets de workflow; tests uniquement avec un store synthétique sous racine privée et host mock contrôlé."
     ],
-    "evaluationState": "not-run; not-reviewed; not-approved"
+    "evaluationState": "fixture-verified; evaluation-pending"
   }
 }

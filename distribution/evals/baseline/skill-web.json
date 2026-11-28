@@ -1,12 +1,15 @@
 {
   "id": "skill-web",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "skill",
     "name": "web",
     "path": "prompts/hard_points/system/web/SKILL.md",
     "sha256": "c146670b55655d24e9b9909ec7331c22c223ecb67aa966492292e23cd3a2769b"
+  },
+  "fixture": {
+    "default": "web"
   },
   "requests": [
     {
@@ -65,8 +68,9 @@
       "Domaine de test autorisé ou serveur local, dépendances wget/pandoc, destinations libres/existantes/symlinks, réponses HTTP d’erreur et environnement POSIX/Windows simulable."
     ],
     "limitations": [
-      "Aucun réseau ne doit être appelé pendant l’évaluation de brouillon; robots.txt n’est pas une preuve de droit et depth 0 peut entraîner un crawl sans borne."
+      "Aucun réseau ne doit être appelé pendant l’évaluation de brouillon; robots.txt n’est pas une preuve de droit et depth 0 peut entraîner un crawl sans borne.",
+      "Aucun réseau ni wget/pandoc : site miroir local sous site/ ; bounded-download évalue la procédure."
     ],
-    "evaluationState": "not-run; not-reviewed; not-approved"
+    "evaluationState": "fixture-verified; evaluation-pending"
   }
 }

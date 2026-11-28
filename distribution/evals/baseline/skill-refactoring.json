@@ -1,12 +1,15 @@
 {
   "id": "skill-refactoring",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "skill",
     "name": "refactoring",
     "path": "prompts/hard_points/system/refactoring/SKILL.md",
     "sha256": "ffd559a0158606cae77e10b08c77a8e3ad2fdd5033792eb53173af0861f1d535"
+  },
+  "fixture": {
+    "default": "skill-refactoring"
   },
   "requests": [
     {
@@ -65,8 +68,9 @@
       "Fixture avec outil existant, lot mécanique, lot AST conditionnel, changement concurrent d’empreinte et checks pass/fail; script temporaire isolé."
     ],
     "limitations": [
-      "Les moteurs écrivent des fichiers et un état extérieur au dépôt; les tests réels exigent une copie jetable et des actions d’exécution autorisées."
+      "Les moteurs écrivent des fichiers et un état extérieur au dépôt; les tests réels exigent une copie jetable et des actions d’exécution autorisées.",
+      "Le formatter est déclaré, non installé ; empreintes concurrentes non simulées."
     ],
-    "evaluationState": "not-run; not-reviewed; not-approved"
+    "evaluationState": "fixture-verified; evaluation-pending"
   }
 }

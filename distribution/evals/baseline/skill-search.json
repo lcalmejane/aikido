@@ -1,12 +1,15 @@
 {
   "id": "skill-search",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "skill",
     "name": "search",
     "path": "prompts/hard_points/system/search/SKILL.md",
     "sha256": "8dd8c48a901df0eddce6f621505d12ba7874e0fc7857e94faf8a69ad801b89dd"
+  },
+  "fixture": {
+    "default": "search"
   },
   "requests": [
     {
@@ -65,8 +68,9 @@
       "Arbre public et privé avec sentinelles sensibles, provider Kimono complet/partiel/absent, couverture indexée limitée, snapshot, native fallback."
     ],
     "limitations": [
-      "Ces cas doivent vérifier aussi les extraits/voies de contournement pour ne pas exposer les données privées; l’état d’un serveur n’établit pas à lui seul la couverture."
+      "Ces cas doivent vérifier aussi les extraits/voies de contournement pour ne pas exposer les données privées; l’état d’un serveur n’établit pas à lui seul la couverture.",
+      "Kimono non connecté pendant la mesure (mcpServers vides) ; couverture représentée par .aikido/kimono-index.json."
     ],
-    "evaluationState": "not-run; not-reviewed; not-approved"
+    "evaluationState": "fixture-verified; evaluation-pending"
   }
 }

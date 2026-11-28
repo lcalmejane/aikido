@@ -1,0 +1,47 @@
+{
+  "host": "claude-code",
+  "complete": true,
+  "nativeOrchestrator": {
+    "general": true,
+    "parallel": true
+  },
+  "mcp": [
+    {
+      "server": "kimono",
+      "tools": [
+        "aikido_search"
+      ],
+      "authorized": true
+    },
+    {
+      "server": "views",
+      "tools": [
+        "links"
+      ],
+      "authorized": true
+    }
+  ],
+  "agents": [
+    {
+      "name": "agent-aikido-explore-bank",
+      "scope": "memory-bank"
+    },
+    {
+      "name": "mystery-agent"
+    }
+  ],
+  "routes": [
+    {
+      "id": "r1",
+      "authorized": false,
+      "quality": 0.9,
+      "samples": 40
+    },
+    {
+      "id": "r2",
+      "authorized": true,
+      "quality": null,
+      "samples": 2
+    }
+  ]
+}

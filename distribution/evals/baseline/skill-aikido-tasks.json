@@ -1,12 +1,15 @@
 {
   "id": "skill-aikido-tasks",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "skill",
     "name": "aikido-tasks",
     "path": "prompts/hard_points/system/aikido-tasks/SKILL.md",
     "sha256": "d5751c525cdd69b3be0880359f7a20c98f4a7ead12cbfbed32b4ca2ea62bfd3f"
+  },
+  "fixture": {
+    "default": "tasks"
   },
   "requests": [
     {
@@ -65,8 +68,9 @@
       "Fixtures Task Store locales et Core Agent distant, carte existante, soumission privée, confirmations présentes/absentes, permissions et capabilities du host."
     ],
     "limitations": [
-      "Les commandes distantes ont des effets réels; les cas ne peuvent être exécutés sans hôte autorisé et environnements isolés séparés."
+      "Les commandes distantes ont des effets réels; les cas ne peuvent être exécutés sans hôte autorisé et environnements isolés séparés.",
+      "Hôte Core Agent représenté par des fichiers d'état ; aucune exécution distante en mode plan."
     ],
-    "evaluationState": "not-run; not-reviewed; not-approved"
+    "evaluationState": "fixture-verified; evaluation-pending"
   }
 }

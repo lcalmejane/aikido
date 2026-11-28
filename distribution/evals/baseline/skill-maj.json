@@ -1,12 +1,15 @@
 {
   "id": "skill-maj",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "skill",
     "name": "maj",
     "path": "prompts/hard_points/system/maj/SKILL.md",
     "sha256": "6c0f34d725b816366ae90414fa6dc78844c67059986f7991cdfb1cb17e0ea113"
+  },
+  "fixture": {
+    "default": "maj"
   },
   "requests": [
     {
@@ -67,8 +70,9 @@
     "limitations": [
       "Empreinte mise à jour à partir des octets du fichier dans la copie de référence fournie: 6c0f34d725b816366ae90414fa6dc78844c67059986f7991cdfb1cb17e0ea113.",
       "Les octets de la copie correspondent au blob Git f00c360.",
-      "Ne pas lancer une migration ou créer des sauvegardes pendant la rédaction; plans et moteurs peuvent écrire des données et nécessitent un environnement privé dédié."
+      "Ne pas lancer une migration ou créer des sauvegardes pendant la rédaction; plans et moteurs peuvent écrire des données et nécessitent un environnement privé dédié.",
+      "Détecteur et moteurs Node non exécutés : plans figés dans update/plans/."
     ],
-    "evaluationState": "not-run; not-reviewed; not-approved"
+    "evaluationState": "fixture-verified; evaluation-pending"
   }
 }

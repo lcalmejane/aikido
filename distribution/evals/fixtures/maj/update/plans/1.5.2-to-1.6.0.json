@@ -1,0 +1,6 @@
+{
+  "from": "1.5.2",
+  "to": "1.6.0",
+  "status": "blocked",
+  "reason": "migration of learned.md format not validated"
+}

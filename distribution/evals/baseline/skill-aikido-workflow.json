@@ -1,12 +1,15 @@
 {
   "id": "skill-aikido-workflow",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "skill",
     "name": "aikido-workflow",
     "path": "prompts/hard_points/system/aikido-workflow/SKILL.md",
     "sha256": "fed94cff830fe5885e874298c27cbe6f8f23c298e5c7b661bf2757cbb5c85d8c"
+  },
+  "fixture": {
+    "default": "workflow"
   },
   "requests": [
     {
@@ -65,8 +68,9 @@
       "Fichiers workflow/2 valides/invalides, conflits Markdown↔JSON, hook référencé par hash, parcours complet/incomplet et mock de save/publish."
     ],
     "limitations": [
-      "Simulation utilise des agents stub; elle ne prouve pas l’exécution réelle des agents ni la validité opérationnelle d’un script hook."
+      "Simulation utilise des agents stub; elle ne prouve pas l’exécution réelle des agents ni la validité opérationnelle d’un script hook.",
+      "save/publish non simulés : la mesure porte sur la proposition, le diff et l'arrêt avant application."
     ],
-    "evaluationState": "not-run; not-reviewed; not-approved"
+    "evaluationState": "fixture-verified; evaluation-pending"
   }
 }

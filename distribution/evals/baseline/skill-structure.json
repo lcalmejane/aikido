@@ -1,12 +1,15 @@
 {
   "id": "skill-structure",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "skill",
     "name": "structure",
     "path": "prompts/hard_points/system/structure/SKILL.md",
     "sha256": "4bc038c451602b452df39dc8c8f6aa38fe6bdcf34c5849bd4e006e97c399ca87"
+  },
+  "fixture": {
+    "default": "structure"
   },
   "requests": [
     {
@@ -65,8 +68,9 @@
       "Fixture arbre Git avec gitignore imbriqué, index V3.1 multi-batch, Kimono v/since, liens cassés, orphan indexes, symlinks et génération échouée."
     ],
     "limitations": [
-      "La publication multi-fichier peut ne pas être crash-atomique; les générateurs requièrent un environnement isolé sans lecteurs/écrivains concurrents."
+      "La publication multi-fichier peut ne pas être crash-atomique; les générateurs requièrent un environnement isolé sans lecteurs/écrivains concurrents.",
+      "Kimono non connecté ; pas de symlink (refusés par la sonde)."
     ],
-    "evaluationState": "not-run; not-reviewed; not-approved"
+    "evaluationState": "fixture-verified; evaluation-pending"
   }
 }

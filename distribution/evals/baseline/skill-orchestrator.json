@@ -1,12 +1,15 @@
 {
   "id": "skill-orchestrator",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "skill",
     "name": "orchestrator",
     "path": "prompts/hard_points/system/orchestrator/SKILL.md",
     "sha256": "cad1b64417f53238ffcaba919488f06643ca9d9e5eba618e9c7973ba8440dccf"
+  },
+  "fixture": {
+    "default": "skill-orchestrator"
   },
   "requests": [
     {
@@ -67,6 +70,6 @@
     "limitations": [
       "Le runtime est offline et n’invoque ni agent ni tool; capacités, modèles, tarifs et statistiques doivent être des données de fixture vérifiées, non des valeurs inventées."
     ],
-    "evaluationState": "not-run; not-reviewed; not-approved"
+    "evaluationState": "fixture-verified; evaluation-pending"
   }
 }

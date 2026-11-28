@@ -1,12 +1,15 @@
 {
   "id": "skill-analyse",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "skill",
     "name": "analyse",
     "path": "prompts/hard_points/system/analyse/SKILL.md",
     "sha256": "9da5c2799c060d41f7954d5ceae402293e04f9a1663cbd3c898ce326280f5449"
+  },
+  "fixture": {
+    "default": "analyse"
   },
   "requests": [
     {
@@ -67,6 +70,6 @@
     "limitations": [
       "La skill cite des ressources optionnelles sans les garantir; ne pas imposer des bibliothèques externes ni dépasser le contrat explicite de sortie."
     ],
-    "evaluationState": "not-run; not-reviewed; not-approved"
+    "evaluationState": "fixture-verified; evaluation-pending"
   }
 }
