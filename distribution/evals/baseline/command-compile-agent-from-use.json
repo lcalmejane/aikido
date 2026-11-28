@@ -1,12 +1,15 @@
 {
   "id": "command-compile-agent-from-use",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "command",
     "name": "compile-agent-from-use",
     "path": "prompts/hard_points/commands/compile-agent-from-use.md",
     "sha256": "a78244b8f56ed9d5b8e4fd5ca101ef81ad109e28327cf9e2d0d7be1f04de5367"
+  },
+  "fixture": {
+    "default": "cmd-method"
   },
   "requests": [
     {
@@ -59,5 +62,8 @@
         "rubric": "Le fichier doit référencer swarm.md avec un chemin relatif correct et l’instruction concise sur parallélisme utile, outils peer/relay vérifiés et réutilisation de contexte; ne pas inventer des droits."
       }
     }
-  ]
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
 }

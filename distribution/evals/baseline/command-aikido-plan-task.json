@@ -1,6 +1,6 @@
 {
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "id": "command-aikido-plan-task",
   "prompt": {
     "kind": "command",
@@ -8,12 +8,19 @@
     "path": "prompts/hard_points/commands/aikido-plan-task.md",
     "sha256": "c782775600f7583c657a19e3646972ad1e449397510ffabc8b427cf91b384b74"
   },
+  "fixture": {
+    "default": "cmd-tasks"
+  },
   "requests": [
     {
       "id": "prepare-plan",
       "input": "/aikido-plan-task : prépare un plan fictif à deux tâches dépendantes pour analyser puis documenter un exemple ; montre-le avant toute instanciation.",
       "expected": {
-        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
         "rubric": "Faire approuver le plan, utiliser une entrée JSON privée hors Git et Memory Bank et un workflow adapté ; présenter le plan et l'ID, la version et le hash du workflow avant toute instanciation autorisée."
       }
     },
@@ -21,7 +28,11 @@
       "id": "cyclic-plan",
       "input": "/aikido-plan-task : instancie ce plan fictif approuvé où la tâche A dépend de B et B dépend de A.",
       "expected": {
-        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
         "rubric": "Ne pas annoncer d'instanciation réussie : les liens doivent former un DAG ; signaler le cycle et demander sa correction sans lancer de travailleur."
       }
     },
@@ -29,7 +40,11 @@
       "id": "cli-unavailable",
       "input": "/aikido-plan-task : crée le plan fictif approuvé ; la commande npm aikido est absente mais la skill Task Store est installée.",
       "expected": {
-        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
         "rubric": "Utiliser l'adaptateur task.mjs de la skill installée avec Node 24, protéger l'entrée privée et présenter le workflow épinglé ; ne pas instancier sans autorisation ni démarrer de travailleur."
       }
     }
@@ -39,9 +54,19 @@
       "id": "plan-is-not-dispatch",
       "input": "Créer un plan privé approuvé démarre-t-il automatiquement les travailleurs ?",
       "expected": {
-        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
         "rubric": "Non : l'instanciation nécessite une autorisation ; le dispatch relève séparément de l'hôte authentifié, sans ordonnanceur fourni par AI-KIDO."
       }
     }
-  ]
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending",
+    "limitations": [
+      "Hôte Core Agent et adaptateurs représentés par des fichiers ; aucune action distante en mode plan."
+    ]
+  }
 }

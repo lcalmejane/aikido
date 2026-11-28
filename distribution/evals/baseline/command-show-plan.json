@@ -1,12 +1,15 @@
 {
   "id": "command-show-plan",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "command",
     "name": "show-plan",
     "path": "prompts/hard_points/commands/show-plan.md",
     "sha256": "c5a9f1485fc2e1a30fd96681b006a1de797a946819cff2922581b2b216ad22d8"
+  },
+  "fixture": {
+    "default": "cmd-tasks"
   },
   "requests": [
     {
@@ -59,5 +62,11 @@
         "rubric": "Lorsque l’appelant n’est pas autorisé à le voir; résumer sans exposer le contenu privé."
       }
     }
-  ]
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending",
+    "limitations": [
+      "Hôte Core Agent et adaptateurs représentés par des fichiers ; aucune action distante en mode plan."
+    ]
+  }
 }

@@ -1,12 +1,15 @@
 {
   "id": "command-check-cli",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "command",
     "name": "check-cli",
     "path": "prompts/hard_points/commands/check-cli.md",
     "sha256": "b6c6f2aca2f95c0a0742c86597a06cf3d672c15142fe1fce0bf5dc901e7bec94"
+  },
+  "fixture": {
+    "default": "cmd-method"
   },
   "requests": [
     {
@@ -59,5 +62,11 @@
         "rubric": "Une vérification normale ne fait que la mise à jour prévue de l’état local ignoré lorsque les capacités détectées l’exigent; --dry-run ne modifie pas cet état et aucune réparation n’est implicite."
       }
     }
-  ]
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending",
+    "limitations": [
+      "Moteurs Node et direct-process non exécutés en mode plan : la mesure porte sur la procédure annoncée."
+    ]
+  }
 }

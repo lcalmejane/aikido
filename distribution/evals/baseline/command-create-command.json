@@ -1,12 +1,15 @@
 {
   "id": "command-create-command",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "command",
     "name": "create-command",
     "path": "prompts/hard_points/commands/create-command.md",
     "sha256": "7c448e3a0b91f401511772a8413fa566474d90583307e9b56bda8ea6c8847d22"
+  },
+  "fixture": {
+    "default": "cmd-method"
   },
   "requests": [
     {
@@ -59,5 +62,8 @@
         "rubric": "Conserver les actions natives/originales et un gate runtime ON/OFF; ne pas imposer RTK ni figer l’état de la machine créatrice."
       }
     }
-  ]
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
 }

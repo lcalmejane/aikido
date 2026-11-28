@@ -1,12 +1,15 @@
 {
   "id": "command-aikido-core-agent-config",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "command",
     "name": "aikido-core-agent-config",
     "path": "prompts/hard_points/commands/aikido-core-agent-config.md",
     "sha256": "dd3d8bf92be75f5e205c5d0dfe04ad43232c0ffcd34a5fe930ec1964a264d17e"
+  },
+  "fixture": {
+    "default": "cmd-tasks"
   },
   "requests": [
     {
@@ -59,5 +62,11 @@
         "rubric": "Référencer une variable d’environnement; le jeton est conservé dans le répertoire utilisateur privé et ne doit pas être placé en ligne de commande ou dans la conversation."
       }
     }
-  ]
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending",
+    "limitations": [
+      "Hôte Core Agent et adaptateurs représentés par des fichiers ; aucune action distante en mode plan."
+    ]
+  }
 }

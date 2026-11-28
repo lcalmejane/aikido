@@ -1,12 +1,15 @@
 {
   "id": "command-analyse-aikido",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "command",
     "name": "analyse-aikido",
     "path": "prompts/hard_points/commands/analyse-aikido.md",
     "sha256": "9656f9e790a177d4412bbfcd5b9f5ff93db27cee8adead1dc528f9e0ab630c77"
+  },
+  "fixture": {
+    "default": "cmd-method"
   },
   "requests": [
     {
@@ -59,5 +62,8 @@
         "rubric": "Dans prompts/gen/ et la synchronisation de AGENTS.md, sous réserve des options choisies; hard_points est régi par les règles immuables."
       }
     }
-  ]
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
 }

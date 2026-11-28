@@ -1,12 +1,18 @@
 {
   "id": "command-init-glossaire",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "command",
     "name": "init-glossaire",
     "path": "prompts/hard_points/commands/init-glossaire.md",
     "sha256": "df64a4592d80276d4a7303b875bda5053a67f3fa62a4e429d079bdfd3a8d015c"
+  },
+  "fixture": {
+    "default": "cmd-method",
+    "cases": {
+      "no-sources": "cmd-empty"
+    }
   },
   "requests": [
     {
@@ -59,5 +65,8 @@
         "rubric": "Les termes AI-KIDO génériques, les personas/rôles génériques et les technologies standard."
       }
     }
-  ]
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
 }

@@ -1,12 +1,15 @@
 {
   "id": "command-aikido-review",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "command",
     "name": "aikido-review",
     "path": "prompts/hard_points/commands/aikido-review.md",
     "sha256": "775d28f056341211d3bc0ae38fc55bb3973d002d6c75bd10d048af3753d9f2ee"
+  },
+  "fixture": {
+    "default": "cmd-review"
   },
   "requests": [
     {
@@ -59,5 +62,8 @@
         "rubric": "Seulement si une situation/input concret produit un résultat erroné, que les lignes ont été revues et que le scénario est atteignable; sinon ne pas le rapporter comme finding."
       }
     }
-  ]
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
 }

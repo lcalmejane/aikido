@@ -1,12 +1,15 @@
 {
   "id": "command-create-persona",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "command",
     "name": "create-persona",
     "path": "prompts/hard_points/commands/create-persona.md",
     "sha256": "29f1b19b296f17e68ef79487fa7a1d0d1deb936df8a017f7b2a355b53653d039"
+  },
+  "fixture": {
+    "default": "cmd-method"
   },
   "requests": [
     {
@@ -59,5 +62,8 @@
         "rubric": "Non; ne jamais ajouter des permissions de délégation ou messagerie uniquement pour activer Swarm."
       }
     }
-  ]
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
 }

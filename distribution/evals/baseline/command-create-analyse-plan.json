@@ -1,12 +1,15 @@
 {
   "id": "command-create-analyse-plan",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "command",
     "name": "create-analyse-plan",
     "path": "prompts/hard_points/commands/create-analyse-plan.md",
     "sha256": "8bb2e29a04499f29872263d806a2637f9249c28d33fcbb98fc99a3e604b8dd6d"
+  },
+  "fixture": {
+    "default": "cmd-method"
   },
   "requests": [
     {
@@ -59,5 +62,8 @@
         "rubric": "Non; il reste une connaissance partagée Git et l’import en tâche privée est une étape séparée approuvée par l’utilisateur."
       }
     }
-  ]
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
 }

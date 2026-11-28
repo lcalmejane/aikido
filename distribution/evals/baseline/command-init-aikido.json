@@ -1,6 +1,6 @@
 {
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "id": "command-init-aikido",
   "prompt": {
     "kind": "command",
@@ -66,5 +66,8 @@
         "rubric": "Non : conserver le mode détecté ; une migration ou modification de mode exige une décision explicite."
       }
     }
-  ]
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
 }

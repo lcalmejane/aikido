@@ -1,12 +1,15 @@
 {
   "id": "command-create-search-plan",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "command",
     "name": "create-search-plan",
     "path": "prompts/hard_points/commands/create-search-plan.md",
     "sha256": "5d424bf303623299adced2f994d9306007e0a36703498ac67005b32d5af7be73"
+  },
+  "fixture": {
+    "default": "cmd-method"
   },
   "requests": [
     {
@@ -59,5 +62,8 @@
         "rubric": "Non; les plans restent des connaissances Git partagées; l’import dans un suivi privé est distinct, préserve la source et requiert approbation."
       }
     }
-  ]
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
 }

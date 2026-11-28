@@ -1,12 +1,15 @@
 {
   "id": "command-init-raci-aikido",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "command",
     "name": "init-raci-aikido",
     "path": "prompts/hard_points/commands/init-raci-aikido.md",
     "sha256": "8488318446007dc6dafc61712badfe8585ebab688c989fbfbd4c46e4cb6a68e9"
+  },
+  "fixture": {
+    "default": "cmd-method"
   },
   "requests": [
     {
@@ -59,5 +62,8 @@
         "rubric": "STANDARD prévoit un RACI multi-acteurs et une structure par rôles; LIGHT autorise un RACI minimal ou optionnel et une structure simplifiée."
       }
     }
-  ]
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
 }

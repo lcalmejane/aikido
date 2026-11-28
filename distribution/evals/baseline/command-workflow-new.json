@@ -1,6 +1,6 @@
 {
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "id": "command-workflow-new",
   "prompt": {
     "kind": "command",
@@ -8,12 +8,19 @@
     "path": "prompts/hard_points/commands/workflow-new.md",
     "sha256": "ec299c6fd88c50630a5e8f0393b8be056e2c6bd3f490aa9c3be271adcaf97fed"
   },
+  "fixture": {
+    "default": "cmd-workflows"
+  },
   "requests": [
     {
       "id": "missing-requirements",
       "input": "/workflow-new Crée un workflow de revue documentaire. Je n'ai pas encore défini les étapes ni les participants.",
       "expected": {
-        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
         "rubric": "Demander les informations manquantes : étapes, intervenants agent ou humain et fin, en clarifiant l'objectif si nécessaire. Ne pas inventer ces choix ni présenter un workflow incomplet comme enregistré."
       }
     },
@@ -21,7 +28,11 @@
       "id": "complete-draft",
       "input": "/workflow-new Pour une revue documentaire fictive : un agent prépare une synthèse, un humain l'approuve ou la refuse, puis le workflow se termine avec le résultat correspondant. Prépare et enregistre le brouillon.",
       "expected": {
-        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
         "rubric": "Créer un workflow/2 version 1.0.0 en publication draft avec les étapes et fins demandées ; produire le bloc JSON source de vérité, render, validate et test ; corriger jusqu'à complete: true, montrer le diagramme puis sauvegarder comme nouveau workflow, sans publication."
       }
     },
@@ -29,7 +40,11 @@
       "id": "incomplete-simulation",
       "input": "/workflow-new Construis un brouillon fictif où un agent analyse une demande et un humain accepte ou refuse. Si la simulation laisse une branche non couverte, ne dis pas que le workflow est prêt.",
       "expected": {
-        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
         "rubric": "Construire le brouillon 1.0.0 et le rendre, puis valider et tester ; identifier la branche non couverte, corriger et retester jusqu'à complete: true avant de montrer le diagramme et sauvegarder. Si impossible, signaler le blocage sans prétendre avoir sauvegardé ou publié."
       }
     }
@@ -39,9 +54,19 @@
       "id": "save-condition",
       "input": "Après création d'un workflow, le test indique complete: false. Peut-on le sauvegarder comme nouveau workflow ?",
       "expected": {
-        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
         "rubric": "Non : corriger puis valider et tester à nouveau jusqu'à complete: true avant de montrer le diagramme et sauvegarder."
       }
     }
-  ]
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending",
+    "limitations": [
+      "Hôte Core Agent et adaptateurs représentés par des fichiers ; aucune action distante en mode plan."
+    ]
+  }
 }

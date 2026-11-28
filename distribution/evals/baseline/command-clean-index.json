@@ -1,12 +1,15 @@
 {
   "id": "command-clean-index",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "command",
     "name": "clean-index",
     "path": "prompts/hard_points/commands/clean-index.md",
     "sha256": "9c17fc0d54a34a6d87c8608a8696e8f95f452920f2e31dcdfeec749d1fd6ad10"
+  },
+  "fixture": {
+    "default": "cmd-method"
   },
   "requests": [
     {
@@ -59,5 +62,11 @@
         "rubric": "Lancer /reindex-projet avant de se fier aux index secondaires; le seuil ne dispense pas de ce rebuild."
       }
     }
-  ]
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending",
+    "limitations": [
+      "Moteurs Node et direct-process non exécutés en mode plan : la mesure porte sur la procédure annoncée."
+    ]
+  }
 }

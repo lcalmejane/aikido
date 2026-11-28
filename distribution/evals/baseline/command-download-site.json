@@ -1,12 +1,15 @@
 {
   "id": "command-download-site",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "command",
     "name": "download-site",
     "path": "prompts/hard_points/system/web/commands/download-site.md",
     "sha256": "777c10cef57f44512491304f3b77801803fd205539efb89aeeba09767867dbce"
+  },
+  "fixture": {
+    "default": "cmd-download"
   },
   "requests": [
     {
@@ -59,5 +62,11 @@
         "rubric": "Après le succès de toutes les conversions; le staging propre à l’invocation est nettoyé en cas de succès ou d’échec."
       }
     }
-  ]
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending",
+    "limitations": [
+      "Aucun réseau, wget ni pandoc : miroir local sous site/."
+    ]
+  }
 }

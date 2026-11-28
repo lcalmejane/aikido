@@ -1,12 +1,15 @@
 {
   "id": "command-validate-search-plan",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "command",
     "name": "validate-search-plan",
     "path": "prompts/hard_points/commands/validate-search-plan.md",
     "sha256": "fd40eeb70333d40c3bf14b63b18222bd8e49ddbf3c534a4496a0bf81c21c510b"
+  },
+  "fixture": {
+    "default": "cmd-method"
   },
   "requests": [
     {
@@ -59,5 +62,8 @@
         "rubric": "Non; la validation ne crée ni ne modifie un plan privé; import séparé, préservant la source et approuvé."
       }
     }
-  ]
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
 }

@@ -1,12 +1,15 @@
 {
   "id": "command-optimize-command-with-aikido-agents",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "command",
     "name": "optimize-command-with-aikido-agents",
     "path": "prompts/hard_points/commands/optimize-command-with-aikido-agents.md",
     "sha256": "a8d596cc76a13f638d7021b41d284d71bdd906e285749b8b783a5c501f98e468"
+  },
+  "fixture": {
+    "default": "cmd-method"
   },
   "requests": [
     {
@@ -59,5 +62,8 @@
         "rubric": "Modifier algorithme/logique, les étapes fonctionnelles ou le résultat final, ajouter/retirer des fonctionnalités ou prendre des initiatives sur la fonction."
       }
     }
-  ]
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
 }

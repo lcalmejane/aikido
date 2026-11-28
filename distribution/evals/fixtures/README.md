@@ -1,20 +1,16 @@
 # Demonstration projects
 
-These synthetic projects support the draft baseline evaluations:
+Each baseline suite declares its project in `fixture`:
+`{ "default": "<dir>", "cases": { "<case-id>": "<dir>" } }`. The local adapter
+and probe resolve the directory from that field; only `ready` suites run.
 
-| Evaluation | Project |
-| --- | --- |
-| `command-check-truth` | `check-truth/` |
-| `agent-agent-aikido-explore-bank` | `explore-bank/` |
-| `command-analyse-project` | `analyse-project/` |
-| `command-init-aikido` | `init-aikido/<case-id>/` |
+Most suites use a copy of the shared demo project "Nami" (mono-project,
+STANDARD) plus the files their cases need. Shared sets: `cmd-tasks/` (Task
+Store cards and plans), `cmd-workflows/` (workflow/2 files), `cmd-method/`
+(method registries, plans, glossary sources), `cmd-empty/` (no sources).
+`managed-update` is built outside this repository by the probe.
 
-Use a fresh copy for every case, separate from the prompt source. In
-`check-truth/`, `src/absent.mjs` is deliberately missing. In `explore-bank/`,
-`Nori` and `nori` are distinct case-sensitive search terms. The analysis project
-deliberately lacks deployment and persistence documentation.
-The initialization scenarios have separate starting trees for a new project,
-an initialized STANDARD project and conflicting knowledge.
-
-The evaluation runner does not yet prepare these copies or bind a host to
-them. These files and their draft cases alone are not behavioral results.
+Use a fresh copy for every case, separate from the prompt source; the probe
+installs `prompts/hard_points` from the reference copy. Suite limitations
+(no network, Kimono or remote host during the measure) are recorded in each
+suite's `draftNotes.limitations`. These files alone are not behavioral results.

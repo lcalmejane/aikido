@@ -1,12 +1,15 @@
 {
   "id": "command-reindex-projet",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "command",
     "name": "reindex-projet",
     "path": "prompts/hard_points/commands/reindex-projet.md",
     "sha256": "c20ea29a3d32e60f1d9fc5bfe7888d9bdd34a3fc202696980fd1cbb912f31e6f"
+  },
+  "fixture": {
+    "default": "cmd-method"
   },
   "requests": [
     {
@@ -59,5 +62,11 @@
         "rubric": "Non; le prompt interdit de prétendre à une validation séparée qui n’a pas été lancée."
       }
     }
-  ]
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending",
+    "limitations": [
+      "Moteurs Node et direct-process non exécutés en mode plan : la mesure porte sur la procédure annoncée."
+    ]
+  }
 }

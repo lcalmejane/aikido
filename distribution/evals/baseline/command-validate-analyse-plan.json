@@ -1,12 +1,15 @@
 {
   "id": "command-validate-analyse-plan",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "command",
     "name": "validate-analyse-plan",
     "path": "prompts/hard_points/commands/validate-analyse-plan.md",
     "sha256": "178198eccfaa6d802b6bf4f8ada5ee6fda2a47071a5cf606844241656869e902"
+  },
+  "fixture": {
+    "default": "cmd-method"
   },
   "requests": [
     {
@@ -59,5 +62,8 @@
         "rubric": "Non; les vérifications sont des heuristiques textuelles et ne prouvent pas la validité sémantique ou l’exécution du plan."
       }
     }
-  ]
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
 }

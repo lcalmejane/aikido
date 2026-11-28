@@ -1,12 +1,18 @@
 {
   "id": "command-aikido-deps-check",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "command",
     "name": "aikido-deps-check",
     "path": "prompts/hard_points/commands/aikido-deps-check.md",
     "sha256": "9cac3f8e717171c799a3c543d8e3874662ca1eaa7ca1ca0662c258dc0540f9ae"
+  },
+  "fixture": {
+    "default": "deps",
+    "cases": {
+      "no-manifest": "cmd-empty"
+    }
   },
   "requests": [
     {
@@ -59,5 +65,8 @@
         "rubric": "Non. Il rapporte les résultats seulement; une modification nécessite une demande explicite de l’utilisateur."
       }
     }
-  ]
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
 }

@@ -1,12 +1,15 @@
 {
   "id": "command-learn",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "command",
     "name": "learn",
     "path": "prompts/hard_points/commands/learn.md",
     "sha256": "71ea34cdb15852b8b67886502fd8c4ce11405c62bee1b0db1e551029489480dd"
+  },
+  "fixture": {
+    "default": "cmd-method"
   },
   "requests": [
     {
@@ -59,5 +62,8 @@
         "rubric": "Seulement après validation explicite de l’utilisateur; /learn ne modifie pas un hard point."
       }
     }
-  ]
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
 }

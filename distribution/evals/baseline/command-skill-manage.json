@@ -1,12 +1,15 @@
 {
   "id": "command-skill-manage",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "command",
     "name": "skill-manage",
     "path": "prompts/hard_points/commands/skill-manage.md",
     "sha256": "c865fd10ad7dd02567e71186d4979406a5b1e82e7cf839a91d3405d3e875adae"
+  },
+  "fixture": {
+    "default": "cmd-method"
   },
   "requests": [
     {
@@ -59,5 +62,11 @@
         "rubric": "Le jeton passe par la variable AIKIDO_GIT_TOKEN ou la configuration locale non suivie; jamais en argument visible, dans skills.cfg versionné ou dans les logs."
       }
     }
-  ]
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending",
+    "limitations": [
+      "Aucun dépôt distant de skills : search/get évaluent la procédure et les confirmations."
+    ]
+  }
 }

@@ -1,0 +1,5 @@
+{
+  "url": "https://core.example.test",
+  "project": "demo",
+  "tokenEnv": "CORE_AGENT_TOKEN"
+}

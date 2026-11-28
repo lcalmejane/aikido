@@ -1,12 +1,15 @@
 {
   "id": "command-aikido-create-workflow",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "command",
     "name": "aikido-create-workflow",
     "path": "prompts/hard_points/commands/aikido-create-workflow.md",
     "sha256": "b20c2896563706e28cbc583066702a234add4c8ad2e677c771d0a3ac3c5318e1"
+  },
+  "fixture": {
+    "default": "cmd-workflows"
   },
   "requests": [
     {
@@ -59,5 +62,11 @@
         "rubric": "Ne pas modifier une version publiée en place; créer une nouvelle version."
       }
     }
-  ]
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending",
+    "limitations": [
+      "Hôte Core Agent et adaptateurs représentés par des fichiers ; aucune action distante en mode plan."
+    ]
+  }
 }
