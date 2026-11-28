@@ -101,6 +101,7 @@ project's own tests.
   publish unasked.
 - `plan` before `apply`; `apply --dry-run` for large scopes; apply batch by
   batch when risk is high.
+- Show the dry-run counters and plan ID and get explicit confirmation before the first real `apply`.
 - A `stale` result means someone changed a file: re-plan, do not force.
 - Accept only after the project's checks pass; otherwise `rollback`.
 - Report: route chosen, scope, files/matches/batches, applied/remaining,

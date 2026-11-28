@@ -44,6 +44,8 @@ restate it.
 - Deterministic rule: `plan`, then `apply --dry-run`, then `apply`, batch by
   batch when the scope or the risk is large. Check the project's own tests or
   linter before accepting; otherwise `rollback`.
+- Destructive step (C5): show the dry-run counters and the plan ID, then wait
+  for explicit user confirmation before the first `apply` without `--dry-run`.
 - Rule needing logic: a temporary script created with `script-new`, run
   dry-run first, applied, re-run to prove idempotence, then deleted.
 - Judgement per file on a large set: wide batches handed to sub-agents (one
