@@ -21,6 +21,17 @@ test('MAJ plans contain no executable shell fences or shell scripts', () => {
   }
 });
 
+test('active backup and deployment plans treat host paths as engine data', () => {
+  for (const [name, dataLists] of [
+    ['plan-beginning.md', ['MEMBERS']],
+    ['plan-ending-8.md', ['MAPPING_DIRS', 'ROOT_FILES']],
+  ]) {
+    const text = readFileSync(join(plans, name), 'utf8');
+    for (const list of dataLists) assert.ok(text.includes(`\`${list}\``), `${name}: ${list}`);
+    assert.doesNotMatch(text, /\.claude|\.roo|\.roomodes|CLAUDE\.md|AGENTS\.md/, name);
+  }
+});
+
 test('MAJ tests launch Node engines, not shell interpreters or shell fixtures', () => {
   const interpreterCall = new RegExp(
     String.raw`(?:spawnSync|spawn|execSync|execFileSync|execFile)\s*\([^)]*(['"\x60])(?:\/bin\/)?(?:bash|sh)\1`,

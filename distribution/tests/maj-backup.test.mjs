@@ -2,25 +2,29 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import {
-  chmodSync, closeSync, constants as C, copyFileSync, existsSync,
-  lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync,
-  realpathSync, rmSync, symlinkSync, writeFileSync,
+  chmodSync, closeSync, constants as C, existsSync,
+  lstatSync, mkdirSync, mkdtempSync,
+  openSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync,
+  symlinkSync, writeFileSync, writeSync, utimesSync,
 } from 'node:fs';
+import net from 'node:net';
+import { once } from 'node:events';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { gzipSync } from 'node:zlib';
+import { gunzipSync } from 'node:zlib';
 import { createBackup, MEMBERS } from '../../prompts/hard_points/system/maj/scripts/create-backup.mjs';
 
-const scripts = fileURLToPath(new URL('../../prompts/hard_points/system/maj/scripts/', import.meta.url));
-const engine = join(scripts, 'create-backup.mjs');
+const engine = fileURLToPath(new URL('../../prompts/hard_points/system/maj/scripts/create-backup.mjs', import.meta.url));
 const plan = fileURLToPath(new URL('../../prompts/hard_points/system/maj/plans/plan-beginning.md', import.meta.url));
+
 function fixture(t) {
-  // Canonical temp path: macOS /var and /tmp can themselves be symlinks.
-  const root = mkdtempSync(join(realpathSync(tmpdir()), 'aikido backup fixture '));
-  t.after(() => rmSync(root, { recursive: true, force: true })); // Only owned fixtures.
+  const root = mkdtempSync(join(realpathSync(tmpdir()), 'aikido-maj-backup-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
   return root;
 }
+
 function source(t) {
   const root = fixture(t);
   const project = join(root, 'source with spaces');
@@ -28,121 +32,143 @@ function source(t) {
   writeFileSync(join(project, 'README.md'), 'fixture payload\n', { mode: 0o640 });
   return { root, project };
 }
+
 function guarded(t) {
   assert.ok(Number(process.versions.node.split('.')[0]) >= 24, 'Node.js 24+ required');
   assert.ok(['darwin', 'linux'].includes(process.platform), 'macOS or Linux required');
+  assert.notEqual(C.O_NOFOLLOW, undefined, 'O_NOFOLLOW required');
   return true;
 }
-// Minimal valid tar fixture (no external data and no extraction).
-function tarFixture() {
-  const header = Buffer.alloc(512);
-  header.write('fixture.txt', 0);
-  header.write('0000644\0', 100);
-  header.write('0000000\0', 108);
-  header.write('0000000\0', 116);
-  header.write('00000000002\0', 124);
-  header.write('00000000000\0', 136);
-  header.fill(32, 148, 156);
-  header.write('0', 156);
-  header.write('ustar\0', 257);
-  header.write('00', 263);
-  const sum = header.reduce((a, b) => a + b, 0);
-  header.write(`${sum.toString(8).padStart(6, '0')}\0 `, 148);
-  const body = Buffer.alloc(512);
-  body.write('x\n');
-  return gzipSync(Buffer.concat([header, body, Buffer.alloc(1024)]));
-}
-function fakeTar(root, mode = 'ok', name = `tar-${mode}`) {
-  const path = join(root, name);
-  const bytes = tarFixture().toString('base64');
-  writeFileSync(path, `#!${process.execPath}
-import fs from 'node:fs';
-const mode = ${JSON.stringify(mode)};
-const args = process.argv.slice(2);
-if (['TAR_OPTIONS', 'TAR_READER_OPTIONS', 'TAR_WRITER_OPTIONS', 'GZIP', 'GZIP_OPT']
-    .some((key) => process.env[key] !== undefined)) process.exit(11);
-if (mode === 'args') {
-  if (args.slice(0, 3).join('|') !== '-czf|-|--') process.exit(9);
-  if (args.slice(3).join('|') !== 'README.md') process.exit(10);
-  if (fs.readFileSync('README.md', 'utf8') !== 'fixture payload\\n') process.exit(12);
-}
-if (mode === 'zero') process.exit(0);
-if (mode === 'spawn-signal') process.kill(process.pid, 'SIGTERM');
-fs.writeSync(1, Buffer.from(${JSON.stringify(bytes)}, 'base64'));
-fs.writeSync(2, 'tar fixture diagnostic\\n');
-if (mode === 'partial') process.exit(2);
-if (mode === 'wait') {
-  fs.writeSync(2, 'TAR_READY\\n');
-  process.on('SIGTERM', () => process.exit(3));
-  setInterval(() => {}, 1000);
-}
-`, { mode: 0o755 });
-  return path;
-}
-const run = (entry, args, cwd, env = process.env) => {
+
+function run(entry, args, cwd, env = process.env) {
   const result = spawnSync(process.execPath, [entry, ...args], {
     cwd, env, encoding: 'utf8', timeout: 15000,
   });
   assert.ifError(result.error);
   return result;
-};
-function cliEnv(root, mode) {
-  const bin = join(root, `bin-${mode}`);
-  mkdirSync(bin);
-  fakeTar(bin, mode, 'tar');
-  symlinkSync(process.execPath, join(bin, 'node'));
-  return { ...process.env, PATH: bin };
 }
 
-test('macOS/Linux CLI works without descriptor-directory namespaces', (t) => {
-  guarded(t);
-  const { root, project } = source(t);
-  const env = cliEnv(root, 'args');
-  const result = run(engine, [project], root, env);
-  assert.equal(result.status, 0, result.stderr);
-  assert.equal(dirname(result.stdout.trimEnd()), join(project, 'backups'));
-  const defaults = run(engine, [], project, env);
-  assert.equal(defaults.status, 0, defaults.stderr);
-  assert.equal(dirname(defaults.stdout.trimEnd()), join(project, 'backups'));
-  const implementation = readFileSync(engine, 'utf8');
-  assert.doesNotMatch(implementation, /\/proc\/self\/fd|\/dev\/fd/);
-  assert.match(implementation, /cwd: absolute/);
-  assert.match(implementation, /NOT an atomic/);
-});
+function tar(args, path) {
+  return tarRun([...args, path]);
+}
 
-test('optional absent members, fixed argument list, spaces and SOURCE != cwd', async (t) => {
+function tarRun(args) {
+  const result = spawnSync('tar', args, { encoding: 'utf8', timeout: 15000 });
+  if (result.error?.code === 'ENOENT') return null;
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+  return result.stdout;
+}
+
+function tarHeaders(archive) {
+  const bytes = gunzipSync(readFileSync(archive));
+  const entries = [];
+  for (let offset = 0; offset + 512 <= bytes.length; ) {
+    const header = bytes.subarray(offset, offset + 512);
+    if (header.every((byte) => byte === 0)) break;
+    const rawSize = header.subarray(124, 136).toString('ascii').replace(/\0.*$/, '').trim();
+    const size = rawSize ? Number.parseInt(rawSize, 8) : 0;
+    const name = header.subarray(0, 100).toString('utf8').replace(/\0.*$/, '');
+    const prefix = header.subarray(345, 500).toString('utf8').replace(/\0.*$/, '');
+    entries.push({ header, name: prefix ? `${prefix}/${name}` : name });
+    offset += 512 + Math.ceil(size / 512) * 512;
+  }
+  return entries;
+}
+
+function tarNumber(header, offset, width) {
+  const value = header.subarray(offset, offset + width).toString('ascii').replace(/\0.*$/, '').trim();
+  return BigInt(`0o${value || '0'}`);
+}
+
+test('Node-only writer creates a tar-compatible tgz with long Unicode paths and preserved links/modes', async (t) => {
   if (!guarded(t)) return;
   const { root, project } = source(t);
-  const diagnostics = [];
-  const backup = await createBackup(project, 'aikido-verif-backup', {
-    tar: fakeTar(root, 'args'), diagnostic: (s) => diagnostics.push(s),
-  });
+  mkdirSync(join(project, '.claude'));
+  const component = 'segment-'.repeat(13);
+  const deep = join(project, '.claude', component, component, component);
+  mkdirSync(deep, { recursive: true });
+  const requestedName = 'déjà-世界-📦.txt';
+  const unicodeName = requestedName.normalize('NFD');
+  writeFileSync(join(deep, requestedName), 'long-path fixture');
+  chmodSync(join(deep, unicodeName), 0o604);
+  const outside = join(root, 'outside-secret');
+  writeFileSync(outside, 'must not be dereferenced');
+  symlinkSync('README.md', join(project, 'AGENTS.md'));
+  symlinkSync(outside, join(project, '.claude', 'external-link'));
 
-  test('backup refuses to export cards and journals from a custom Task Store root', async (t) => {
-    if (!guarded(t)) return;
-    const { project } = source(t);
-    const privateRoot = join(project, 'user-session-data');
-    mkdirSync(join(privateRoot, 'journal'), { recursive: true });
-    mkdirSync(join(privateRoot, 'boards', 'default', 'unassigned', 'backlog'), { recursive: true });
-    writeFileSync(join(privateRoot, 'README.md'), 'private session data fixture\n');
-    writeFileSync(join(privateRoot, 'store.json'), '{"schemaVersion":"task-store/1"}');
-    writeFileSync(join(privateRoot, 'journal', 'events.jsonl'), '{"text":"PRIVATE_TASK_CANARY"}\n');
-    writeFileSync(join(privateRoot, 'boards', 'default', 'unassigned', 'backlog', 'canary.json'),
-      '{"title":"PRIVATE_TASK_CANARY"}');
-    await assert.rejects(createBackup(privateRoot, 'private-check', {
-      tar: 'unused', diagnostic() {},
-    }), /Private Task Store data.*refusing to export/);
-    assert.equal(existsSync(join(privateRoot, 'backups')), false);
+  const diagnostics = [];
+  const archive = await createBackup(project, 'aikido-verif-backup', {
+    diagnostic: (message) => diagnostics.push(message),
   });
-  assert.equal(dirname(backup), join(project, 'backups'));
-  assert.match(backup, /aikido-verif-backup-\d{8}-\d{6}-[a-f0-9-]+\.tgz$/);
-  assert.equal(lstatSync(backup).mode & 0o777, 0o600);
-  assert.deepEqual(readFileSync(backup), tarFixture());
-  assert.equal(existsSync(join(root, 'backups')), false);
-  assert.equal(diagnostics.filter((s) => s.startsWith('Skipping')).length, MEMBERS.length - 1);
+  assert.equal(dirname(archive), join(project, 'backups'));
+  assert.equal(lstatSync(archive).mode & 0o777, 0o600);
+  assert.ok(readFileSync(archive).subarray(0, 2).equals(Buffer.from([0x1f, 0x8b])));
+  assert.ok(lstatSync(join(project, 'AGENTS.md')).isSymbolicLink());
+  assert.ok(lstatSync(join(project, '.claude', 'external-link')).isSymbolicLink());
+  assert.equal(readFileSync(outside, 'utf8'), 'must not be dereferenced');
+  assert.equal(diagnostics.filter((message) => message.startsWith('Skipping')).length, MEMBERS.length - 3);
+
+  const listed = tar(['-tzf'], archive);
+  if (listed === null) return t.skip('Local tar unavailable for compatibility check');
+  assert.equal(tarRun(['-xOzf', archive, 'README.md']), 'fixture payload\n');
+  assert.match(listed, new RegExp(`\\.claude/${component}/${component}/${component}/${unicodeName}`));
+  assert.match(listed, /README\.md/);
+  assert.match(listed, /\.claude\/external-link/);
+  assert.doesNotMatch(listed, /backups/);
+  const verbose = tar(['-tvzf'], archive);
+  assert.match(verbose, /-rw-r-----.*README\.md/);
+  assert.match(verbose, /lrwx.*AGENTS\.md.*README\.md/);
+  assert.match(verbose, /lrwx.*external-link/);
+  assert.ok(verbose.includes('-rw----r--'));
+  assert.ok(verbose.normalize('NFD').includes(unicodeName));
+
+  const headers = tarHeaders(archive);
+  for (const [member, sourcePath] of [
+    ['README.md', join(project, 'README.md')],
+    ['AGENTS.md', join(project, 'AGENTS.md')],
+  ]) {
+    const entry = headers.find(({ name }) => name === member);
+    const stat = lstatSync(sourcePath, { bigint: true });
+    assert.ok(entry, `tar entry missing: ${member}`);
+    assert.equal(tarNumber(entry.header, 108, 8), stat.uid);
+    assert.equal(tarNumber(entry.header, 116, 8), stat.gid);
+  }
 });
 
-test('exclusive collisions preserve files and symlinks, retries and exhaustion', async (t) => {
+test('high numeric uid/gid values use PAX and remain readable without ownership extraction', async (t) => {
+  if (!guarded(t)) return;
+  const { project } = source(t);
+  mkdirSync(join(project, '.claude'));
+  const file = join(project, '.claude', 'owner');
+  const link = join(project, '.claude', 'owner-link');
+  writeFileSync(file, 'owner fixture\n');
+  symlinkSync('owner', link);
+  const uid = 2_097_152n;
+  const gid = 2_097_153n;
+  const highOwner = (path, stat) => path === file || path === link
+    ? { uid, gid }
+    : stat;
+  const archive = await createBackup(project, undefined, {
+    diagnostic() {}, ownerOverride: highOwner,
+  });
+  const tarBytes = gunzipSync(readFileSync(archive));
+  const paxText = tarBytes.toString('utf8');
+  assert.equal(paxText.match(/uid=2097152\n/g)?.length, 2);
+  assert.equal(paxText.match(/gid=2097153\n/g)?.length, 2);
+  for (const name of ['.claude/owner', '.claude/owner-link']) {
+    const entry = tarHeaders(archive).find((candidate) => candidate.name === name);
+    assert.ok(entry, `tar entry missing: ${name}`);
+    assert.equal(tarNumber(entry.header, 108, 8), 0n);
+    assert.equal(tarNumber(entry.header, 116, 8), 0n);
+  }
+  const listing = tar(['-tzf'], archive);
+  if (listing === null) return t.skip('Local tar unavailable for PAX ownership check');
+  assert.match(listing, /\.claude\/owner(?:\n|$)/);
+  assert.match(listing, /\.claude\/owner-link(?:\n|$)/);
+  assert.equal(tarRun(['-xOzf', archive, '.claude/owner']), 'owner fixture\n');
+});
+test('exclusive collision handling preserves files and symlinks and retries unique names', async (t) => {
   if (!guarded(t)) return;
   const { root, project } = source(t);
   const backups = join(project, 'backups');
@@ -152,11 +178,12 @@ test('exclusive collisions preserve files and symlinks, retries and exhaustion',
   writeFileSync(join(backups, 'aikido-backup-collision.tgz'), 'existing');
   symlinkSync(sentinel, join(backups, 'aikido-backup-link.tgz'));
   const suffixes = ['collision', 'link', 'unique'];
-  const options = { tar: fakeTar(root), diagnostic() {} };
-  const path = await createBackup(project, undefined, { ...options, suffix: () => suffixes.shift() });
+  const path = await createBackup(project, undefined, {
+    diagnostic() {}, suffix: () => suffixes.shift(),
+  });
   assert.equal(path, join(backups, 'aikido-backup-unique.tgz'));
   await assert.rejects(createBackup(project, undefined, {
-    ...options, suffix: () => 'collision',
+    diagnostic() {}, suffix: () => 'collision',
   }), /collisions exhausted/);
   assert.equal(readFileSync(sentinel, 'utf8'), 'untouched');
   assert.equal(readFileSync(join(backups, 'aikido-backup-collision.tgz'), 'utf8'), 'existing');
@@ -165,16 +192,44 @@ test('exclusive collisions preserve files and symlinks, retries and exhaustion',
 
 test('concurrent same-name attempts never overwrite each other', async (t) => {
   if (!guarded(t)) return;
-  const { root, project } = source(t);
-  const tar = fakeTar(root);
+  const { project } = source(t);
   const results = await Promise.all(['one', 'two'].map((next) => {
     let attempt = 0;
     return createBackup(project, undefined, {
-      tar, diagnostic() {}, suffix: () => attempt++ ? next : 'shared',
+      diagnostic() {}, suffix: () => attempt++ ? next : 'shared',
     });
   }));
   assert.equal(new Set(results).size, 2);
-  for (const path of results) assert.deepEqual(readFileSync(path), tarFixture());
+  for (const path of results) assert.ok(lstatSync(path).size > 0);
+});
+
+test('private Task Store data in SOURCE or selected members is refused before backup creation', async (t) => {
+  if (!guarded(t)) return;
+  const { project } = source(t);
+  const privateRoot = join(project, 'user-session-data');
+  mkdirSync(join(privateRoot, 'journal'), { recursive: true });
+  mkdirSync(join(privateRoot, 'boards', 'default', 'unassigned', 'backlog'), { recursive: true });
+  writeFileSync(join(privateRoot, 'README.md'), 'private session data fixture\n');
+  writeFileSync(join(privateRoot, 'store.json'), '{"schemaVersion":"task-store/1"}');
+  writeFileSync(join(privateRoot, 'journal', 'events.jsonl'), '{"text":"PRIVATE_TASK_CANARY"}\n');
+  writeFileSync(join(privateRoot, 'boards', 'default', 'unassigned', 'backlog', 'canary.json'),
+    '{"title":"PRIVATE_TASK_CANARY"}');
+  await assert.rejects(createBackup(privateRoot, 'private-check', { diagnostic() {} }),
+    /Private Task Store data.*refusing to export/);
+  assert.equal(existsSync(join(privateRoot, 'backups')), false);
+});
+
+test('private Task Store nested inside selected prompts member is refused', async (t) => {
+  if (!guarded(t)) return;
+  const { project } = source(t);
+  const privateRoot = join(project, 'prompts', '.private');
+  mkdirSync(join(privateRoot, 'boards', 'default', 'unassigned', 'backlog'), { recursive: true });
+  writeFileSync(join(privateRoot, 'store.json'), '{"schemaVersion":"task-store/1"}');
+  writeFileSync(join(privateRoot, 'boards', 'default', 'unassigned', 'backlog', 'private.json'),
+    '{"title":"PRIVATE_NESTED_CANARY"}');
+  await assert.rejects(createBackup(project, undefined, { diagnostic() {} }),
+    /Private Task Store data.*refusing to export/);
+  assert.equal(existsSync(join(project, 'backups')), false);
 });
 
 test('empty/missing SOURCE and unsafe prefixes/paths produce no archive', async (t) => {
@@ -194,113 +249,161 @@ test('empty/missing SOURCE and unsafe prefixes/paths produce no archive', async 
   assert.equal(existsSync(join(other, 'escape')), false);
 });
 
-test('backup directory file, symlink and linked source ancestors are refused', async (t) => {
+test('backup destination and SOURCE ancestors reject files and symlinks', async (t) => {
   if (!guarded(t)) return;
   for (const type of ['file', 'link', 'dangling']) {
     const { root, project } = source(t);
-    const target = join(root, 'destination');
-    mkdirSync(target);
-    writeFileSync(join(target, 'sentinel'), 'safe');
+    const destination = join(root, 'destination');
+    mkdirSync(destination);
+    writeFileSync(join(destination, 'sentinel'), 'safe');
     const backup = join(project, 'backups');
     if (type === 'file') writeFileSync(backup, 'safe file');
-    else symlinkSync(type === 'dangling' ? join(root, 'missing') : target, backup);
+    else symlinkSync(type === 'dangling' ? join(root, 'missing') : destination, backup);
     await assert.rejects(createBackup(project, undefined, { diagnostic() {} }));
-    assert.equal(readFileSync(join(target, 'sentinel'), 'utf8'), 'safe');
-    assert.deepEqual(readdirSync(target), ['sentinel']);
+    assert.equal(readFileSync(join(destination, 'sentinel'), 'utf8'), 'safe');
+    assert.deepEqual(readdirSync(destination), ['sentinel']);
     if (type === 'file') assert.equal(readFileSync(backup, 'utf8'), 'safe file');
     else assert.ok(lstatSync(backup).isSymbolicLink());
-    const link = join(root, 'linked-parent');
-    symlinkSync(root, link);
-    await assert.rejects(createBackup(join(link, 'source with spaces'), undefined, { diagnostic() {} }));
+    const linked = join(root, 'linked-parent');
+    symlinkSync(root, linked);
+    await assert.rejects(createBackup(join(linked, 'source with spaces'), undefined, { diagnostic() {} }));
   }
 });
 
-test('tar errors, partial output, signal death and zero output never reach stdout', (t) => {
+test('CLI reports unsupported source types as failure without stdout or success artifact', async (t) => {
   if (!guarded(t)) return;
-  for (const mode of ['partial', 'zero', 'spawn-signal', 'missing']) {
-    const { root, project } = source(t);
-    const env = cliEnv(root, mode);
-    if (mode === 'missing') rmSync(join(env.PATH, 'tar')); // Owned fake executable only.
-    const result = run(engine, [project], root, env);
+  const { root, project } = source(t);
+  mkdirSync(join(project, '.claude'));
+  const socket = join(project, '.claude', 'unsupported.sock');
+  const server = net.createServer();
+  server.listen(socket);
+  await once(server, 'listening');
+  try {
+    const result = run(engine, [project], root);
     assert.equal(result.status, 1, result.stderr);
     assert.equal(result.stdout, '');
-    assert.match(result.stderr, /Backup failed:/);
-    assert.doesNotMatch(result.stderr, /✅|Backup created:/);
-    const entries = readdirSync(join(project, 'backups'));
-    assert.equal(entries.length, 1);
-    // No reading of any failed archive, only metadata for retained artifacts.
-    assert.ok(lstatSync(join(project, 'backups', entries[0])).isFile());
+    assert.match(result.stderr, /Unsupported backup entry type/);
+    assert.match(result.stderr, /Unverified artifact retained/);
+    assert.equal(readdirSync(join(project, 'backups')).length, 1);
+  } finally {
+    server.close();
+    await once(server, 'close');
   }
 });
 
-test('CLI emits only one exact absolute path after success', (t) => {
+test('CLI writes one absolute path only after successful creation and ignores ambient archive options', async (t) => {
   if (!guarded(t)) return;
   const { root, project } = source(t);
-  const env = { ...cliEnv(root, 'ok'),
+  const env = {
+    ...process.env,
     TAR_OPTIONS: '--remove-files --dereference --checkpoint-action=exec=false',
-    TAR_READER_OPTIONS: 'malicious', TAR_WRITER_OPTIONS: 'malicious',
-    GZIP: '--invalid', GZIP_OPT: '--invalid',
+    TAR_READER_OPTIONS: 'malicious',
+    TAR_WRITER_OPTIONS: 'malicious',
+    GZIP: '--invalid',
+    GZIP_OPT: '--invalid',
   };
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const result = run(engine, [project, 'prefix with spaces'], root, env);
-    assert.ifError(result.error);
-    assert.equal(result.status, 0, result.stderr);
-    assert.equal(result.stdout.split('\n').length, 2);
-    const path = result.stdout.slice(0, -1);
-    assert.equal(dirname(path), join(project, 'backups'));
-    assert.ok(existsSync(path));
-    assert.match(result.stderr, /Creating backup:/);
-    assert.match(result.stderr, /tar fixture diagnostic/);
-    assert.deepEqual(readFileSync(path), tarFixture());
-  }
-  assert.equal(readdirSync(join(project, 'backups')).length, 2);
+  const result = run(engine, [project, 'prefix with spaces'], root, env);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout.split('\n').length, 2);
+  const archive = result.stdout.slice(0, -1);
+  assert.equal(dirname(archive), join(project, 'backups'));
+  assert.ok(existsSync(archive));
+  assert.match(result.stderr, /Creating backup:/);
+  assert.equal(readFileSync(join(project, 'README.md'), 'utf8'), 'fixture payload\n');
+  const listing = tar(['-tzf'], archive);
+  if (listing !== null) assert.ok(listing.includes('README.md'));
 });
 
-test('symlinked Node CLI entry runs on success and does not silently accept failure', (t) => {
-  guarded(t);
-  const { root, project } = source(t);
-  const entry = join(root, 'linked-create-backup.mjs');
-  symlinkSync(engine, entry);
-  for (const mode of ['ok', 'partial']) {
-    const result = run(entry, [project], root, cliEnv(root, mode));
-    assert.equal(result.status, mode === 'ok' ? 0 : 1, result.stderr);
-    if (mode === 'ok') {
-      assert.equal(dirname(result.stdout.trimEnd()), join(project, 'backups'));
-      assert.ok(existsSync(result.stdout.trimEnd()));
-    } else {
-      assert.equal(result.stdout, '');
-      assert.match(result.stderr, /tar failed/);
-    }
-  }
-});
-
-test('interruption waits for tar and fails without stdout or artifact deletion', async (t) => {
+test('CLI SIGTERM interrupts an active archive process and never reports success', async (t) => {
   if (!guarded(t)) return;
   const { root, project } = source(t);
-  const env = cliEnv(root, 'wait');
-  const child = spawn(process.execPath, [engine, project], { cwd: root, env });
-  t.after(() => { if (child.exitCode === null) child.kill('SIGKILL'); });
+  writeFileSync(join(project, 'README.md'), randomBytes(64 * 1024 * 1024));
+  const child = spawn(process.execPath, [engine, project], { cwd: root });
   let stdout = '';
   let stderr = '';
-  let interrupted = false;
-  child.stdout.on('data', (b) => { stdout += b; });
-  child.stderr.on('data', (b) => {
-    stderr += b;
-    if (!interrupted && stderr.includes('TAR_READY')) {
-      interrupted = true;
-      child.kill('SIGTERM');
+  let archiveHadBytes = false;
+  let requested = false;
+  child.stdout.on('data', (chunk) => { stdout += chunk; });
+  child.stderr.on('data', (chunk) => { stderr += chunk; });
+  const monitor = setInterval(() => {
+    if (requested || !stderr.includes('Creating backup:')) return;
+    const backups = join(project, 'backups');
+    if (!existsSync(backups)) return;
+    for (const name of readdirSync(backups)) {
+      if (lstatSync(join(backups, name)).size > 0) {
+        archiveHadBytes = true;
+        requested = true;
+        child.kill('SIGTERM');
+        break;
+      }
     }
+  }, 2);
+  const timeout = setTimeout(() => child.kill('SIGKILL'), 20000);
+  t.after(() => {
+    clearInterval(monitor);
+    clearTimeout(timeout);
+    if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
   });
-  const timeout = setTimeout(() => child.kill('SIGKILL'), 10000);
-  const code = await new Promise((fulfil, reject) => {
-    child.on('error', reject);
-    child.on('close', fulfil);
-  });
+  const [code] = await once(child, 'close');
+  clearInterval(monitor);
   clearTimeout(timeout);
+  assert.equal(requested, true, 'SIGTERM was sent only after archive bytes were written');
+  assert.equal(archiveHadBytes, true);
   assert.equal(code, 1, stderr);
   assert.equal(stdout, '');
   assert.match(stderr, /Backup interrupted/);
   assert.equal(readdirSync(join(project, 'backups')).length, 1);
+});
+
+test('symlinked Node CLI entry still executes', async (t) => {
+  if (!guarded(t)) return;
+  const { root, project } = source(t);
+  const entry = join(root, 'linked-create-backup.mjs');
+  symlinkSync(engine, entry);
+  const result = run(entry, [project], root);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(dirname(result.stdout.trimEnd()), join(project, 'backups'));
+  assert.ok(existsSync(result.stdout.trimEnd()));
+});
+
+test('archive writer failures remain blocking; artifacts are not accepted', async (t) => {
+  if (!guarded(t)) return;
+  const { project } = source(t);
+  const diagnostics = [];
+  await assert.rejects(createBackup(project, undefined, {
+    suffix: () => 'partial',
+    diagnostic: (message) => diagnostics.push(message),
+    archiveWriter(_root, _members, fd) {
+      writeSync(fd, Buffer.from('partial bytes'));
+      throw new Error('injected writer failure');
+    },
+  }), /injected writer failure/);
+  assert.match(diagnostics.join('\n'), /Unverified artifact retained/);
+  const partial = join(project, 'backups', 'aikido-backup-partial.tgz');
+  assert.equal(readFileSync(partial, 'utf8'), 'partial bytes');
+});
+
+test('same-size content changes during reading are detected through mtime/ctime', async (t) => {
+  if (!guarded(t)) return;
+  const { project } = source(t);
+  const file = join(project, 'README.md');
+  const size = 32 * 1024 * 1024;
+  writeFileSync(file, randomBytes(size));
+  const fd = openSync(file, C.O_WRONLY);
+  let byte = 0;
+  const mutation = setInterval(() => {
+    writeSync(fd, Buffer.from([byte++ & 0xff]), 0, 1, 0);
+    const fixedTime = new Date(1_600_000_000_000);
+    utimesSync(file, fixedTime, fixedTime);
+  }, 2);
+  try {
+    await assert.rejects(createBackup(project, undefined, { diagnostic() {} }),
+      /Backup source changed (?:before|while) reading/);
+    assert.equal(lstatSync(file).size, size);
+  } finally {
+    clearInterval(mutation);
+    closeSync(fd);
+  }
 });
 
 test('pre-aborted operation never creates a backup directory', async (t) => {
@@ -314,7 +417,7 @@ test('pre-aborted operation never creates a backup directory', async (t) => {
 
 test('unwritable target fails without replacing existing entries', async (t) => {
   if (!guarded(t)) return;
-  const { root, project } = source(t);
+  const { project } = source(t);
   const backups = join(project, 'backups');
   mkdirSync(backups);
   const sentinel = join(backups, 'existing.tgz');
@@ -325,15 +428,13 @@ test('unwritable target fails without replacing existing entries', async (t) => 
     try {
       const fd = openSync(probe, C.O_WRONLY | C.O_CREAT | C.O_EXCL, 0o600);
       closeSync(fd);
-      rmSync(probe); // Owned fixture only.
+      rmSync(probe);
       t.skip('Current user bypasses directory permissions');
       return;
     } catch (error) {
       assert.equal(error.code, 'EACCES');
     }
-    await assert.rejects(createBackup(project, undefined, {
-      tar: fakeTar(root), diagnostic() {},
-    }), /EACCES/);
+    await assert.rejects(createBackup(project, undefined, { diagnostic() {} }), /EACCES/);
     assert.deepEqual(readdirSync(backups), ['existing.tgz']);
     assert.equal(readFileSync(sentinel, 'utf8'), 'untouched fixture');
   } finally {
@@ -341,99 +442,59 @@ test('unwritable target fails without replacing existing entries', async (t) => 
   }
 });
 
-test('directory replacement during tar cannot redirect writes or report success', async (t) => {
+test('directory replacement during archive writing cannot redirect writes or report success', async (t) => {
   if (!guarded(t)) return;
   const { root, project } = source(t);
   const destination = join(root, 'other destination');
   mkdirSync(destination);
   writeFileSync(join(destination, 'sentinel'), 'untouched');
-  const tool = join(root, 'replacing-tar');
   const old = join(project, 'old-backups');
-  writeFileSync(tool, `#!${process.execPath}
-import fs from 'node:fs';
-fs.renameSync(${JSON.stringify(join(project, 'backups'))}, ${JSON.stringify(old)});
-fs.symlinkSync(${JSON.stringify(destination)}, ${JSON.stringify(join(project, 'backups'))});
-fs.writeSync(1, Buffer.from(${JSON.stringify(tarFixture().toString('base64'))}, 'base64'));
-`, { mode: 0o755 });
   await assert.rejects(createBackup(project, undefined, {
-    tar: tool, diagnostic() {},
+    diagnostic() {},
+    archiveWriter(_source, _members, fd) {
+      renameSync(join(project, 'backups'), old);
+      symlinkSync(destination, join(project, 'backups'));
+      writeSync(fd, Buffer.from('not a valid archive'));
+    },
   }), /target changed/);
   assert.deepEqual(readdirSync(destination), ['sentinel']);
   assert.equal(readFileSync(join(destination, 'sentinel'), 'utf8'), 'untouched');
-  assert.equal(readdirSync(old).length, 1); // Metadata only, never read failed archive.
+  assert.equal(readdirSync(old).length, 1);
 });
 
-test('SOURCE replacement after spawn is a blocking error, not success', async (t) => {
-  guarded(t);
+test('SOURCE replacement after archive writing is a blocking error', async (t) => {
+  if (!guarded(t)) return;
   const { root, project } = source(t);
   const old = join(root, 'old source');
   const replacement = join(root, 'replacement');
   mkdirSync(replacement);
   writeFileSync(join(replacement, 'README.md'), 'replacement fixture');
-  const tool = join(root, 'source-replacing-tar');
-  writeFileSync(tool, `#!${process.execPath}
-import fs from 'node:fs';
-fs.renameSync(${JSON.stringify(project)}, ${JSON.stringify(old)});
-fs.symlinkSync(${JSON.stringify(replacement)}, ${JSON.stringify(project)});
-fs.writeSync(1, Buffer.from(${JSON.stringify(tarFixture().toString('base64'))}, 'base64'));
-`, { mode: 0o755 });
   await assert.rejects(createBackup(project, undefined, {
-    tar: tool, diagnostic() {},
+    diagnostic() {},
+    archiveWriter(_source, _members, fd) {
+      renameSync(project, old);
+      symlinkSync(replacement, project);
+      writeSync(fd, Buffer.from('not a valid archive'));
+    },
   }), /target changed/);
   assert.equal(existsSync(join(replacement, 'backups')), false);
   assert.equal(readFileSync(join(replacement, 'README.md'), 'utf8'), 'replacement fixture');
   assert.equal(readdirSync(join(old, 'backups')).length, 1);
 });
 
-test('real local tar lists tgz fixture members and permissions without extraction', async (t) => {
-  if (!guarded(t)) return;
-  const available = spawnSync('tar', ['--version'], { encoding: 'utf8' });
-  if (available.error?.code === 'ENOENT') return t.skip('Local tar unavailable');
-  const { root, project } = source(t);
-  mkdirSync(join(project, '.claude'));
-  writeFileSync(join(project, '.claude', 'spaced file'), 'owned fixture');
-  chmodSync(join(project, 'README.md'), 0o640);
-  symlinkSync('README.md', join(project, 'AGENTS.md'));
-  const result = run(engine, [project], root, {
-    ...process.env, TAR_OPTIONS: '--remove-files --dereference',
-  });
-  assert.equal(result.status, 0, result.stderr);
-  const path = result.stdout.trimEnd();
-  assert.ok(lstatSync(join(project, 'AGENTS.md')).isSymbolicLink());
-  assert.equal(readFileSync(join(project, 'README.md'), 'utf8'), 'fixture payload\n');
-  const listed = spawnSync('tar', ['-tzf', path], { encoding: 'utf8', timeout: 15000 });
-  assert.ifError(listed.error);
-  assert.equal(listed.status, 0, listed.stderr);
-  assert.match(listed.stdout, /\.claude\/spaced file/);
-  assert.match(listed.stdout, /README\.md/);
-  assert.match(listed.stdout, /AGENTS\.md/);
-  assert.doesNotMatch(listed.stdout, /backups/);
-  const verbose = spawnSync('tar', ['-tvzf', path], { encoding: 'utf8', timeout: 15000 });
-  assert.ifError(verbose.error);
-  assert.equal(verbose.status, 0, verbose.stderr);
-  assert.match(verbose.stdout, /-rw-r-----.*README\.md/);
-  assert.match(verbose.stdout, /lrwx.*AGENTS\.md.*README\.md/);
-});
-
-test('beginning plan treats direct Node backup output as blocking evidence', (t) => {
+test('beginning plan treats exact direct Node backup output as blocking evidence', (t) => {
   if (!guarded(t)) return;
   const content = readFileSync(plan, 'utf8');
   assert.match(content, /create-backup\.mjs/);
   assert.match(content, /Any unexpected output or nonzero exit is blocking/);
   assert.doesNotMatch(content, /```(?:bash|sh|shell|zsh)/);
-  for (const mode of ['ok', 'partial']) {
-    const { root, project } = source(t);
-    const env = cliEnv(root, mode);
-    const result = run(engine, [project, 'aikido-verif-backup'], root, env);
-    if (mode === 'ok') {
-      assert.equal(result.status, 0, result.stderr);
-      const exact = result.stdout.trimEnd();
-      assert.equal(dirname(exact), join(project, 'backups'));
-      assert.ok(existsSync(exact));
-    } else {
-      assert.equal(result.status, 1);
-      assert.equal(result.stdout, '');
-      assert.match(result.stderr, /tar|backup/i);
-    }
-  }
+  assert.match(content, /PAX tar archive and gzip stream directly by\s+Node\.js/);
+  assert.match(content, /without invoking a system archive executable/);
+});
+
+test('production backup modules do not spawn an external tar executable', (t) => {
+  if (!guarded(t)) return;
+  const source = readFileSync(engine, 'utf8');
+  assert.doesNotMatch(source, /node:child_process|spawn\(/);
+  assert.doesNotMatch(source, /tar failed|TAR_OPTIONS/);
 });

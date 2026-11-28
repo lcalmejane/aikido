@@ -10,8 +10,8 @@ const script = fileURLToPath(new URL('system/structure/scripts/generate-all-inde
 test('reindex command and agent describe the actual full rebuild contract', () => {
   const command = readFileSync(new URL('commands/reindex-projet.md', root), 'utf8');
   const agent = readFileSync(new URL('agents/agent-aikido-projet-index.md', root), 'utf8');
-  assert.match(command, /full rebuild/);
-  assert.match(command, /not supported/);
+  assert.match(command, /rebuilds the entire current project/);
+  assert.match(command, /no subtree-only rebuild/);
   assert.match(agent, /no positional arguments/);
   assert.match(agent, /rebuilds the\s+entire index/);
   assert.doesNotMatch(agent, /Update single batches|Targeted Incremental Update/);

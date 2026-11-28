@@ -80,8 +80,8 @@ test('Swarm policy reaches installed instructions, creators and orchestrator wit
     assert.ok(template.includes('fresh context'), section);
   }
   const compiler = read('prompts/hard_points/commands/compile-agent-from-use.md');
-  const output = compiler.match(/```markdown\n(# Agent \[Usage\][\s\S]*?)\n```/)[1];
-  assert.ok(output.includes('swarm.md'));
-  assert.ok(output.includes('verified host reset'));
-  assert.match(compiler, /8\. Collaboration: resolving link to swarm\.md in agent AND mapping/);
+  assert.ok(compiler.includes('swarm.md'));
+  assert.match(compiler, /from the agent and its mapping/);
+  assert.match(compiler, /retain same-task\s+context/);
+  assert.match(compiler, /unless a real host reset is verified/);
 });

@@ -6,6 +6,8 @@
 
 AI-KIDO update plans combine action prompts with deterministic Node.js engines.
 Some historical version plans are blocked; see their status before execution.
+Select current routes through the [release index](release-index.md); format
+versions and blocked historical files are not current release plans.
 
 ### Philosophy
 
@@ -87,7 +89,7 @@ Success criteria
 | **ending-5** | Optimization | Review backups and temporaries; deletion skipped without proven ownership |
 | **ending-6** | Final validation | Prepare AI-KIDO compliance validation for the host |
 | **ending-7** | Population | Gap population proposal (agent-aikido-bank-populate) |
-| **ending-8** | Deployment | Mappings and config deployment TARGET → SOURCE (.roo/, .claude/, root files) |
+| **ending-8** | Deployment | Mappings and host configuration deployment TARGET → SOURCE, using the engine's data lists |
 
 ---
 
@@ -191,8 +193,8 @@ or reproduce it.
 1. **Check mandatory files** in `$SOURCE_PATH`:
    - `prompts/hard_points/ai-kido.md`
    - `prompts/hard_points/ai-kido-light.md`
-   - `AGENTS.md`
-   - `CLAUDE.md`
+   - Host-specific files required by the verified host adapter, if any.
+     Deployment paths in the engine's data lists are not evidence of the host.
 
 2. **Extract version** from `$SOURCE_PATH/prompts/hard_points/ai-kido.md`:
    - Look for the line: `> **Version**: X.X.X-MODE`

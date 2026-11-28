@@ -50,21 +50,28 @@ verification backup.
 node /canonical/source/prompts/hard_points/system/maj/scripts/create-backup.mjs /canonical/source aikido-verif-backup
 ```
 
-The Node.js 24+ engine calls external `tar`
-(argument array, no shell). It saves the historical selection, not the whole project.
-- **Files saved** : `.claude .roo .roomodes agents_list.md commands_list.md AGENTS.md CLAUDE.md README.md prompts`
+The Node.js 24+ engine writes a PAX tar archive and gzip stream directly by
+Node.js without invoking a system archive executable. It saves the
+historical selection, not the whole project.
+- **Files saved** : The backup engine's `MEMBERS` data list defines the
+  historical selection, including host files. Treat these paths as data to
+  preserve, not as evidence of the current execution host.
 - **Missing members** : Optional, skipped with stderr warnings; no members is an error.
-- **Output** : One exact absolute path on stdout, only after successful tar, nonempty output and synchronization:
+- **Output** : One exact absolute path on stdout, only after archive creation, nonempty output and synchronization succeed:
   `$SOURCE/backups/aikido-verif-backup-YYYYMMDD-HHMMSS-UUID.tgz`.
 - **Intentional differences** : Backups belong to SOURCE, not cwd; exclusive private
-  archive creation, unique suffix, diagnostics on stderr, no false success after tar failure.
+  archive creation, unique suffix, diagnostics on stderr, no false success after writer failure.
   Symlinks in the backup destination/ancestors and unsafe prefixes/paths are refused.
   Member symlinks are archived as links (never dereferenced).
-  Ambient tar/gzip option variables are cleared to prevent deletion/dereference hooks.
-  Supports macOS and Linux: tar runs with cwd SOURCE, stdout goes to an exclusively
-  created file descriptor; SOURCE/backup ancestors are checked before and after tar.
-  These checks are NOT atomic: no hostile concurrent directory rename/symlink swap
-  is permitted. Node cannot guarantee race-free path traversal portably.
+  Ambient archive-tool option variables cannot trigger deletion or dereference hooks.
+  Supports macOS and Linux: the archive stream goes directly to an exclusively
+  created file descriptor. Regular files are opened without following symlinks;
+  symlinks are stored as links, directories are traversed without following links,
+  and PAX records preserve long/Unicode names and numeric owners beyond ustar limits.
+  File identity, size, mtime and ctime are checked while streaming. SOURCE/backup
+  ancestors and traversed entries are checked during writing. These checks are NOT atomic: no hostile
+  concurrent directory rename/symlink swap is permitted. Node cannot guarantee
+  race-free path traversal portably.
   A detected replacement is a blocking error; no failed archive is read.
   Failed/interrupted artifacts are retained, never accepted as verification backups;
   the engine never overwrites or removes an existing entry.
@@ -217,9 +224,9 @@ without explicit authorization.
 The historical sequence is listed below for integration work. **Do not chain
 the complete workflow while [ending-0](plan-ending-0.md) remains blocked.**
 
-1. **Automatic version plan selection** according to `$MAJ_TARGET_VERSION`
-   - Ex: `1.3.0.0` → `plan-V1.3.0.0.md`
-   - Ex: `1.3.1.0` → `plan-V1.3.1.0.md`
+1. Select the target release route from the [release index](release-index.md).
+   Do not treat a format version as a release or execute a blocked historical
+   plan. If the route is unknown or missing, stop instead of skipping ahead.
 
 2. **Version plan execution** (migration-specific phases)
 

@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 import { createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
 import {
-  existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync,
+  existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync,
 } from 'node:fs';
 import { dirname, join, posix, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,9 +23,56 @@ const COMMAND_DELIVERY = new Set([
 const AGENT_FORMATS = new Set(['claude-plugin', 'copilot', 'codex', 'kiro', 'antigravity', 'roomodes']);
 const PLUGIN_AGENT_FORMATS = new Set(['claude-plugin']);
 const CAPABILITIES = ['read', 'write', 'shell', 'delegate'];
-const PRIVATE_BOUNDARY_RUNTIME = [
+export const PRIVATE_BOUNDARY_RUNTIME = [
   'prompts/hard_points/system/structure/scripts/lib/private-task-store.mjs',
 ];
+export const REFERENCE_PAYLOAD = [
+  'prompts/hard_points/system/optimize/eval-run.mjs',
+  'prompts/hard_points/agents/references/agent-aikido-balancer-reporting.md',
+  'prompts/hard_points/agents/references/agent-aikido-balancer-strategy.md',
+  'prompts/hard_points/agents/references/agent-aikido-bank-populate-integration.md',
+  'prompts/hard_points/agents/references/agent-aikido-bank-populate-workflow.md',
+  'prompts/hard_points/agents/references/agent-aikido-doc-header-operations.md',
+  'prompts/hard_points/agents/references/agent-aikido-doc-header-reporting.md',
+  'prompts/hard_points/agents/references/agent-aikido-fusion-merge.md',
+  'prompts/hard_points/agents/references/agent-aikido-maj-md-index-reporting.md',
+  'prompts/hard_points/agents/references/agent-aikido-maj-md-index-strategy.md',
+  'prompts/hard_points/agents/references/agent-aikido-raci-delegator-classification.md',
+  'prompts/hard_points/agents/references/explore-bank-legacy.md',
+  'prompts/hard_points/commands/references/create-analyse-plan-template.md',
+  'prompts/hard_points/commands/references/create-search-plan-template.md',
+  'prompts/hard_points/commands/references/maj-package-update.md',
+  'prompts/hard_points/commands/references/maj-source-selection.md',
+  'prompts/hard_points/system/maj/plans/release-index.md',
+];
+export const SOURCE_EXPORT_EXTRAS = [
+  'prompts/hard_points/system/optimize/eval-run.test.mjs',
+];
+const SHARED_SKILL_MODULES = new Map([
+  ['../structure/scripts/lib/private-task-store.mjs',
+    'prompts/hard_points/system/structure/scripts/lib/private-task-store.mjs'],
+]);
+export const PLAN_VALIDATION_MODULES = [
+  ['_shared/plan-validation/validate.mjs', 'prompts/hard_points/system/plan-validation/validate.mjs'],
+  ['_shared/structure/scripts/git-ignore.mjs', 'prompts/hard_points/system/structure/scripts/git-ignore.mjs'],
+  ['_shared/structure/scripts/lib/private-task-store.mjs',
+    'prompts/hard_points/system/structure/scripts/lib/private-task-store.mjs'],
+];
+
+export function packageSkillImports(contents, suffix, shared) {
+  if (!suffix.endsWith('.mjs')) return contents;
+  const text = contents.toString('utf8');
+  return text.replace(/(\bfrom\s+)(['"])(\.\.\/[^'"]+)\2/g, (match, from, quote, specifier) => {
+    const dependency = posix.normalize(posix.join(posix.dirname(suffix), specifier));
+    const source = SHARED_SKILL_MODULES.get(dependency);
+    if (!source) return match;
+    const destination = `_shared/${dependency.slice('../'.length)}`;
+    shared.set(destination, source);
+    let local = posix.relative(posix.dirname(suffix), destination);
+    if (!local.startsWith('.')) local = `./${local}`;
+    return `${from}${quote}${local}${quote}`;
+  });
+}
 const CANONICAL_TOOLS = {
   Read: 'read', Grep: 'read', Glob: 'read',
   Edit: 'write', Write: 'write',
@@ -80,17 +126,21 @@ function listFiles(directory) {
 }
 
 function trackedPayload(catalog) {
-  const tracked = execFileSync('git', ['ls-files', '-z', '--', 'prompts/hard_points', 'LICENSE', 'TRADEMARK.md'], {
-    cwd: REPO,
-    encoding: 'utf8',
-  }).split('\0').filter(Boolean).filter((path) => !path.endsWith('.test.mjs'))
-    .filter((path) => !isPrivateTaskStorePath(path))
-    .filter((path) => existsSync(join(REPO, path))).sort();
+  const manifest = JSON.parse(readFileSync(join(REPO, 'distribution/payload-files.json'), 'utf8'));
+  if (manifest.schemaVersion !== 1 || !Array.isArray(manifest.files)
+      || manifest.files.some((path) => typeof path !== 'string' || !isSafeRelativePath(path)
+        || isPrivateTaskStorePath(path)
+        || (!path.startsWith('prompts/hard_points/') && path !== 'LICENSE' && path !== 'TRADEMARK.md'))
+      || new Set(manifest.files).size !== manifest.files.length
+      || manifest.files.some((path, index) => index > 0 && manifest.files[index - 1] >= path)) {
+    throw new Error('Invalid distribution payload file manifest');
+  }
+  for (const path of manifest.files) assertSourcePath(path, 'file');
+  const tracked = manifest.files.filter((path) => !path.endsWith('.test.mjs'));
   const commandSources = catalog.commands.map((command) => command.source);
-  const paths = [...new Set([...tracked, ...commandSources, ...PRIVATE_BOUNDARY_RUNTIME])].sort();
+  const paths = [...new Set([...tracked, ...commandSources, ...PRIVATE_BOUNDARY_RUNTIME, ...REFERENCE_PAYLOAD])].sort();
   const hardPoints = paths.filter((path) => path.startsWith('prompts/hard_points/'));
-  // Include catalog command sources even when newly added and not yet tracked;
-  // all other payload files remain the tracked hard_points tree and legal notices.
+  // Include new catalog sources and explicit runtime references before Git tracking.
   const legal = paths.filter((path) => !path.startsWith('prompts/hard_points/'));
   if (hardPoints.length === 0 || legal.length !== 2 || !paths.includes('LICENSE') || !paths.includes('TRADEMARK.md')) {
     throw new Error(`Unexpected tracked payload closure: ${hardPoints.length} hard points and ${legal.length} other files`);
@@ -603,6 +653,7 @@ export function buildDistribution({
       'distribution/scripts/bootstrap-plan.mjs',
       'distribution/scripts/build.mjs',
       'distribution/scripts/check-cli.mjs',
+      'distribution/scripts/check-aikido-consumer.mjs',
       'distribution/scripts/sync-hosts.mjs',
       'distribution/scripts/task.mjs',
       'distribution/scripts/update-plan.mjs',
@@ -704,10 +755,14 @@ export function buildDistribution({
     if (host.systemSkillTarget) {
       for (const skill of catalog.systemSkills) {
         const source = assertSourcePath(skill.source, 'directory');
+        const shared = new Map();
+        if (skill.name === 'search' || skill.name === 'analyse') {
+          for (const [destination, dependency] of PLAN_VALIDATION_MODULES) shared.set(destination, dependency);
+        }
         for (const file of listFiles(source)) {
           const suffix = relative(source, file).split(sep).join('/');
           const target = `${host.systemSkillTarget}/${skill.name}/${suffix}`;
-          const contents = readFileSync(file);
+          const contents = packageSkillImports(readFileSync(file), suffix, shared);
           let skillContents = ['copilot-vscode', 'copilot-github', 'codex', 'kiro-cli', 'antigravity', 'claude-cowork'].includes(hostId) && suffix === 'SKILL.md'
             ? portableSkill(skill, contents.toString('utf8'))
             : contents;
@@ -731,6 +786,11 @@ export function buildDistribution({
             'adapter',
             'three-way',
           );
+        }
+        for (const [destination, dependency] of shared) {
+          const target = `${host.systemSkillTarget}/${skill.name}/${destination}`;
+          writeUnique(target, readFileSync(assertSourcePath(dependency, 'file')),
+            'system-skill', host.projectSystemSkillFiles ? target : null, 'adapter', 'three-way');
         }
       }
     }
@@ -808,7 +868,16 @@ function parseArgs(argv) {
   return parsed;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+function isCli() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (isCli()) {
   try {
     const options = parseArgs(process.argv.slice(2));
     const report = buildDistribution({

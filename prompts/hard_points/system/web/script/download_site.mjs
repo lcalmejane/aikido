@@ -5,10 +5,11 @@ import { constants } from 'node:fs';
 import {
   access, copyFile, lstat, mkdir, mkdtemp, readdir, realpath, rm, stat,
 } from 'node:fs/promises';
-import pathApi, { delimiter, dirname, join, resolve } from 'node:path';
+import pathApi, { delimiter, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const outputRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../../prompts/hard_points/web');
+const skillRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const defaultOutput = resolve(skillRoot, '../../../../prompts/hard_points/web');
 const reject = 'jpg,jpeg,gif,png,css,js,ico,svg,woff,woff2,ttf,eot';
 
 // Injectable path dialect lets tests exercise drive/UNC roots on a POSIX host.
@@ -34,10 +35,20 @@ export function assertSupportedPlatform(platform = process.platform) {
 }
 
 function parameters(args) {
-  if (args.length < 2 || args.length > 3) {
-    throw new Error('Usage: download_site.mjs <url> <depth> [prefix]');
+  if (args.length < 2) {
+    throw new Error('Usage: download_site.mjs <url> <depth> [prefix] [--out directory]');
   }
-  const [url, depth, prefix] = args;
+  const [url, depth, ...optional] = args;
+  let prefix, output;
+  for (let i = 0; i < optional.length; i++) {
+    if (optional[i] === '--out') {
+      if (output !== undefined || !optional[i + 1] || optional[i + 1] === '--out') {
+        throw new Error('Expected one non-empty --out directory');
+      }
+      output = optional[++i];
+    } else if (prefix === undefined) prefix = optional[i];
+    else throw new Error('Usage: download_site.mjs <url> <depth> [prefix] [--out directory]');
+  }
   let site;
   try { site = new URL(url); } catch { throw new Error('Invalid HTTP/HTTPS URL'); }
   if (!/^https?:\/\//i.test(url) || !['http:', 'https:'].includes(site.protocol)
@@ -50,9 +61,17 @@ function parameters(args) {
   if (prefix !== undefined && /[\x00\r\n]/.test(prefix)) {
     throw new Error('Invalid prefix: NUL and line breaks are not allowed');
   }
+  if (output !== undefined && /[\x00\r\n]/.test(output)) {
+    throw new Error('Invalid output directory');
+  }
+  const outputRoot = output === undefined ? defaultOutput : resolve(output);
+  const insideSkill = relative(skillRoot, outputRoot);
+  if (insideSkill === '' || (insideSkill !== '..' && !insideSkill.startsWith(`..${sep}`) && !isAbsolute(insideSkill))) {
+    throw new Error('Output directory must be outside the installed skill');
+  }
   // wget uses an extended regular expression, not JavaScript's RegExp dialect.
   const host = site.host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return { url, depth, accept: `^${prefix || `https?://${host}(/|$)`}` };
+  return { url, depth, outputRoot, accept: `^${prefix || `https?://${host}(/|$)`}` };
 }
 
 async function executable(name) {
@@ -117,7 +136,7 @@ async function files(root, relative = '') {
   return result.sort();
 }
 
-async function publish(staged, signal) {
+async function publish(staged, outputRoot, signal) {
   const outputs = await files(staged);
   const tops = topLevelNames(outputs);
   await directory(outputRoot);
@@ -151,6 +170,7 @@ async function publish(staged, signal) {
 async function main() {
   let temporary;
   let failure;
+  let outputRoot;
   const controller = new AbortController();
   const interrupt = () => controller.abort(new Error('Interrupted'));
   process.on('SIGINT', interrupt);
@@ -163,6 +183,7 @@ async function main() {
       throw new Error('Node.js 24+ (stable) is required');
     }
     const options = parameters(process.argv.slice(2));
+    outputRoot = options.outputRoot;
     // Resolve BOTH dependencies and verify they run before filesystem/download effects.
     const wget = await executable('wget');
     const pandoc = await executable('pandoc');
@@ -208,7 +229,7 @@ async function main() {
       }
     }
     if (conversionErrors.length) throw new Error(`${conversionErrors.length} conversion(s) failed; nothing published`);
-    await publish(staged, controller.signal);
+    await publish(staged, outputRoot, controller.signal);
     controller.signal.throwIfAborted();
   } catch (error) {
     failure = error;

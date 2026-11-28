@@ -1,13 +1,15 @@
 #!/usr/bin/env node
-// tar owns the tgz format and member permissions. Never extract or delete.
+// The Node writer creates a PAX tar stream and gzip container. Never extract or delete.
 import {
   constants as C, openSync, closeSync, fstatSync, lstatSync,
-  mkdirSync, fsyncSync, realpathSync, readdirSync,
+  mkdirSync, fsyncSync, realpathSync, readdirSync, readlinkSync, readSync, writeSync,
 } from 'node:fs';
-import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { relative, resolve, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { Readable, Writable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import { createGzip } from 'node:zlib';
 import {
   isPrivateTaskStorePathWithin, isPrivateTaskStoreRoot,
 } from '../../structure/scripts/lib/private-task-store.mjs';
@@ -17,6 +19,7 @@ export const MEMBERS = Object.freeze([
   'AGENTS.md', 'CLAUDE.md', 'README.md', 'prompts',
 ]);
 const same = (a, b) => a.dev === b.dev && a.ino === b.ino;
+const sameFileTimes = (a, b) => a.mtimeNs === b.mtimeNs && a.ctimeNs === b.ctimeNs;
 // Portable lstat pre/post checks, NOT an atomic directory traversal.
 // Requires no hostile concurrent renames/symlink swaps of these directories.
 // Node has no portable openat/fchdir API. Writes stay on the exclusive file fd
@@ -73,9 +76,247 @@ function containsPrivateTaskStore(root, member) {
   return false;
 }
 
+const TAR_BLOCK = 512;
+const MAX_SAFE_FILE_SIZE = BigInt(Number.MAX_SAFE_INTEGER);
+const MAX_TAR_OCTAL = (1n << 33n) - 1n;
+const MAX_TAR_ID = (1n << 21n) - 1n;
+const interrupted = () => new Error('Backup interrupted');
+
+function assertNotInterrupted(signal) {
+  if (signal?.aborted) throw interrupted();
+}
+
+function tarOctal(value, width) {
+  const number = BigInt(value);
+  if (number < 0n) throw new Error('Negative tar header value');
+  const digits = number.toString(8);
+  if (digits.length >= width) throw new Error('Tar header value exceeds ustar field');
+  return `${'0'.repeat(width - digits.length - 1)}${digits}\0`;
+}
+
+function putTarText(header, value, offset, width) {
+  const bytes = Buffer.from(value, 'utf8');
+  if (bytes.length > width) throw new Error('Tar header text exceeds ustar field');
+  bytes.copy(header, offset);
+}
+
+function splitUstarPath(value) {
+  if (!/^[\x20-\x7e]*$/.test(value)) return null;
+  if (Buffer.byteLength(value, 'ascii') <= 100) return { name: value, prefix: '' };
+  for (let slash = value.lastIndexOf('/'); slash > 0; slash = value.lastIndexOf('/', slash - 1)) {
+    const prefix = value.slice(0, slash);
+    const name = value.slice(slash + 1);
+    if (Buffer.byteLength(prefix, 'ascii') <= 155 && Buffer.byteLength(name, 'ascii') <= 100) {
+      return { name, prefix };
+    }
+  }
+  return null;
+}
+
+function paxRecord(key, value) {
+  const body = Buffer.from(`${key}=${value}\n`, 'utf8');
+  let length = body.length + 2;
+  while (true) {
+    const next = body.length + String(length).length + 1;
+    if (next === length) break;
+    length = next;
+  }
+  return Buffer.concat([Buffer.from(`${length} `, 'ascii'), body]);
+}
+
+function makeTarHeader({
+  name, prefix = '', mode = 0o644, uid = 0n, gid = 0n,
+  size = 0n, mtime = 0n, type = '0', link = '',
+}) {
+  const header = Buffer.alloc(TAR_BLOCK);
+  putTarText(header, name, 0, 100);
+  tarOctal(mode, 8).split('').forEach((byte, i) => { header[100 + i] = byte.charCodeAt(0); });
+  tarOctal(uid, 8).split('').forEach((byte, i) => { header[108 + i] = byte.charCodeAt(0); });
+  tarOctal(gid, 8).split('').forEach((byte, i) => { header[116 + i] = byte.charCodeAt(0); });
+  tarOctal(size, 12).split('').forEach((byte, i) => { header[124 + i] = byte.charCodeAt(0); });
+  tarOctal(mtime, 12).split('').forEach((byte, i) => { header[136 + i] = byte.charCodeAt(0); });
+  header.fill(32, 148, 156);
+  header[156] = type.charCodeAt(0);
+  putTarText(header, link, 157, 100);
+  header.write('ustar\0', 257, 'ascii');
+  header.write('00', 263, 'ascii');
+  putTarText(header, prefix, 345, 155);
+  const checksum = header.reduce((sum, byte) => sum + byte, 0);
+  header.write(`${checksum.toString(8).padStart(6, '0')}\0 `, 148, 'ascii');
+  return header;
+}
+
+function padTarBlock(data) {
+  const remainder = data.length % TAR_BLOCK;
+  return remainder ? Buffer.concat([data, Buffer.alloc(TAR_BLOCK - remainder)]) : data;
+}
+
+function tarMtime(stat) {
+  const seconds = stat.mtimeNs / 1_000_000_000n;
+  const fraction = stat.mtimeNs % 1_000_000_000n;
+  let decimal = seconds.toString();
+  if (fraction) {
+    const negative = fraction < 0n;
+    const digits = (negative ? -fraction : fraction).toString().padStart(9, '0').replace(/0+$/, '');
+    decimal = `${seconds === 0n && negative ? '-0' : seconds}.${digits}`;
+  }
+  return {
+    seconds, decimal,
+    needsPax: fraction !== 0n || seconds < 0n || seconds > MAX_TAR_OCTAL,
+  };
+}
+
+function* paxHeaderChunks(attributes, entryNumber) {
+  const records = Object.entries(attributes).map(([key, value]) => paxRecord(key, value));
+  if (!records.length) return;
+  const data = Buffer.concat(records);
+  yield makeTarHeader({
+    name: `PaxHeaders/entry-${entryNumber}`,
+    mode: 0o644, size: BigInt(data.length), type: 'x',
+  });
+  yield padTarBlock(data);
+}
+
+function readRegularFile(path, initialStat, signal) {
+  return (async function* readChunks() {
+    if (initialStat.size > MAX_SAFE_FILE_SIZE) {
+      throw new Error(`File too large for safe Node.js streaming: ${path}`);
+    }
+    assertNotInterrupted(signal);
+    let fd;
+    try {
+      fd = openSync(path, C.O_RDONLY | C.O_NOFOLLOW);
+      const openedStat = fstatSync(fd, { bigint: true });
+      if (!openedStat.isFile() || !same(openedStat, initialStat)
+          || openedStat.size !== initialStat.size || !sameFileTimes(openedStat, initialStat)) {
+        throw new Error(`Backup source changed before reading: ${path}`);
+      }
+      let total = 0n;
+      while (total < initialStat.size) {
+        assertNotInterrupted(signal);
+        const remaining = initialStat.size - total;
+        const buffer = Buffer.alloc(Number(remaining > 64n * 1024n ? 64n * 1024n : remaining));
+        const bytesRead = readSync(fd, buffer, 0, buffer.length, Number(total));
+        if (!bytesRead) throw new Error(`Backup source size changed while reading: ${path}`);
+        total += BigInt(bytesRead);
+        yield buffer.subarray(0, bytesRead);
+      }
+      const after = fstatSync(fd, { bigint: true });
+      const current = lstatSync(path, { bigint: true });
+      if (!after.isFile() || !same(after, initialStat) || after.size !== initialStat.size
+          || !sameFileTimes(after, initialStat) || current.isSymbolicLink()
+          || !same(current, initialStat) || !sameFileTimes(current, initialStat)) {
+        throw new Error(`Backup source changed while reading: ${path}`);
+      }
+    } finally {
+      if (fd !== undefined) closeSync(fd);
+    }
+  })();
+}
+
+async function* backupTarChunks(root, members, signal, ownerOverride) {
+  let entryNumber = 0;
+  const emit = async function* (sourcePath, archivePath) {
+    assertNotInterrupted(signal);
+    const stat = lstatSync(sourcePath, { bigint: true });
+    const mode = Number(stat.mode & 0o7777n);
+    const owner = ownerOverride ? ownerOverride(sourcePath, stat) : stat;
+    const uid = BigInt(owner.uid);
+    const gid = BigInt(owner.gid);
+    if (uid < 0n || gid < 0n) throw new Error(`Invalid numeric owner for backup entry: ${sourcePath}`);
+    const time = tarMtime(stat);
+    const isDirectory = stat.isDirectory();
+    const isLink = stat.isSymbolicLink();
+    if (!isDirectory && !isLink && !stat.isFile()) {
+      throw new Error(`Unsupported backup entry type: ${sourcePath}`);
+    }
+    const pathName = isDirectory && !archivePath.endsWith('/') ? `${archivePath}/` : archivePath;
+    const linkTarget = isLink ? readlinkSync(sourcePath) : '';
+    const pathSplit = splitUstarPath(pathName);
+    const attributes = {};
+    if (!pathSplit) attributes.path = pathName;
+    if (isLink && (!/^[\x20-\x7e]*$/.test(linkTarget) || Buffer.byteLength(linkTarget) > 100)) {
+      attributes.linkpath = linkTarget;
+    }
+    if (!isDirectory && !isLink && stat.isFile() && stat.size > MAX_TAR_OCTAL) {
+      attributes.size = stat.size.toString();
+    }
+    if (uid > MAX_TAR_ID) attributes.uid = uid.toString();
+    if (gid > MAX_TAR_ID) attributes.gid = gid.toString();
+    if (time.needsPax) attributes.mtime = time.decimal;
+
+    entryNumber++;
+    if (Object.keys(attributes).length) yield* paxHeaderChunks(attributes, entryNumber);
+
+    const placeholder = `PaxFiles/entry-${entryNumber}`;
+    const ustarPath = pathSplit ?? { name: placeholder, prefix: '' };
+    const type = isDirectory ? '5' : isLink ? '2' : '0';
+    const size = stat.isFile() ? stat.size : 0n;
+    const headerSize = size > MAX_TAR_OCTAL ? 0n : size;
+    const headerTime = time.seconds >= 0n && time.seconds <= MAX_TAR_OCTAL ? time.seconds : 0n;
+    yield makeTarHeader({
+      name: ustarPath.name, prefix: ustarPath.prefix, mode,
+      uid: uid > MAX_TAR_ID ? 0n : uid,
+      gid: gid > MAX_TAR_ID ? 0n : gid,
+      size: headerSize, mtime: headerTime, type,
+      link: isLink && !Object.hasOwn(attributes, 'linkpath') ? linkTarget : '',
+    });
+
+    if (isLink) {
+      const after = lstatSync(sourcePath, { bigint: true });
+      if (!after.isSymbolicLink() || !same(after, stat)) {
+        throw new Error(`Backup symlink changed while reading: ${sourcePath}`);
+      }
+      return;
+    }
+    if (isDirectory) {
+      const names = readdirSync(sourcePath).sort();
+      const after = lstatSync(sourcePath, { bigint: true });
+      if (!after.isDirectory() || after.isSymbolicLink() || !same(after, stat)) {
+        throw new Error(`Backup directory changed while reading: ${sourcePath}`);
+      }
+      for (const name of names) yield* emit(`${sourcePath}/${name}`, `${pathName}${name}`);
+      return;
+    }
+    yield* readRegularFile(sourcePath, stat, signal);
+    const paddingLength = Number((BigInt(TAR_BLOCK) - (size % BigInt(TAR_BLOCK))) % BigInt(TAR_BLOCK));
+    if (paddingLength) yield Buffer.alloc(paddingLength);
+  };
+
+  for (const member of members) yield* emit(`${root}/${member}`, member);
+  yield Buffer.alloc(TAR_BLOCK * 2);
+}
+
+async function writeTarGz(root, members, fd, { signal, ownerOverride } = {}) {
+  assertNotInterrupted(signal);
+  const source = Readable.from(backupTarChunks(root, members, signal, ownerOverride));
+  const gzip = createGzip();
+  const output = new Writable({
+    write(chunk, _encoding, callback) {
+      try {
+        let offset = 0;
+        while (offset < chunk.length) {
+          const written = writeSync(fd, chunk, offset, chunk.length - offset);
+          if (!written) throw new Error('Backup archive write returned no progress');
+          offset += written;
+        }
+        callback();
+      } catch (error) {
+        callback(error);
+      }
+    },
+  });
+  try {
+    await pipeline(source, gzip, output, { signal });
+  } catch (error) {
+    if (signal?.aborted) throw interrupted();
+    throw error;
+  }
+}
+
 export async function createBackup(source = '.', prefix = 'aikido-backup', {
   // Dependency injection is only an API/test seam, not an environment override.
-  tar = 'tar', suffix = () => `${timestamp()}-${randomUUID()}`,
+  archiveWriter = writeTarGz, ownerOverride, suffix = () => `${timestamp()}-${randomUUID()}`,
   signal, diagnostic = (text) => process.stderr.write(`${text}\n`),
 } = {}) {
   if (Number(process.versions.node.split('.')[0]) < 24) {
@@ -105,7 +346,7 @@ export async function createBackup(source = '.', prefix = 'aikido-backup', {
     const present = [];
     for (const member of MEMBERS) {
       try {
-        // tar does not dereference member symlinks. They are preserved as links.
+        // Member symlinks are archived as links, never dereferenced.
         lstatSync(join(absolute, member));
         present.push(member);
       } catch (error) {
@@ -147,40 +388,11 @@ export async function createBackup(source = '.', prefix = 'aikido-backup', {
     checkAbort();
     validateDirectories(backupSnapshot);
     if (!same(lstatSync(createdPath), fstatSync(output))) {
-      throw new Error('Backup file changed before tar');
+      throw new Error('Backup file changed before archive creation');
     }
-    await new Promise((fulfil, reject) => {
-      // Ambient tar options can request dereferencing, deletion or shell hooks.
-      const env = { ...process.env };
-      for (const key of ['TAR_OPTIONS', 'TAR_READER_OPTIONS', 'TAR_WRITER_OPTIONS', 'GZIP', 'GZIP_OPT']) {
-        delete env[key];
-      }
-      // tar stdout goes directly to our exclusive fd. Diagnostics never enter it.
-      const child = spawn(tar, ['-czf', '-', '--', ...present], {
-        shell: false, env, cwd: absolute,
-        stdio: ['ignore', output, 'inherit'],
-      });
-      let spawnError;
-      let escalation;
-      const abort = () => {
-        child.kill('SIGTERM');
-        escalation = setTimeout(() => child.kill('SIGKILL'), 1000);
-        escalation.unref();
-      };
-      child.on('error', (error) => { spawnError = error; });
-      signal?.addEventListener('abort', abort, { once: true });
-      if (signal?.aborted) abort();
-      child.once('close', (code, killedBy) => {
-        signal?.removeEventListener('abort', abort);
-        clearTimeout(escalation);
-        if (signal?.aborted) reject(new Error('Backup interrupted'));
-        else if (spawnError) reject(spawnError);
-        else if (code !== 0) reject(new Error(`tar failed (exit ${code}, signal ${killedBy || 'none'})`));
-        else fulfil();
-      });
-    });
+    await archiveWriter(absolute, present, output, { signal, ownerOverride });
     checkAbort();
-    if (fstatSync(output).size === 0) throw new Error('tar produced an empty archive');
+    if (fstatSync(output).size === 0) throw new Error('Archive writer produced an empty archive');
     fsyncSync(output);
     // A renamed/replaced directory must not yield a misleading final path.
     validateDirectories(backupSnapshot);
@@ -190,6 +402,9 @@ export async function createBackup(source = '.', prefix = 'aikido-backup', {
     }
     return createdPath;
   } catch (error) {
+    if (signal?.aborted && error.message !== 'Backup interrupted') {
+      error = new Error('Backup interrupted', { cause: error });
+    }
     if (createdPath) diagnostic(`Unverified artifact retained (NOT a successful backup): ${createdPath}`);
     throw error;
   } finally {

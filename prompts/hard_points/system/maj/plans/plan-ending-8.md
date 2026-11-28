@@ -5,10 +5,11 @@
 
 ## Objective and inputs
 
-Copy approved mappings and supported root configuration from TARGET to SOURCE:
-`.roo/commands/`, `.claude/commands/`, `.claude/agents/`, `AGENTS.md`,
-`CLAUDE.md`, `commands_list.md`, `agents_list.md`, `skills_list.md`, and
-optional `.roomodes`. Direction is TARGET → SOURCE. `README.md` is not copied.
+Copy approved mappings and supported root configuration from TARGET to SOURCE.
+The engine's `MAPPING_DIRS` and `ROOT_FILES` data lists define the supported
+paths. They describe deployment data, not the current execution host; do not
+infer host identity or permissions from their names. Only paths in those lists
+are copied.
 
 Use the Node.js 24+ engine
 `SOURCE/prompts/hard_points/system/maj/scripts/maj-node-migration.mjs`.

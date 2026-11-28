@@ -1,14 +1,88 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { agentProfile, buildDistribution, validateCatalog } from '../scripts/build.mjs';
 import { validatePackage } from '../lib/package.mjs';
 import { readEntries } from '../../prompts/hard_points/system/structure/scripts/generate-index-by-path.mjs';
 
 const catalog = JSON.parse(readFileSync(new URL('../../distribution/catalog.json', import.meta.url), 'utf8'));
+
+test('distribution builds from its manifest without Git or a checkout', () => {
+  const root = mkdtempSync(join(tmpdir(), 'aikido-no-git-'));
+  try {
+    const source = fileURLToPath(new URL('../../', import.meta.url));
+    const copy = join(root, 'source');
+    cpSync(join(source, 'distribution'), join(copy, 'distribution'), {
+      recursive: true,
+      filter: (path) => !['tests', 'npm'].includes(path.split('/').at(-1)),
+    });
+    const manifest = JSON.parse(readFileSync(join(source, 'distribution/payload-files.json'), 'utf8'));
+    for (const path of manifest.files) {
+      const target = join(copy, path);
+      mkdirSync(dirname(target), { recursive: true });
+      cpSync(join(source, path), target);
+    }
+    assert.equal(existsSync(join(copy, '.git')), false);
+    const run = (out) => spawnSync(process.execPath, [
+      join(copy, 'distribution/scripts/build.mjs'), '--out', out, '--revision', 'a'.repeat(40),
+    ], { cwd: copy, env: { ...process.env, PATH: '' }, encoding: 'utf8' });
+    const result = run(join(root, 'dist'));
+    assert.equal(result.status, 0, result.stderr);
+    assert.ok(existsSync(join(root, 'dist/copilot-vscode/payload/prompts/hard_points/ai-kido.md')));
+    const reference = join(root, 'reference');
+    const checkout = spawnSync(process.execPath, [
+      join(source, 'distribution/scripts/build.mjs'), '--out', reference, '--revision', 'a'.repeat(40),
+    ], { cwd: source, env: { ...process.env, PATH: '' }, encoding: 'utf8' });
+    assert.equal(checkout.status, 0, checkout.stderr);
+    assert.deepEqual(
+      JSON.parse(readFileSync(join(root, 'dist/copilot-vscode/package-manifest.json'), 'utf8')),
+      JSON.parse(readFileSync(join(reference, 'copilot-vscode/package-manifest.json'), 'utf8')),
+    );
+    rmSync(join(copy, 'prompts/hard_points/ai-kido.md'));
+    const incomplete = run(join(root, 'incomplete'));
+    assert.notEqual(incomplete.status, 0);
+    assert.match(incomplete.stderr, /ai-kido\.md/);
+    writeFileSync(join(copy, 'distribution/payload-files.json'), JSON.stringify({
+      schemaVersion: 1, files: ['../outside'],
+    }));
+    const unsafe = run(join(root, 'unsafe'));
+    assert.notEqual(unsafe.status, 0);
+    assert.match(unsafe.stderr, /Invalid distribution payload file manifest/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('packaged search, analyse, optimize and maj modules import with only their skill present', () => {
+  const root = mkdtempSync(join(tmpdir(), 'aikido-isolated-skills-'));
+  try {
+    buildDistribution({ outDir: join(root, 'dist'), catalog, sourceRevision: 'a'.repeat(40) });
+    const scripts = {
+      search: ['search-engine.mjs', '_shared/plan-validation/validate.mjs'],
+      analyse: ['_shared/plan-validation/validate.mjs'],
+      optimize: ['token-budget.mjs', 'dependency-graph.mjs'],
+      maj: ['scripts/create-backup.mjs', 'scripts/maj-node-migration.mjs'],
+    };
+    for (const [skill, paths] of Object.entries(scripts)) {
+      const isolated = join(root, 'isolated', skill);
+      cpSync(join(root, 'dist/copilot-vscode/skills', skill), isolated, { recursive: true });
+      for (const script of paths) {
+        const result = spawnSync(process.execPath, [
+          '--input-type=module', '-e',
+          "import { pathToFileURL } from 'node:url'; await import(pathToFileURL(process.argv[2]));",
+          process.execPath, join(isolated, script),
+        ], { cwd: isolated, encoding: 'utf8' });
+        assert.equal(result.status, 0, `${skill}/${script}: ${result.stderr}`);
+      }
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
 
 test('packaged Node cleanup rebuilds a project with its distributed dependencies', () => {
   const root = mkdtempSync(join(tmpdir(), 'aikido-packaged-clean-'));
@@ -240,6 +314,22 @@ test('every enabled host package generates a native wrapper for every agent', ()
         'prompts/hard_points/system/structure/scripts/generate-secondary-index.mjs',
         'prompts/hard_points/system/structure/scripts/generate-index-master.mjs',
         'prompts/hard_points/system/web/script/download_site.mjs',
+        'prompts/hard_points/agents/references/agent-aikido-balancer-reporting.md',
+        'prompts/hard_points/agents/references/agent-aikido-balancer-strategy.md',
+        'prompts/hard_points/agents/references/agent-aikido-bank-populate-integration.md',
+        'prompts/hard_points/agents/references/agent-aikido-bank-populate-workflow.md',
+        'prompts/hard_points/agents/references/agent-aikido-doc-header-operations.md',
+        'prompts/hard_points/agents/references/agent-aikido-doc-header-reporting.md',
+        'prompts/hard_points/agents/references/agent-aikido-fusion-merge.md',
+        'prompts/hard_points/agents/references/agent-aikido-maj-md-index-reporting.md',
+        'prompts/hard_points/agents/references/agent-aikido-maj-md-index-strategy.md',
+        'prompts/hard_points/agents/references/agent-aikido-raci-delegator-classification.md',
+        'prompts/hard_points/agents/references/explore-bank-legacy.md',
+        'prompts/hard_points/commands/references/create-analyse-plan-template.md',
+        'prompts/hard_points/commands/references/create-search-plan-template.md',
+        'prompts/hard_points/commands/references/maj-package-update.md',
+        'prompts/hard_points/commands/references/maj-source-selection.md',
+        'prompts/hard_points/system/maj/plans/release-index.md',
       ]) {
         assert.ok(manifest.payloadFiles.some((entry) => entry.target === target), `${hostId}: ${target}`);
         assert.deepEqual(readFileSync(join(packageRoot, 'payload', target)),
@@ -317,15 +407,22 @@ test('every enabled host package generates a native wrapper for every agent', ()
       assert.match(gate, /explicitly reported.*fallback/s);
       assert.match(gate, /Do not replace a restricted profile with unrestricted tool/);
       const bank = source('agents/agent-aikido-explore-bank.md');
-      assert.match(bank, /KIMONO FIRST/);
+      assert.match(bank, /Apply the \[Kimono capability gate\]/);
+      assert.match(bank, /unavailable or insufficient.*fallback/s);
       assert.doesNotMatch(bank, /NEVER.*check for MCP|ANY MCP tool|GREP ONLY.*NO MCP/);
       const code = source('agents/agent-aikido-explore-code.md');
-      assert.match(code, /Apply the Kimono gate first/);
+      assert.match(code, /Apply the \[Kimono capability gate\]/);
+      assert.match(code, /native discovery as an explicit fallback/);
       assert.doesNotMatch(code, /Your workflow is ALWAYS: Tech detection/);
       const all = source('agents/agent-aikido-explore-all.md');
-      assert.match(all, /Kimono gate → covered retrieval, or native fallback/);
+      assert.match(all, /Apply the \[Kimono capability gate\]/);
+      assert.match(all, /native fallback must be explicit/);
       assert.doesNotMatch(all, /Never sequential|sole purpose is to launch 2 agents/);
-      assert.match(source('commands/create-command.md'), /Apply the Kimono capability gate first/);
+      const createCommand = source('commands/create-command.md');
+      assert.match(createCommand, /Apply the Kimono capability gate first/);
+      assert.match(createCommand, /Preview or cancellation writes\s+neither project files nor feature state/);
+      assert.match(createCommand, /Obtain explicit approval/);
+      assert.match(createCommand, /host-sync\.mjs`[\s\S]*`--dry-run`[\s\S]*only after\s+separate approval/);
     }
     assert.match(dist('claude-code/agents/agent-aikido-validator.md'), /^---\nname: agent-aikido-validator\ndescription: ".+"\ntools: Read, Grep, Glob\nmodel: inherit\n---/);
     assert.ok(dist('claude-cowork/agents/agent-aikido-fusion.md').includes('${CLAUDE_PLUGIN_ROOT}/payload/'));

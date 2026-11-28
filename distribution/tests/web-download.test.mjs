@@ -256,6 +256,24 @@ test('real fake executables preserve wget/pandoc arguments and outputs in spaced
   await clean(f);
 });
 
+test('explicit output publishes outside the installed skill without touching the default', { skip: !baseline }, async t => {
+  const f = await fixture(t);
+  const output = join(f.root, 'custom output');
+  success(f.run(['https://example.test', '2', '--out', output]));
+  assert.equal(await readFile(join(output, 'example.test/index.md'), 'utf8'), '# Fixture Markdown\n');
+  await assert.rejects(lstat(f.output), { code: 'ENOENT' });
+  assert.equal((await readdir(output)).some(name => name.startsWith('.download-site-')), false);
+});
+
+test('output inside the skill and malformed output options fail before effects', { skip: !baseline }, async t => {
+  const f = await fixture(t);
+  failure(f.run(['https://example.test', '2', '--out', join(f.scriptDir, 'output')]), /outside the installed skill/);
+  failure(f.run(['https://example.test', '2', '--out']), /non-empty --out directory/);
+  failure(f.run(['https://example.test', '2', '--out', f.outside, '--out', f.root]), /non-empty --out directory/);
+  assert.deepEqual(await f.calls(), []);
+  await assert.rejects(lstat(f.output), { code: 'ENOENT' });
+});
+
 test('default regex escapes exact domain/port, IPv6, empty prefix; depth 0 stays wget unlimited', { skip: !baseline }, async t => {
   const f = await fixture(t);
   for (const [url, expected] of [

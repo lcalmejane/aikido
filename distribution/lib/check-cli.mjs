@@ -5,7 +5,8 @@ import {
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  agentProfile, agentWrapper, canonicalCommandWrapper, nativeCommandWrapper, portableSkill, rebaseMarkdownLinks, rooModes,
+  agentProfile, agentWrapper, canonicalCommandWrapper, nativeCommandWrapper, packageSkillImports,
+  PLAN_VALIDATION_MODULES, portableSkill, rebaseMarkdownLinks, rooModes,
 } from '../scripts/build.mjs';
 import { loadCatalog } from './catalog.mjs';
 import { detectFeatures as detectHostFeatures, planFeatureFlags, toolInventoryEnvironment } from './features.mjs';
@@ -440,9 +441,13 @@ function buildExpected(root, host, catalog, skills, unsupported, lock) {
     try {
       if (host.projectSystemSkillFiles && host.systemSkillTarget) {
         const source = canonicalDirectory(skill.source);
+        const shared = new Map();
+        if (skill.name === 'search' || skill.name === 'analyse') {
+          for (const [destination, dependency] of PLAN_VALIDATION_MODULES) shared.set(destination, dependency);
+        }
         for (const file of sourceFiles(source.absolute)) {
           const target = `${host.systemSkillTarget}/${skill.name}/${file.suffix}`;
-          let contents = readFileSync(file.absolute, 'utf8');
+          let contents = packageSkillImports(readFileSync(file.absolute), file.suffix, shared).toString('utf8');
           if (file.suffix === 'SKILL.md'
             && ['copilot-vscode', 'copilot-github', 'codex', 'kiro-cli', 'antigravity', 'claude-cowork'].includes(host.id)) {
             contents = portableSkill(skill, contents);
@@ -459,6 +464,16 @@ function buildExpected(root, host, catalog, skills, unsupported, lock) {
             path: target,
             contents,
             source: `${skill.source}/${file.suffix}`,
+            kind: 'distribution-file',
+            lockHash: lock?.files.find((entry) => entry.path === target)?.sha256,
+          });
+        }
+        for (const [destination, dependency] of shared) {
+          const target = `${host.systemSkillTarget}/${skill.name}/${destination}`;
+          putExpected(expected, target, {
+            path: target,
+            contents: canonicalText(dependency).text,
+            source: dependency,
             kind: 'distribution-file',
             lockHash: lock?.files.find((entry) => entry.path === target)?.sha256,
           });

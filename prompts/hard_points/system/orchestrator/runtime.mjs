@@ -32,6 +32,38 @@ function routeId(route) {
   return JSON.stringify([route.model, route.connection]);
 }
 
+function hostKey(snapshot) {
+  const host = typeof snapshot?.host === 'string'
+    ? snapshot.host.trim().toLowerCase().replace(/[ _]+/g, '-') : '';
+  return host === 'copilot-cowork' ? 'cowork' : host;
+}
+
+export function hostProfile(snapshot, config = policy) {
+  return config.host_profiles?.[hostKey(snapshot)] ?? null;
+}
+
+export function personaAgentType(persona, profile) {
+  if (!profile || typeof persona !== 'string' || !persona.trim()) return null;
+  const name = persona.toLowerCase();
+  const rule = profile.persona_agent_types?.find(entry => entry.match.some(word => name.includes(word)));
+  return rule?.agent_type ?? profile.default_agent_type ?? null;
+}
+
+function hostModelAllowed(snapshot, profile) {
+  if (snapshot.can_select_model !== true) return false;
+  if (profile?.can_select_model !== false) return true;
+  if (snapshot.user_requested_model !== true || !snapshot.required_route) return false;
+  routeId(snapshot.required_route);
+  return true;
+}
+
+function withHostModelPolicy(snapshot, profile) {
+  if (typeof snapshot.can_select_model !== 'boolean') {
+    throw new TypeError('can_select_model must be a boolean');
+  }
+  return { ...snapshot, can_select_model: hostModelAllowed(snapshot, profile) };
+}
+
 /**
  * Coordination mode. The AI-KIDO orchestrator NEVER refuses to work:
  * - lead:        verified host, complete inventory, no other general orchestrator -> owns the request.
@@ -378,8 +410,11 @@ export function nextBatch(snapshot, plan, config = policy) {
   const launch = [];
   const waiting = [];
   const blocked = [];
-  const limit = supportsParallel
-    ? integer(config.limits.max_parallel_tasks, 'max_parallel_tasks', 1) : 1;
+  const profile = hostProfile(snapshot, config);
+  const configuredLimit = integer(config.limits.max_parallel_tasks, 'max_parallel_tasks', 1);
+  const limit = supportsParallel ? Math.min(configuredLimit,
+    profile?.max_parallel_tasks === undefined ? configuredLimit
+      : integer(profile.max_parallel_tasks, 'host max_parallel_tasks', 1)) : 1;
   const context = { agents, tools, byId, running, launch, blocked, limit, self: config.activation.self };
   for (const task of ordered) {
     const decision = classifyJob(task, context);
@@ -392,7 +427,20 @@ export function nextBatch(snapshot, plan, config = policy) {
     mode: batchMode(launch, running),
     coordination: gate.coordination,
     launch: launch.map(task => task.id),
-    assignments: assignExecutors(launch, running, gate, supportsParallel),
+    assignments: assignExecutors(launch, running, gate, supportsParallel).map(assignment => {
+      const task = launch.find(item => item.id === assignment.id);
+      if (!profile || task.agent === null || task.dispatch_tool !== profile.dispatch_tool) return assignment;
+      const persona = task.transport?.persona ?? task.persona ?? task.agent;
+      const agentType = profile.agent_types.includes(task.agent)
+        ? task.agent : personaAgentType(persona, profile);
+      if (task.transport?.kind === 'thread' && task.transport.thread_id && agentType !== task.agent) {
+        return assignment;
+      }
+      if (!agentType || toolBlocker({ ...task, agent: agentType }, agents, tools, config.activation.self)) {
+        return assignment;
+      }
+      return { ...assignment, dispatch_tool: task.dispatch_tool, agent_type: agentType };
+    }),
     running: running.map(task => task.id), waiting, blocked
   };
 }
@@ -580,11 +628,15 @@ function withDerivedCatalog(snapshot, config) {
 
 export function evaluate(snapshot, config = policy) {
   const gate = activation(snapshot, config);
+  const profile = hostProfile(snapshot, config);
   const routed = withDerivedCatalog(snapshot, config);
   return {
     ...gate,
+    ...(profile ? { host_profile: { host: hostKey(snapshot),
+      can_select_model: hostModelAllowed(snapshot, profile),
+      dispatch_tool: profile.dispatch_tool, max_parallel_tasks: profile.max_parallel_tasks } } : {}),
     ...(routed.price_catalog ? { price_catalog: routed.price_catalog } : {}),
-    ...(snapshot.task ? { route: selectRoute(routed.snapshot, snapshot.task, routed.config) } : {}),
+    ...(snapshot.task ? { route: selectRoute(withHostModelPolicy(routed.snapshot, profile), snapshot.task, routed.config) } : {}),
     ...(snapshot.plan ? { schedule: nextBatch(snapshot, snapshot.plan, config) } : {}),
     ...(snapshot.request ? { request_validation: validateRequest(snapshot.request) } : {}),
     ...(Array.isArray(snapshot.results) ? {

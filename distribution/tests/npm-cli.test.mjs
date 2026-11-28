@@ -88,7 +88,7 @@ test('init shows the plan without writing, then applies it with --yes for every 
   assert.ok(locateRetained(root).endsWith('codex'));
 
   const again = call(['init', '--host', 'codex'], root, env);
-  assert.equal(again.result.status, 'up-to-date');
+  assert.equal(again.result.status, 'up-to-date', JSON.stringify(again.result));
   assert.match(again.result.next, /aikido update|aikido sync/);
 });
 
