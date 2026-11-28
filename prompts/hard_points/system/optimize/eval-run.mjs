@@ -75,7 +75,9 @@ function hostResult(result, host) {
       || result.toolTrace.some((call, index) => !call || typeof call !== 'object' || Array.isArray(call)
         || call.name !== result.toolNames[index] || typeof call.status !== 'string' || !call.status.trim()
         || !call.input || typeof call.input !== 'object' || Array.isArray(call.input)
-        || typeof call.output !== 'string')) {
+        || typeof call.output !== 'string')
+      || (result.servedModels !== undefined && (!Array.isArray(result.servedModels) || !result.servedModels.length
+        || result.servedModels.some(value => typeof value !== 'string' || !value.trim())))) {
     throw new Error(`Invalid evaluation host result: ${host}`);
   }
   return result;
@@ -131,7 +133,8 @@ export function runEvaluation({ root, file, host, adapter, reviewer }) {
       ...(review.artifact === undefined ? {} : { reviewArtifact: review.artifact }),
       ...(review.limitations === undefined ? {} : { reviewLimitations: review.limitations }),
       model: result.model, connection: result.connection, inputTokens: result.inputTokens,
-      outputTokens: result.outputTokens, toolCalls: result.toolNames.length };
+      outputTokens: result.outputTokens, toolCalls: result.toolNames.length,
+      ...(result.servedModels === undefined ? {} : { servedModels: result.servedModels }) };
   };
   return {
     schemaVersion: 'aikido-evaluation-result/1', host, evaluationId: data.id,

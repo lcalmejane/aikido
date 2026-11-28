@@ -78,3 +78,27 @@ test('local proxy forwards model requests and retains only tool conversation evi
   assert.equal(await response.text(), 'data: [DONE]\n\n');
   assert.deepEqual(proxy.requests, [{ model: 'local-model', ...request() }]);
 });
+
+test('local proxy records the model actually served by OmniRoute auto', async t => {
+  const replies = [
+    [{ 'content-type': 'text/event-stream' }, 'data: {"id":"chatcmpl-keepalive","model":"keepalive","choices":[]}\n\ndata: {"model":"qwen/qwen3:free","choices":[]}\n\ndata: [DONE]\n\n'],
+    [{ 'content-type': 'application/json', 'x-omniroute-model': 'glm-4.6', 'x-omniroute-provider': 'xkiro' }, '{"model":"auto"}'],
+    [{ 'content-type': 'application/json' }, '{"id":"x","model":"mistral-small"}'],
+  ];
+  const upstream = createServer((req, res) => {
+    const [headers, body] = replies.shift();
+    res.writeHead(200, headers);
+    res.end(body);
+  });
+  await new Promise(resolve => upstream.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => upstream.close(resolve)));
+  const proxy = await startEvidenceProxy(`http://127.0.0.1:${upstream.address().port}/v1`);
+  t.after(() => proxy.close());
+  for (let index = 0; index < 3; index += 1) {
+    const response = await fetch(`${proxy.url}/chat/completions`, { method: 'POST',
+      headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: 'auto', messages: [] }) });
+    await response.text();
+  }
+  assert.deepEqual(proxy.requests.map(item => [item.servedModel, item.servedProvider]),
+    [['qwen/qwen3:free', undefined], ['glm-4.6', 'xkiro'], ['mistral-small', undefined]]);
+});

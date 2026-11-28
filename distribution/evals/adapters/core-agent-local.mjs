@@ -6,7 +6,11 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const evaluations = resolve(dirname(fileURLToPath(import.meta.url)), '../baseline');
-const model = 'prism-ml/bonsai-27b';
+const model = 'auto';
+const providerId = 'omniroute-auto';
+const connection = 'OmniRoute direct';
+const servedIdentity = value => typeof value === 'string' && value.trim() && value.length <= 120
+  && !/[\u0000-\u001f\u007f]/u.test(value) && value !== 'keepalive' && !/^auto(?:\/|$)/i.test(value);
 const cases = {
   'explore-bank': new Set(['explore-architecture', 'no-result', 'case-sensitive', 'unavailable-kimono']),
   'explore-code': new Set(['typescript-metadata', 'ignored-file', 'missing-plan', 'metadata-not-code']),
@@ -54,6 +58,7 @@ export function hostResult(request, report, evidence) {
   const models = result?.report?.models;
   const toolTrace = evidence?.toolTrace;
   const modelRequests = evidence?.modelRequests;
+  const served = evidence?.servedModels;
   const count = value => Number.isSafeInteger(value) && value >= 0;
   if (report.status !== 'unreviewed' || report.httpStatus !== 200 || report.fixtureUnchanged !== true
       || report.sourceRoot !== realpathSync(request.sourceRoot)
@@ -67,16 +72,18 @@ export function hostResult(request, report, evidence) {
       || !Array.isArray(result.progress)
       || !Array.isArray(modelRequests) || modelRequests.length !== usage.requests
       || modelRequests.some(requested => requested !== model)
-      || !Array.isArray(routes) || !routes.length || routes.some(route => route.providerId !== 'local-model'
+      || !Array.isArray(served) || served.length !== modelRequests.length
+      || served.some(item => !servedIdentity(item?.model) || (item.provider !== null && !servedIdentity(item.provider)))
+      || !Array.isArray(routes) || !routes.length || routes.some(route => route.providerId !== providerId
         || route.backup !== false || (route.agent !== '' && route.agent !== request.promptPath))
-      || !Array.isArray(models) || !models.length || models.some(entry => entry.connection !== 'LM Studio local'
-        || entry.requestedModel !== model || entry.reportedModel !== model)
+      || !Array.isArray(models) || !models.length || models.some(entry => entry.connection !== connection || entry.requestedModel !== model)
       || !Array.isArray(toolTrace) || !Array.isArray(result.tools) || toolTrace.length !== result.tools.length
       || toolTrace.some((call, index) => call.name !== result.tools[index].name || call.status !== result.tools[index].status)) {
     throw new Error('Incomplete or inconsistent Core Agent evidence');
   }
   return { schemaVersion: 'aikido-eval-host-result/1', host: request.host, output: result.output,
-    model, connection: 'lm-studio-local', inputTokens: usage.inputTokens, outputTokens: usage.outputTokens,
+    model: 'omniroute/auto', connection: 'omniroute-direct',
+    servedModels: [...new Set(served.map(item => item.provider ? `${item.provider}/${item.model}` : item.model))], inputTokens: usage.inputTokens, outputTokens: usage.outputTokens,
     toolNames: toolTrace.map(call => call.name), toolTrace, usageComplete: true, toolTraceComplete: true };
 }
 

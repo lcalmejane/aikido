@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { hostResult, validateRequest } from '../evals/adapters/core-agent-local.mjs';
 
 const hash = text => createHash('sha256').update(text).digest('hex');
-const model = 'prism-ml/bonsai-27b';
+const model = 'auto';
 
 function fixture() {
   const prompt = 'Agent instructions';
@@ -22,10 +22,10 @@ function fixture() {
     result: { mode: 'plan', readOnly: true, output: 'No matches',
       usage: { inputTokens: 10, outputTokens: 2, requests: 1 },
       progress: [{ text: `model.request:${model}` }],
-      routes: [{ agent: request.promptPath, providerId: 'local-model', backup: false }],
-      report: { models: [{ connection: 'LM Studio local', requestedModel: model, reportedModel: model }] },
+      routes: [{ agent: request.promptPath, providerId: 'omniroute-auto', backup: false }],
+      report: { models: [{ connection: 'OmniRoute direct', requestedModel: model, reportedModel: null }] },
       tools: [{ name: 'workspace_search', status: 'ok' }] } };
-  return { request, evaluation, report, evidence: { toolTrace, modelRequests: [model] } };
+  return { request, evaluation, report, evidence: { toolTrace, modelRequests: [model], servedModels: [{ model: 'qwen/qwen3', provider: 'xkiro' }] } };
 }
 
 test('local adapter binds cases, actual route and tool evidence to the host result', () => {
@@ -35,6 +35,8 @@ test('local adapter binds cases, actual route and tool evidence to the host resu
   assert.deepEqual(result.toolTrace, evidence.toolTrace);
   assert.deepEqual(result.toolNames, ['workspace_search']);
   assert.equal(result.usageComplete, true);
+  assert.equal(result.model, 'omniroute/auto');
+  assert.deepEqual(result.servedModels, ['xkiro/qwen/qwen3']);
   assert.throws(() => validateRequest({ ...request, input: 'changed' }, evaluation), /mismatched/);
   assert.throws(() => validateRequest({ ...request, kind: 'comprehension' }, evaluation), /mismatched/);
 });
@@ -67,7 +69,7 @@ test('local adapter rejects incomplete or unrelated evidence', () => {
     report => { report.result.usage.partial = true; },
     report => { report.result.usage.requests = 2; },
     report => { report.result.routes[0].backup = true; },
-    report => { report.result.report.models[0].reportedModel = 'other'; },
+    report => { report.result.report.models[0].requestedModel = 'other'; },
     report => { report.fixtureUnchanged = false; },
     report => { report.inputSha256 = hash('another input'); },
     report => { report.result.tools[0].status = 'error'; },
@@ -79,4 +81,18 @@ test('local adapter rejects incomplete or unrelated evidence', () => {
   const { request, report, evidence } = fixture();
   evidence.modelRequests[0] = 'other';
   assert.throws(() => hostResult(request, report, evidence), /Incomplete or inconsistent/);
+});
+
+test('local adapter requires the model actually served for every OmniRoute auto request', () => {
+  for (const change of [
+    evidence => { delete evidence.servedModels; },
+    evidence => { evidence.servedModels = []; },
+    evidence => { evidence.servedModels[0].model = 'auto/best-coding'; },
+    evidence => { evidence.servedModels[0].model = null; },
+    evidence => { evidence.servedModels[0].provider = ''; },
+  ]) {
+    const { request, report, evidence } = fixture();
+    change(evidence);
+    assert.throws(() => hostResult(request, report, evidence), /Incomplete or inconsistent/);
+  }
 });

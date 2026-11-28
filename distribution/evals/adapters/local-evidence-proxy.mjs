@@ -30,13 +30,42 @@ export async function startEvidenceProxy(upstream) {
         }
         return [];
       });
-      requests.push({ model: parsed.model, messages });
+      const entry = { model: parsed.model, messages };
+      requests.push(entry);
       const headers = { 'content-type': 'application/json' };
       if (typeof req.headers.authorization === 'string') headers.authorization = req.headers.authorization;
       const response = await fetch(`${target.origin}/v1/chat/completions`, { method: 'POST', headers, body });
-      res.writeHead(response.status, { 'content-type': response.headers.get('content-type') ?? 'application/json' });
+      const served = name => {
+        const value = response.headers.get(name);
+        return typeof value === 'string' && value.trim() && value.length <= 120 && !/[\u0000-\u001f\u007f]/u.test(value) ? value : null;
+      };
+      if (served('x-omniroute-model')) entry.servedModel = served('x-omniroute-model');
+      if (served('x-omniroute-provider')) entry.servedProvider = served('x-omniroute-provider');
+      const forwarded = { 'content-type': response.headers.get('content-type') ?? 'application/json' };
+      if (entry.servedModel) forwarded['x-omniroute-model'] = entry.servedModel;
+      if (entry.servedProvider) forwarded['x-omniroute-provider'] = entry.servedProvider;
+      res.writeHead(response.status, forwarded);
       if (!response.body) return res.end();
-      Readable.fromWeb(response.body).on('error', () => res.destroy()).pipe(res);
+      let pending = '';
+      const inspect = line => {
+        const text = line.trim().replace(/^data:\s*/, '');
+        if (!text.startsWith('{')) return;
+        try {
+          const chunk = JSON.parse(text);
+          if (typeof chunk.model === 'string' && chunk.model.trim() && chunk.model.length <= 120
+              && chunk.model !== 'keepalive' && !/keepalive/.test(chunk.id ?? '')
+              && !/[\u0000-\u001f\u007f]/u.test(chunk.model)) entry.servedModel = chunk.model;
+        } catch {}
+      };
+      const stream = Readable.fromWeb(response.body);
+      stream.on('data', chunk => {
+        if (entry.servedModel) return;
+        const lines = (pending + chunk.toString('utf8')).split('\n');
+        pending = lines.pop().slice(-1048576);
+        lines.forEach(inspect);
+      });
+      stream.on('end', () => { if (!entry.servedModel) inspect(pending); });
+      stream.on('error', () => res.destroy()).pipe(res);
     } catch (error) {
       if (!res.headersSent) res.writeHead(502, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ error: error.message }));
