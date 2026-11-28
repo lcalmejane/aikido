@@ -76,6 +76,10 @@ export function hostResult(request, report, evidence) {
       || toolTrace.some((call, index) => call.name !== result.tools[index].name || call.status !== result.tools[index].status)) {
     throw new Error('Incomplete or inconsistent Core Agent evidence');
   }
+  if (!Array.isArray(evidence.contentStreams) || evidence.contentStreams.length !== modelRequests.length
+      || evidence.contentStreams.some(count => !Number.isSafeInteger(count) || count > 1)) {
+    throw new Error('Interleaved or unverified model streams; rerun the case');
+  }
   return { schemaVersion: 'aikido-eval-host-result/1', host: request.host, output: result.output,
     model: 'omniroute/auto', connection: 'omniroute-direct',
     servedModels: [...new Set(served.map(item => item.provider ? `${item.provider}/${item.model}` : item.model))], inputTokens: usage.inputTokens, outputTokens: usage.outputTokens,

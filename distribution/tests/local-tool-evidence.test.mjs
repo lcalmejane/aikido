@@ -76,7 +76,7 @@ test('local proxy forwards model requests and retains only tool conversation evi
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload),
   });
   assert.equal(await response.text(), 'data: [DONE]\n\n');
-  assert.deepEqual(proxy.requests, [{ model: 'local-model', ...request() }]);
+  assert.deepEqual(proxy.requests, [{ model: 'local-model', ...request(), contentStreams: 0 }]);
 });
 
 test('local proxy records the model actually served by OmniRoute auto', async t => {
@@ -101,4 +101,20 @@ test('local proxy records the model actually served by OmniRoute auto', async t 
   }
   assert.deepEqual(proxy.requests.map(item => [item.servedModel, item.servedProvider]),
     [['qwen/qwen3:free', undefined], ['glm-4.6', 'xkiro'], ['mistral-small', undefined]]);
+});
+
+test('local proxy counts content streams so interleaved responses are detectable', async t => {
+  const frame = (id, text) => `data: ${JSON.stringify({ id, model: 'qwen/qwen3:free', choices: [{ index: 0, delta: { content: text } }] })}\n\n`;
+  const bodies = [frame('a', 'Le ') + frame('b', 'Le ') + frame('a', 'chat') + 'data: [DONE]\n\n', frame('a', 'Le chat') + 'data: [DONE]\n\n'];
+  const upstream = createServer((req, res) => { res.writeHead(200, { 'content-type': 'text/event-stream' }); res.end(bodies.shift()); });
+  await new Promise(resolve => upstream.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => upstream.close(resolve)));
+  const proxy = await startEvidenceProxy(`http://127.0.0.1:${upstream.address().port}/v1`);
+  t.after(() => proxy.close());
+  for (let index = 0; index < 2; index += 1) {
+    const response = await fetch(`${proxy.url}/chat/completions`, { method: 'POST',
+      headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: 'auto', messages: [] }) });
+    await response.text();
+  }
+  assert.deepEqual(proxy.requests.map(entry => entry.contentStreams), [2, 1]);
 });

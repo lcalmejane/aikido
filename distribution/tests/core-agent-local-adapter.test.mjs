@@ -25,7 +25,7 @@ function fixture() {
       routes: [{ agent: request.promptPath, providerId: 'omniroute-auto', backup: false }],
       report: { models: [{ connection: 'OmniRoute direct', requestedModel: model, reportedModel: null }] },
       tools: [{ name: 'workspace_search', status: 'ok' }] } };
-  return { request, evaluation, report, evidence: { toolTrace, modelRequests: [model], servedModels: [{ model: 'qwen/qwen3', provider: 'xkiro' }] } };
+  return { request, evaluation, report, evidence: { toolTrace, modelRequests: [model], servedModels: [{ model: 'qwen/qwen3', provider: 'xkiro' }], contentStreams: [1] } };
 }
 
 test('local adapter binds cases, actual route and tool evidence to the host result', () => {
@@ -102,5 +102,13 @@ test('local adapter requires the model actually served for every OmniRoute auto 
     const { request, report, evidence } = fixture();
     change(evidence);
     assert.throws(() => hostResult(request, report, evidence), /Incomplete or inconsistent/);
+  }
+});
+
+test('local adapter rejects interleaved or unverified model streams', () => {
+  for (const streams of [[2], [], undefined]) {
+    const { request, report, evidence } = fixture();
+    evidence.contentStreams = streams;
+    assert.throws(() => hostResult(request, report, evidence), /Interleaved/);
   }
 });

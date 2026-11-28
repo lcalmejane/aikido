@@ -47,11 +47,20 @@ export async function startEvidenceProxy(upstream) {
       res.writeHead(response.status, forwarded);
       if (!response.body) return res.end();
       let pending = '';
+      const contentStreams = new Set();
+      // A JSON (non-streamed) completion carries a single message by construction.
+      entry.contentStreams = /json/.test(forwarded['content-type']) ? 1 : 0;
       const inspect = line => {
         const text = line.trim().replace(/^data:\s*/, '');
         if (!text.startsWith('{')) return;
         try {
           const chunk = JSON.parse(text);
+          // Content from more than one stream id means the gateway interleaved responses.
+          if (!/keepalive/.test(chunk.id ?? '') && chunk.choices?.some(choice => choice.delta?.content || choice.delta?.tool_calls)) {
+            contentStreams.add(`${chunk.id ?? ''}#${chunk.choices.map(choice => choice.index ?? 0).join(',')}`);
+            entry.contentStreams = contentStreams.size;
+          }
+          if (entry.servedModel) return;
           if (typeof chunk.model === 'string' && chunk.model.trim() && chunk.model.length <= 120
               && chunk.model !== 'keepalive' && !/keepalive/.test(chunk.id ?? '')
               && !/[\u0000-\u001f\u007f]/u.test(chunk.model)) entry.servedModel = chunk.model;
@@ -59,12 +68,11 @@ export async function startEvidenceProxy(upstream) {
       };
       const stream = Readable.fromWeb(response.body);
       stream.on('data', chunk => {
-        if (entry.servedModel) return;
         const lines = (pending + chunk.toString('utf8')).split('\n');
         pending = lines.pop().slice(-1048576);
         lines.forEach(inspect);
       });
-      stream.on('end', () => { if (!entry.servedModel) inspect(pending); });
+      stream.on('end', () => inspect(pending));
       stream.on('error', () => res.destroy()).pipe(res);
     } catch (error) {
       if (!res.headersSent) res.writeHead(502, { 'content-type': 'application/json' });
