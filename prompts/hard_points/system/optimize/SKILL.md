@@ -98,3 +98,11 @@ unparsed descriptions. These are review candidates, not proven conflicts;
 descriptions, including commands packaged as skills. `--check` exits nonzero
 while any candidate or missing description remains. CI reports the counts
 without treating candidate word matches as semantic proof.
+
+`learned-budget.mjs [--file prompts/gen/learned.md] [--max 40] [--write]` keeps the
+always-read learned rules under budget (T8): least severe, then oldest rules move to
+`techniques/learned/<scope>.md`; critical rules stay. Preview by default.
+
+`optimize.mjs --family <id>` (`families.json`) compares before/after evaluation results
+with the acceptance rule, returns a plan with an ID, and `--apply <planId> --revert-ref <ref>`
+restores the rejected prompts. `--prepare-after` re-pins a family's suites to rewritten prompts.

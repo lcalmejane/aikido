@@ -67,7 +67,9 @@ invalid combinations or values instead of silently changing scope.
    40-line budget: move the oldest or least severe eligible rule to
    `prompts/gen/techniques/learned/<scope>.md` and list it with trigger
    keywords under `## Scoped files`. Critical or universally applicable rules
-   stay always-read. Split scoped files above the applicable 500-line limit.
+   stay always-read. Preview the move with
+   `node prompts/hard_points/system/optimize/learned-budget.mjs`, then rerun it
+   with `--write` only after the user approves the listed rules. Split scoped files above the applicable 500-line limit.
    Host-specific scopes may use `.roo/rules-<mode>/learned.md` or
    `.claude/rules/learned-<topic>.md` only when that host directory exists and
    the destination is approved. Never put learned rules in `spec/` or edit
