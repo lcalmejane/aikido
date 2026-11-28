@@ -143,3 +143,20 @@ test('a provider that hides its model is recorded as undisclosed with its provid
   assert.equal(proxy.requests[0].servedModel, 'undisclosed');
   assert.equal(proxy.requests[0].servedProvider, 'm365copilot');
 });
+
+test('a keepalive-first stream without headers is identified by its completion id prefix', async t => {
+  const upstream = createServer((req, res) => {
+    res.writeHead(200, { 'content-type': 'text/event-stream' });
+    res.end('data: {"id":"chatcmpl-keepalive","model":"keepalive","choices":[]}\n\ndata: {"id":"chatcmpl-copilot-m365-1","model":"auto","choices":[{"index":0,"delta":{"content":"OK"}}]}\n\ndata: [DONE]\n\n');
+  });
+  await new Promise(resolve => upstream.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => upstream.close(resolve)));
+  const proxy = await startEvidenceProxy(`http://127.0.0.1:${upstream.address().port}/v1`);
+  t.after(() => proxy.close());
+  const response = await fetch(`${proxy.url}/chat/completions`, { method: 'POST',
+    headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: 'auto', messages: [] }) });
+  await response.text();
+  assert.equal(proxy.requests[0].servedModel, 'undisclosed');
+  assert.equal(proxy.requests[0].servedProvider, 'm365copilot');
+  assert.deepEqual(proxy.diagnostics, []);
+});

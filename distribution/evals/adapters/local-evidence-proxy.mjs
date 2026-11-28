@@ -1,6 +1,9 @@
 import { createServer } from 'node:http';
 import { Readable } from 'node:stream';
 
+// Completion-id prefixes of providers that never disclose their model.
+const UNDISCLOSED_ID_PREFIXES = { 'chatcmpl-copilot-m365-': 'm365copilot' };
+
 export async function startEvidenceProxy(upstream) {
   const target = new URL(upstream);
   if (target.protocol !== 'http:' || target.hostname !== '127.0.0.1'
@@ -47,7 +50,7 @@ export async function startEvidenceProxy(upstream) {
         if (entry.servedProvider) entry.servedModel = 'undisclosed'; else delete entry.servedModel;
       }
       const diagnostic = { status: response.status, type: response.headers.get('content-type'),
-        omniroute: Object.fromEntries([...response.headers].filter(([key]) => /^x-omniroute-(model|provider|decision|cache)$/.test(key))) };
+        omniroute: Object.fromEntries([...response.headers].filter(([key]) => /^x-omniroute-(model|provider|decision|cache)$/.test(key))), chunks: [] };
       const forwarded = { 'content-type': response.headers.get('content-type') ?? 'application/json' };
       if (entry.servedModel) forwarded['x-omniroute-model'] = entry.servedModel;
       if (entry.servedProvider) forwarded['x-omniroute-provider'] = entry.servedProvider;
@@ -62,10 +65,16 @@ export async function startEvidenceProxy(upstream) {
         if (!text.startsWith('{')) return;
         try {
           const chunk = JSON.parse(text);
+          if (diagnostic.chunks.length < 6) diagnostic.chunks.push({ id: String(chunk.id ?? '').slice(0, 24), model: chunk.model ?? null, provider: chunk.provider ?? null });
           // Content from more than one stream id means the gateway interleaved responses.
           if (!/keepalive/.test(chunk.id ?? '') && chunk.choices?.some(choice => choice.delta?.content || choice.delta?.tool_calls)) {
             contentStreams.add(`${chunk.id ?? ''}#${chunk.choices.map(choice => choice.index ?? 0).join(',')}`);
             entry.contentStreams = contentStreams.size;
+          }
+          // Keepalive-first streams leave no x-omniroute-* headers: identify undisclosed providers by chunk id.
+          if (!entry.servedModel && /^auto$/i.test(chunk.model ?? '')) {
+            const known = Object.entries(UNDISCLOSED_ID_PREFIXES).find(([prefix]) => String(chunk.id ?? '').startsWith(prefix));
+            if (known) { entry.servedModel = 'undisclosed'; entry.servedProvider = known[1]; }
           }
           if (entry.servedModel) return;
           if (typeof chunk.model === 'string' && chunk.model.trim() && chunk.model.length <= 120
