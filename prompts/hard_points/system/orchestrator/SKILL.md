@@ -42,6 +42,14 @@ worker capabilities as inherited.
 `native_orchestrator` is optional evidence about the existing orchestrator
 (`supports_parallel`: `true`, `false`, or `null` = unknown).
 
+The `cowork` / `copilot-cowork` profile records dispatch and persona-type
+guidance. It does not authorize or discover tools: scheduling still requires
+the verified inventory. A user model request permits an override only when
+the live snapshot confirms model selection is supported and supplies both
+`user_requested_model: true` and `required_route` with the exact requested
+model and connection. If either is absent, inherit; an unavailable or
+ineligible required route is blocked, never replaced by a cheaper model.
+
 ## Coordination mode
 
 `activation` returns `{status:"active", coordination, reason, native_orchestrator}`:

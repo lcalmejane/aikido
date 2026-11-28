@@ -21,7 +21,7 @@ This Skill manages the complete AI-KIDO system update process: it detects the pr
    ```
 
    Check its exit status before reading stdout as `PROJECT_TYPE`.
-2. **Select the update plan** – check its status and do not execute plans marked historical or blocked. For a managed package installation, use the packaged Node update planner and review its plan before applying.
+2. **Select the update route** – consult the [release index](plans/release-index.md), distinguish release from format version, and stop if no approved route is listed. Do not execute plans marked historical or blocked. Review the packaged Node planner's plan before applying.
 3. **Run the migration engines** – invoke the documented `.mjs` CLI directly.
    For host-dependent review, fusion, or agent work, perform the explicit
    action in the plan; do not generate or invoke shell wrappers.

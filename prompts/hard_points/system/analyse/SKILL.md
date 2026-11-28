@@ -32,6 +32,9 @@ It enables Claude to interpret, summarize, and extract relevant information from
    ```
 
 ## Resources (level 3)
+- In a generated skill package, `_shared/plan-validation/validate.mjs`
+  validates analysis plans using the project root as its working directory.
+  In a project checkout, use `prompts/hard_points/system/plan-validation/validate.mjs`.
 - Python libraries: `nltk`, `spacy`, `tree-sitter` (for code).
 - Prompt templates: `templates/analysis_prompt.txt` (optional).
 - Usage examples: `examples.md` (optional).

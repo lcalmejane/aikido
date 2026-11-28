@@ -43,11 +43,12 @@ Recursively downloads the content of a website using `wget`, then converts all H
 ### Direct engine invocation
 
 ```text
-node prompts/hard_points/system/web/script/download_site.mjs <url> <depth> [prefix]
+node prompts/hard_points/system/web/script/download_site.mjs <url> <depth> [prefix] [--out directory]
 ```
 
 The former `download_site.sh` entry point has been removed. Call the Node
-engine directly instead.
+engine directly instead. For an installed skill, pass `--out` with the project
+output directory outside the skill; existing destinations are never overwritten.
 
 ## Output
 

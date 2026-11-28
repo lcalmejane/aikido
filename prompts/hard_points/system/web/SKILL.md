@@ -12,7 +12,7 @@ The AI-KIDO **Web Skill** manages interactions with the Web: site downloading, r
 
 ## Instructions
 1. **Identify the target URL** – The agent must detect a URL in the query or receive the URL as a parameter.
-2. **Invoke Node directly** – run `node prompts/hard_points/system/web/script/download_site.mjs <url> <depth> [prefix]`, using [`download_site.mjs`](script/download_site.mjs). Pass arguments separately, never interpolate a shell command.
+2. **Invoke Node directly** – run `node prompts/hard_points/system/web/script/download_site.mjs <url> <depth> [prefix] [--out directory]`, using [`download_site.mjs`](script/download_site.mjs). Pass arguments separately, never interpolate a shell command. For an installed skill, provide `--out` pointing to the project output directory, outside the installed skill.
 3. **Convert the HTML** – the engine uses real `wget` (including robots.txt and link conversion) and `pandoc` for Markdown; do not simulate their behavior.
 4. **Format the output** – return the result either as plain text or JSON according to the requested `format` parameter.
 
@@ -43,7 +43,7 @@ result = invoke_skill("web", {
 The Skill activates automatically when a query contains a URL or when an agent explicitly invokes `invoke_skill("web", …)`.
 
 ## Notes
-- **Storage**: Markdown/media persist in `prompts/hard_points/web/`, with wget's domain/port hierarchy. Existing site directories, files or symlinks cause an explicit conflict; no overwriting.
+- **Storage**: Markdown/media persist in `prompts/hard_points/web/` by default, or the explicit `--out` directory, with wget's domain/port hierarchy. The output cannot be inside the installed skill. Existing site directories, files or symlinks cause an explicit conflict; no overwriting.
 - **Limits**: no byte quota is implemented. Prefer depths 1–3; depth 0 means unlimited recursion in wget.
 - **Policy compliance**: wget is explicitly configured with `robots=on`. This does not verify a license or grant permission to reuse content; the caller must check authorization.
 - **Failures**: dependency checks precede filesystem/download effects; any download, conversion, publication or cleanup failure returns nonzero. Conversion failures publish nothing. Only the unique private staging directory is cleaned.

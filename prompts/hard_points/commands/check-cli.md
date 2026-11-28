@@ -1,4 +1,5 @@
 ---
+name: check-cli
 description: "Audit and safely register all AI-KIDO distribution interfaces for the calling CLI"
 ---
 
@@ -8,26 +9,23 @@ Audit every project-level interface in the selected host distribution:
 catalog agents/personas and commands (including `/check-cli` and its
 `/check-claude` alias), bundled system Skills, separately installed Skills,
 and host instruction/configuration surfaces. Use the packaged
-`distribution/catalog.json`, templates and renderer runtime as the only
-inventory and layout source. Shared `AGENTS.md` is also the instructions
-entry point for Copilot; Claude Code additionally uses `CLAUDE.md`, while
-Zoo/Roo agent modes are checked through the catalog's `.roomodes` surface.
+`distribution/catalog.json`, templates and renderer runtime as the sole
+inventory and layout source. Copilot also uses shared `AGENTS.md`; Claude Code
+uses `CLAUDE.md`; Zoo/Roo modes use the catalog's `.roomodes` surface.
 
 ## Host identity
 
-Use the **calling CLI's host identity**, not the selected model and not the
-presence of `.claude/`, `.roo/`, `.github/`, or another host directory. Prefer
-the host identifier explicitly supplied by the active command integration. If
-the runtime cannot establish it, ask the user to select an ID from
-`distribution/catalog.json`; do not guess. Pass that identity as `--host`.
+Use the **calling CLI's host identity**, not the selected model or presence of
+`.claude/`, `.roo/`, `.github/`, or another host directory. Prefer the ID
+supplied by the active command integration. If unavailable, ask the user to
+select an ID from `distribution/catalog.json`; never guess. Pass it as `--host`.
 
 ## Execution
 
-Before using the Node runtime, inspect the current host's Node capability and
-version. The stable Node 24+ baseline is the target; do not assume Node is
-present because another host or executor has it. If the capability is absent,
-denied or fails, report that the runtime audit is unavailable; never install
-Node or change permissions automatically.
+Inspect the current host's Node capability and version before using it. The
+baseline is stable Node 24+; another host or executor having Node is not proof.
+If absent, denied or failing, report the audit unavailable; never install Node
+or change permissions automatically.
 
 Prefer the package root supplied by the active host integration (for Claude
 Code, its active plugin root). For a workspace-only installation, use
@@ -35,26 +33,25 @@ Code, its active plugin root). For a workspace-only installation, use
 the package there. The persistent package contains `scripts/check-cli.mjs`,
 `lib/`, `templates/`, and `catalog.json`; validate it with its
 `scripts/validate-package.mjs` before using it.
-Select the host from the actual caller context first, never from whichever
-runtime directories exist. Do not search unrelated plugin caches or use
-a temporary build directory. If neither package root, runtime nor catalog is
+Select the host from the caller context, never from existing runtime
+directories. Do not search unrelated plugin caches or use a temporary build.
+If neither package root, runtime nor catalog is
 available, stop and report that fact; do not reconstruct wrappers by hand.
 Use an exposed host direct-process action to launch Node with the packaged
 `scripts/check-cli.mjs` and each flag or value as a separate argv entry.
-Alternatively, an actual host Node execution facility may import the packaged
-`auditCli` API directly. `host-actions.mjs` is a library, not an automatically
-registered Tool. Do not construct shell text; if neither execution facility is
-available, report the limitation and stop.
+Alternatively, a host Node execution facility may import the packaged `auditCli`
+API. `host-actions.mjs` is a library, not an automatically registered Tool. Do
+not construct shell text; if neither facility is available, report and stop.
 
 For every host, first discover the current executor's tools following the
 [Kimono capability gate](../system/search/SKILL.md#kimono-capability-gate).
 Pass the complete, verified inventory as `AIKIDO_TOOLS` (a JSON array of exact
-callable names) or `--tools-file <inventory.json>`. A connected remote MCP is
-eligible only when the host exposes its tools; a configured URL is not proof.
+callable names) or `--tools-file <inventory.json>`. A remote MCP is eligible
+only when the host exposes its tools; a URL is not proof.
 The runtime reports `kimono.status` and `kimono.tools` and refreshes the local
-`kimono` flag only with a supplied inventory. No inventory means `unknown`,
-without clearing an existing flag. The same input is accepted by packaged
-bootstrap and update; none of these scripts opens MCP connections or reads secrets.
+`kimono` flag only with a supplied inventory. Without one, report `unknown`
+without clearing the flag. Packaged bootstrap and update accept the same input;
+none opens MCP connections or reads secrets.
 `--dry-run` leaves both Kimono and RTK state untouched.
 
 For `zoo-code`, the check detects RTK through the packaged host-feature
@@ -66,16 +63,15 @@ the same detection to include or remove `.roo/rules/rtk.md`.
 
 ## RTK detection for command optimization
 
-`detectFeatures: true` enables the same RTK detection for **any calling host**,
-including Claude Code, Codex and Copilot. Without this option or a supplied
-Kimono inventory, other hosts' normal checks remain read-only. Use this gate from
+`detectFeatures: true` enables RTK detection for **any calling host**, including
+Claude Code, Codex and Copilot. Without this option or a Kimono inventory, other
+hosts' normal checks remain read-only. Use this gate from
 [/optimize-command-with-aikido-agents](optimize-command-with-aikido-agents.md)
 and [/create-command](create-command.md), using the validated runtime and
 caller identity described above:
 
-Invoke the packaged Node script using the verified host identity and separate
-argv entries for `--root`, the project root, `--host`, the host ID, `--check`
-and `--detect-features`.
+Invoke the packaged script with separate argv entries: `--root`, project root,
+`--host`, verified host ID, `--check` and `--detect-features`.
 
 Add `--dry-run` to detect without writing, including during analysis before
 the user selects a dry-run or approves changes. Read `featureFlags.rtk` from
@@ -88,9 +84,9 @@ inspection failures must stop detection and be reported, not treated as
 absence. Preserve other flags and the portable lock. This gate does not install
 RTK, hooks or the Zoo Code rule.
 
-When `ON`, consider RTK as a separate output optimization, not an agent: use it
-only for supported host actions whose reduced output preserves the required
-result. Obtain its supported-action list from the host, keep native tools and
+When `ON`, RTK is an output optimization, not an agent: use it only for
+supported host actions whose reduced output preserves the result. Obtain its
+supported-action list from the host, keep native tools and
 unsupported actions unchanged, and never compress output consumed by a parser,
 exact-content comparison or exhaustive inventory. Avoid duplicate RTK
 processing and leave existing rewrite hooks intact. When `OFF`, use original
@@ -104,12 +100,12 @@ available (`rtk gain`), otherwise mark them unmeasured.
 First invoke the packaged script with separate argv entries `--root`, the
 project root, `--host`, the verified host ID, and `--check`.
 
-The script emits one JSON result with `created`, `updated`, `unchanged`,
-`removed`, `conflicts`, `unsupported`, and a separate `runtimeDiscovery`
-result. `nodeRuntime` reports the version, executable and baseline assessment
-of this process only; `below-baseline` is an advisory, not a proof of failure.
-It does not establish availability or permission in another executor. File
-conformance is not proof that the CLI has discovered or loaded a wrapper.
+The JSON result contains `created`, `updated`, `unchanged`, `removed`,
+`conflicts`, `unsupported` and a separate `runtimeDiscovery`. `nodeRuntime`
+reports this process's version, executable and baseline assessment only;
+`below-baseline` is advisory, not proof of failure or of another executor's
+availability or permission. File conformance does not prove a wrapper was
+discovered or loaded.
 
 For a preview, call the same script with root and host, followed by separate
 `--repair` and `--dry-run` argv entries.

@@ -41,6 +41,9 @@ It enables Claude to query, filter, and retrieve relevant information from docum
    ```
 
 ## Resources (level 3)
+- In a generated skill package, `_shared/plan-validation/validate.mjs`
+  validates search plans using the project root as its working directory.
+  In a project checkout, use `prompts/hard_points/system/plan-validation/validate.mjs`.
 - Python libraries: `re`, `fnmatch`, `whoosh` (optional for full-text search).
 - Prompt templates: `templates/search_prompt.txt` (optional).
 - Usage examples: `examples.md` (optional).

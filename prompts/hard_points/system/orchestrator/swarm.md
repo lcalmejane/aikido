@@ -46,6 +46,16 @@ reduces duplicate effort or resolves a concrete dependency enough to justify
 launch/message overhead. State the reason and stop conditions. Do not invent
 latency, token savings, transport availability or model-selection rights.
 
+## Batch repeated work
+
+Group independent reads, counts and deterministic transformations over a
+bounded common scope into one authorized batch-capable tool or one reviewed
+script; otherwise use one appropriately scoped worker per batch. Do not group
+conflicting writes, unaccepted prerequisites or work with incompatible
+permissions. Preserve per-item failures, resource locks and acceptance criteria;
+a batch result does not authorize or prove each item succeeded. Use the actual
+executor's exposed tool and schema, never an assumed host-specific script tool.
+
 ## Delegation brief: coordinator responsibility
 
 Every delegator passes a bounded `task-request/2`. Include the collaboration
