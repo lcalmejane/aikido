@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "aikido-optimize-families/1",
+  "families": {
+    "tasks-workflows": [
+      "command-aikido-delete-task", "command-aikido-launch-task", "command-aikido-plan-task", "command-aikido-resume-task",
+      "command-aikido-schedule-task", "command-aikido-stop-task", "command-aikido-show-tasks", "command-aikido-sync-tasks",
+      "command-aikido-import-plan", "command-aikido-show-workflow", "command-aikido-create-workflow",
+      "command-workflow-edit", "command-workflow-new", "command-workflow-publish", "command-workflow-score", "command-workflow-test",
+      "skill-aikido-tasks", "skill-aikido-workflow", "skill-task-store"
+    ],
+    "plans-index": [
+      "command-create-search-plan", "command-validate-search-plan", "command-create-analyse-plan", "command-validate-analyse-plan",
+      "command-reindex-projet", "command-clean-index", "skill-search", "skill-analyse", "skill-structure"
+    ],
+    "search-agents": [
+      "agent-agent-aikido-explore-bank", "agent-agent-aikido-explore-code", "agent-agent-aikido-explore-all",
+      "agent-agent-aikido-truth-evaluator", "agent-agent-aikido-validator", "agent-agent-aikido-helper"
+    ],
+    "writing-agents": [
+      "agent-agent-aikido-bank-populate", "agent-agent-aikido-doc-header", "agent-agent-aikido-raci-delegator",
+      "agent-agent-aikido-fusion", "agent-agent-aikido-balancer", "agent-agent-aikido-maj-md-index",
+      "agent-agent-aikido-projet-index", "agent-agent-aikido-refactoring", "agent-agent-aikido-update-controller",
+      "agent-agent-aikido-orchestrator", "skill-refactoring", "skill-orchestrator"
+    ],
+    "project-commands": [
+      "command-init-aikido", "command-maj-aikido", "command-analyse-project", "command-analyse-aikido", "command-check-truth",
+      "command-learn", "command-init-glossaire", "command-init-raci-aikido", "command-show-plan", "skill-maj"
+    ],
+    "creation-misc": [
+      "command-create-command", "command-create-persona", "command-create-skill", "command-compile-agent-from-use",
+      "command-optimize-command-with-aikido-agents", "command-skill-manage", "command-list-command", "command-check-claude",
+      "command-check-cli", "command-aikido-review", "command-aikido-deps-check", "command-aikido-core-agent-config",
+      "command-download-site", "skill-aikido-deps", "skill-optimize", "skill-web"
+    ]
+  }
+}
