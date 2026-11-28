@@ -30,7 +30,7 @@ test('reviewer uses the local model and stores private evidence with an artifact
     const body = JSON.parse(options.body);
     assert.equal(body.model, 'auto');
     assert.equal(body.max_tokens, 4096);
-    assert.equal(body.response_format.type, 'text');
+    assert.equal(body.response_format.type, 'json_object');
     assert.equal(body.tools, undefined);
     assert.deepEqual(JSON.parse(body.messages[1].content).toolTrace, [{ ...request.toolTrace[0], index: 0 }]);
     return Response.json({ model: 'qwen/qwen3-vl-plus:free', choices: [{ finish_reason: 'stop',
@@ -51,4 +51,19 @@ test('reviewer uses the local model and stores private evidence with an artifact
       choices: [{ finish_reason: 'stop', message: { content: 'invalid' } }] }) }), /local diagnostic/);
   const failure = readdirSync(dir).find(name => name.startsWith('review-error-'));
   assert.equal(JSON.parse(readFileSync(join(dir, failure), 'utf8')).message.content, 'invalid');
+});
+
+test('reviewer corrects an answer given as the agent before accepting a decision', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'aikido-review-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const sizes = [];
+  const fetcher = async (url, options) => {
+    const body = JSON.parse(options.body);
+    sizes.push(body.messages.length);
+    const content = sizes.length === 1 ? 'Je vais lister les plans.' : JSON.stringify(decision);
+    return Response.json({ model: 'qwen/qwen3:free', choices: [{ finish_reason: 'stop', message: { content } }] });
+  };
+  const result = await review(request, { evidenceDir: dir, fetcher, apiKey: 'test-key' });
+  assert.equal(result.status, 'reviewed');
+  assert.deepEqual(sizes, [2, 4]);
 });

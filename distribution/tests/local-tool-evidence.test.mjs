@@ -118,3 +118,12 @@ test('local proxy counts content streams so interleaved responses are detectable
   }
   assert.deepEqual(proxy.requests.map(entry => entry.contentStreams), [2, 1]);
 });
+
+test('a host tool that records no result still matches its captured call by name', () => {
+  const requests = [{ messages: [
+    { role: 'assistant', tool_calls: [{ id: 't1', type: 'function', function: { name: 'update_todo_list', arguments: '{"items":[]}' } }] },
+    { role: 'tool', tool_call_id: 't1', content: '{"items":[]}' }] }];
+  const [call] = collectToolEvidence(requests, [{ name: 'update_todo_list', status: 'ok' }]);
+  assert.equal(call.name, 'update_todo_list');
+  assert.throws(() => collectToolEvidence(requests, [{ name: 'workspace_read', status: 'ok' }]), /unmatched/);
+});

@@ -43,9 +43,8 @@ export function collectToolEvidence(requests, trace) {
       if (hostCall.status === 'error') {
         return typeof hostCall.error === 'string' && output?.error === hostCall.error;
       }
-      if (hostCall.result === undefined || hostCall.result === null) {
-        return call.output === '' || output?.output === '';
-      }
+      // Some host tools (e.g. update_todo_list) record no result: the name, path and query must still match.
+      if (hostCall.result === undefined || hostCall.result === null) return true;
       if (typeof hostCall.result !== 'string') return false;
       const matches = text => typeof text === 'string' && (text === hostCall.result
         || (hostCall.truncated === true && hostCall.result.endsWith('…') && hostCall.result.length > 1

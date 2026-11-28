@@ -54,34 +54,44 @@ export async function review(request, { evidenceDir, fetcher = fetch, apiKey }) 
   const dir = realpathSync(evidenceDir);
   const stat = statSync(dir);
   if (!stat.isDirectory() || (stat.mode & 0o077) !== 0) throw new Error('Review evidence directory must be private');
-  const response = await fetcher(endpoint, {
-    method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${apiKey ?? omnirouteKey()}` },
-    body: JSON.stringify({ model, temperature: 0, max_tokens: 4096, response_format: { type: 'text' },
-      messages: [{ role: 'system', content: system }, { role: 'user', content: JSON.stringify({
-        ...request, toolTrace: request.toolTrace.map((call, index) => ({ ...call, index })),
-      }) }] }),
-    signal: AbortSignal.timeout(1800000),
-  });
-  if (!response.ok) throw new Error(`Local reviewer failed: HTTP ${response.status}: ${(await response.text()).slice(0, 1000)}`);
-  const data = await response.json();
-  const servedModel = response.headers?.get?.('x-omniroute-model') ?? data.model;
-  if (!servedIdentity(servedModel) || data.choices?.length !== 1 || data.choices[0].finish_reason !== 'stop'
-      || typeof data.choices[0].message?.content !== 'string') {
-    const artifact = `review-error-${randomUUID()}`;
-    writeFileSync(join(dir, `${artifact}.json`), `${JSON.stringify({
-      error: 'Incomplete or unexpected reviewer response', data, model,
-    }, null, 2)}\n`, { flag: 'wx', mode: 0o600 });
-    throw new Error(`Incomplete or unexpected reviewer response; local diagnostic: ${artifact}`);
-  }
-  let decision;
-  try {
-    decision = parseDecision(data.choices[0].message.content, request.toolTrace.length);
-  } catch (error) {
-    const artifact = `review-error-${randomUUID()}`;
-    writeFileSync(join(dir, `${artifact}.json`), `${JSON.stringify({
-      error: error.message, message: data.choices[0].message, model, usage: data.usage ?? null,
-    }, null, 2)}\n`, { flag: 'wx', mode: 0o600 });
-    throw new Error(`${error.message}; local diagnostic: ${artifact}`);
+  // A weak routed model may answer as the agent instead of judging: correct it in-conversation (the
+  // request changes, so a gateway cache cannot replay the same wrong answer) before giving up.
+  const messages = [{ role: 'system', content: system }, { role: 'user', content: JSON.stringify({
+    ...request, toolTrace: request.toolTrace.map((call, index) => ({ ...call, index })),
+  }) }];
+  let decision, data, servedModel;
+  for (let attempt = 1; ; attempt += 1) {
+    const response = await fetcher(endpoint, {
+      method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${apiKey ?? omnirouteKey()}` },
+      body: JSON.stringify({ model, temperature: 0, max_tokens: 4096, response_format: { type: 'json_object' }, messages }),
+      signal: AbortSignal.timeout(1800000),
+    });
+    if (!response.ok) throw new Error(`Local reviewer failed: HTTP ${response.status}: ${(await response.text()).slice(0, 1000)}`);
+    data = await response.json();
+    servedModel = response.headers?.get?.('x-omniroute-model') ?? data.model;
+    if (!servedIdentity(servedModel) || data.choices?.length !== 1 || data.choices[0].finish_reason !== 'stop'
+        || typeof data.choices[0].message?.content !== 'string') {
+      const artifact = `review-error-${randomUUID()}`;
+      writeFileSync(join(dir, `${artifact}.json`), `${JSON.stringify({
+        error: 'Incomplete or unexpected reviewer response', data, model,
+      }, null, 2)}\n`, { flag: 'wx', mode: 0o600 });
+      throw new Error(`Incomplete or unexpected reviewer response; local diagnostic: ${artifact}`);
+    }
+    try {
+      decision = parseDecision(data.choices[0].message.content, request.toolTrace.length);
+      break;
+    } catch (error) {
+      if (attempt < 3) {
+        messages.push({ role: 'assistant', content: data.choices[0].message.content },
+          { role: 'user', content: `That is not a review (${error.message}). You are the evaluator, not the agent: do not act or call tools. Return only the JSON decision object described in the system message.` });
+        continue;
+      }
+      const artifact = `review-error-${randomUUID()}`;
+      writeFileSync(join(dir, `${artifact}.json`), `${JSON.stringify({
+        error: error.message, message: data.choices[0].message, model, servedModel, attempts: attempt, usage: data.usage ?? null,
+      }, null, 2)}\n`, { flag: 'wx', mode: 0o600 });
+      throw new Error(`${error.message}; local diagnostic: ${artifact}`);
+    }
   }
   const artifact = `review-${randomUUID()}`;
   writeFileSync(join(dir, `${artifact}.json`), `${JSON.stringify({ request, model, servedModel, decision, usage: data.usage ?? null }, null, 2)}\n`,
