@@ -153,6 +153,8 @@
     "prompts/hard_points/system/optimize/automation-score.test.mjs",
     "prompts/hard_points/system/optimize/compile.mjs",
     "prompts/hard_points/system/optimize/compile.test.mjs",
+    "prompts/hard_points/system/optimize/copied-rules.mjs",
+    "prompts/hard_points/system/optimize/copied-rules.test.mjs",
     "prompts/hard_points/system/optimize/dependency-graph.mjs",
     "prompts/hard_points/system/optimize/dependency-graph.test.mjs",
     "prompts/hard_points/system/optimize/eval-run.mjs",
