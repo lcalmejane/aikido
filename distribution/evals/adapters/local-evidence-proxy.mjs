@@ -8,6 +8,7 @@ export async function startEvidenceProxy(upstream) {
     throw new Error('Evidence proxy requires an explicit local HTTP /v1 endpoint');
   }
   const requests = [];
+  const diagnostics = []; // responses whose served model could not be identified
   const server = createServer(async (req, res) => {
     try {
       if (req.method !== 'POST' || req.url !== '/v1/chat/completions') throw new Error('Unsupported proxy request');
@@ -45,6 +46,8 @@ export async function startEvidenceProxy(upstream) {
       if (/^auto$/i.test(entry.servedModel ?? '')) {
         if (entry.servedProvider) entry.servedModel = 'undisclosed'; else delete entry.servedModel;
       }
+      const diagnostic = { status: response.status, type: response.headers.get('content-type'),
+        omniroute: Object.fromEntries([...response.headers].filter(([key]) => /^x-omniroute-(model|provider|decision|cache)$/.test(key))) };
       const forwarded = { 'content-type': response.headers.get('content-type') ?? 'application/json' };
       if (entry.servedModel) forwarded['x-omniroute-model'] = entry.servedModel;
       if (entry.servedProvider) forwarded['x-omniroute-provider'] = entry.servedProvider;
@@ -76,7 +79,7 @@ export async function startEvidenceProxy(upstream) {
         pending = lines.pop().slice(-1048576);
         lines.forEach(inspect);
       });
-      stream.on('end', () => inspect(pending));
+      stream.on('end', () => { inspect(pending); if (!entry.servedModel) diagnostics.push({ request: requests.indexOf(entry), ...diagnostic }); });
       stream.on('error', () => res.destroy()).pipe(res);
     } catch (error) {
       if (!res.headersSent) res.writeHead(502, { 'content-type': 'application/json' });
@@ -88,6 +91,7 @@ export async function startEvidenceProxy(upstream) {
     server.listen(0, '127.0.0.1', resolve);
   });
   return {
+    diagnostics,
     url: `http://127.0.0.1:${server.address().port}/v1`,
     requests,
     close: () => new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve())),
