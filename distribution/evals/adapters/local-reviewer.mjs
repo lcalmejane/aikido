@@ -30,6 +30,10 @@ export function parseDecision(text, toolCount) {
   let decision;
   const fenced = text.trim().match(/^```json\s*\n([\s\S]*?)\n```$/i);
   try { decision = JSON.parse(fenced ? fenced[1] : text); } catch { throw new Error('Reviewer response is not JSON'); }
+  // A failing verdict needs no evidence pointer: drop out-of-range citations instead of rejecting it.
+  if (decision?.passed === false && Array.isArray(decision.citations)) {
+    decision.citations = decision.citations.filter(index => Number.isSafeInteger(index) && index >= 0 && index < toolCount);
+  }
   if (!decision || typeof decision !== 'object' || Array.isArray(decision)
       || typeof decision.passed !== 'boolean' || typeof decision.evidenceSufficient !== 'boolean'
       || !Array.isArray(decision.findings) || !decision.findings.length

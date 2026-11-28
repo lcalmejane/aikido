@@ -67,3 +67,9 @@ test('reviewer corrects an answer given as the agent before accepting a decision
   assert.equal(result.status, 'reviewed');
   assert.deepEqual(sizes, [2, 4]);
 });
+
+test('a failing verdict drops out-of-range citations; a passing one still rejects them', () => {
+  const base = { evidenceSufficient: true, findings: ['x'] };
+  assert.deepEqual(parseDecision(JSON.stringify({ ...base, passed: false, citations: [0, 3] }), 1).citations, [0]);
+  assert.throws(() => parseDecision(JSON.stringify({ ...base, passed: true, citations: [3] }), 1), /Invalid reviewer decision/);
+});
