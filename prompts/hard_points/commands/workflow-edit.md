@@ -1,5 +1,5 @@
 ---
-description: Change a workflow/2 from a request, a diagram edit or a JSON edit, through a validated diff.
+description: Change a workflow/2 from a request, a diagram edit or a JSON edit, through a validated diff. Do NOT use for creating a new workflow or publishing it.
 ---
 
 # /workflow-edit

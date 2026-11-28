@@ -1,5 +1,5 @@
 ---
-description: Publish a tested workflow/2 version to the project's Core Agent, after confirmation.
+description: Publish a tested workflow/2 version to the project's Core Agent, after confirmation. Do NOT use for untested drafts or replacing an already published version.
 ---
 
 # /workflow-publish

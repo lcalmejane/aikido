@@ -1,5 +1,5 @@
 ---
-description: Simulate a workflow/2 with stub agents and report coverage, branches and loop bounds.
+description: Simulate a workflow/2 with stub agents and report coverage, branches and loop bounds. Do NOT use for publishing or scoring the automated share.
 ---
 
 # /workflow-test

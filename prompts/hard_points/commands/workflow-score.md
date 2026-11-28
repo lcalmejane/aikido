@@ -1,5 +1,5 @@
 ---
-description: Report the automated share of a workflow/2: states, hooks and card.
+description: Report the automated share of a workflow/2: states, hooks and card. Do NOT use for cost estimates or behavioural tests; use /workflow-test.
 ---
 
 # /workflow-score

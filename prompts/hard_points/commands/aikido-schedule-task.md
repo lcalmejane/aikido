@@ -1,5 +1,5 @@
 ---
-description: Schedule an explicitly requested private task through a verified authenticated Core host action.
+description: Schedule an explicitly requested private task through a verified authenticated Core host action. Do NOT use for immediate launches or recurring cloud schedules outside the Task Store.
 ---
 
 # /aikido-schedule-task

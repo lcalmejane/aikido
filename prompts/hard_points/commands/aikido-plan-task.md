@@ -1,5 +1,5 @@
 ---
-description: Create and instantiate a private task plan against a versioned workflow.
+description: Create and instantiate a private task plan against a versioned workflow. Do NOT use for launching, scheduling or importing an existing analysis or search plan.
 ---
 
 # /aikido-plan-task

@@ -1,5 +1,5 @@
 ---
-description: Create a workflow/2 draft, check it and save it as a new workflow.
+description: Create a workflow/2 draft, check it and save it as a new workflow. Do NOT use for changing an existing workflow; use /workflow-edit.
 ---
 
 # /workflow-new

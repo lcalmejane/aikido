@@ -1,5 +1,5 @@
 ---
-description: Resume a waiting task with a revision-checked state change.
+description: Resume a waiting task with a revision-checked state change. Do NOT use for starting a new task, retrying unknown effects blindly or bypassing a rejection acknowledgement.
 ---
 
 # /aikido-resume-task

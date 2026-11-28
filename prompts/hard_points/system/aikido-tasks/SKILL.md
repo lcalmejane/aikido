@@ -1,6 +1,6 @@
 ---
 name: aikido-tasks
-description: Use when creating, launching, scheduling, stopping, deleting or tracking AI-KIDO task cards and workflows, with or without Tatami Core Agent.
+description: Use when creating, launching, scheduling, stopping, deleting or tracking AI-KIDO task cards and workflows, with or without Tatami Core Agent. Do NOT use for Memory Bank documents or editing the Task Store JSON directly.
 ---
 
 # AI-KIDO Tasks and Workflows

@@ -1,5 +1,5 @@
 ---
-description: List or inspect private task cards without mutating their state.
+description: List or inspect private task cards without mutating their state. Do NOT use for changing a card state; use the task commands that mutate.
 ---
 
 # /aikido-show-tasks

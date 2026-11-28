@@ -1,6 +1,6 @@
 ---
 name: aikido-workflow
-description: Use when writing, editing, testing, scoring or publishing an AI-KIDO workflow/2 definition (.workflow.md), from a command, the editor or the file itself.
+description: Use when writing, editing, testing, scoring or publishing an AI-KIDO workflow/2 definition (.workflow.md), from a command, the editor or the file itself. Do NOT use for task cards themselves; use aikido-tasks.
 ---
 
 # AI-KIDO Workflows (`workflow/2`)

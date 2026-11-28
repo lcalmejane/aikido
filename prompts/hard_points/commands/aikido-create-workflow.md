@@ -1,5 +1,5 @@
 ---
-description: Create and register an immutable declarative AI-KIDO workflow version.
+description: Create and register an immutable declarative AI-KIDO workflow version. Do NOT use for workflow/2 drafts edited by hand; use /workflow-new.
 ---
 
 # /aikido-create-workflow

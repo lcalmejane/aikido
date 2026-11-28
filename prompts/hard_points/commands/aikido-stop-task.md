@@ -1,5 +1,5 @@
 ---
-description: Stop a running private task, on the Core Agent when it runs there.
+description: Stop a running private task, on the Core Agent when it runs there. Do NOT use for deleting a task or undoing work already done.
 ---
 
 # /aikido-stop-task

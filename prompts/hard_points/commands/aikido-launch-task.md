@@ -1,5 +1,5 @@
 ---
-description: Launch an explicitly requested private task through a verified authenticated host action.
+description: Launch an explicitly requested private task through a verified authenticated host action. Do NOT use for creating a plan, scheduling for later or resuming a waiting task.
 ---
 
 # /aikido-launch-task

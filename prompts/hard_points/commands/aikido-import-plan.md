@@ -1,5 +1,5 @@
 ---
-description: Import an existing AI-KIDO analysis or code-search plan into the private Task Store without changing its source.
+description: Import an existing AI-KIDO analysis or code-search plan into the private Task Store without changing its source. Do NOT use for free-form notes or creating a new plan from scratch.
 ---
 
 # /aikido-import-plan

@@ -1,5 +1,5 @@
 ---
-description: Permanently delete a finished, cancelled or archived private task.
+description: Permanently delete a finished, cancelled or archived private task. Do NOT use for running or waiting tasks (stop them first) or editing card files.
 ---
 
 # /aikido-delete-task

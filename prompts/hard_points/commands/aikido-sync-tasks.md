@@ -1,5 +1,5 @@
 ---
-description: Move waiting local cards to the Core Agent.
+description: Move waiting local cards to the Core Agent. Do NOT use for launching work or syncing running cards.
 ---
 
 # /aikido-sync-tasks
