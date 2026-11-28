@@ -25,6 +25,13 @@ export function loadEvaluation(evaluationId) {
   return evaluation;
 }
 
+// Where the probe installs the prompt when the fixture cannot hold it at its source path.
+export function installedFor(evaluation, caseId, fallback) {
+  const installed = evaluation.fixture?.installed;
+  const path = installed?.[caseId] ?? installed?.['*'];
+  return typeof path === 'string' && /^[A-Za-z0-9._/-]+$/.test(path) && !path.split('/').includes('..') ? path : fallback;
+}
+
 export function fixtureFor(evaluation, caseId) {
   const fixture = evaluation.fixture?.cases?.[caseId] ?? evaluation.fixture?.default;
   if (typeof fixture !== 'string' || !/^[a-z0-9][a-z0-9-]*$/.test(fixture)) throw new Error('Evaluation has no fixture');
@@ -66,7 +73,7 @@ export function hostResult(request, report, evidence) {
     ["report.evaluationId !== request.evaluationId", () => report.evaluationId !== request.evaluationId],
     ["report.caseId !== request.caseId", () => report.caseId !== request.caseId],
     ["report.fixture !== expectedFixture", () => report.fixture !== expectedFixture],
-    ["report.installedPrompt !== request.promptPath", () => report.installedPrompt !== request.promptPath],
+    ["report.installedPrompt !== request.promptPath", () => report.installedPrompt !== installedFor(loadEvaluation(request.evaluationId), request.caseId, request.promptPath)],
     ["report.promptSha256 !== createHash('sha256').updat", () => report.promptSha256 !== createHash('sha256').update(request.prompt).digest('hex')],
     ["report.inputSha256 !== createHash('sha256').update", () => report.inputSha256 !== createHash('sha256').update(request.input).digest('hex')],
     ["result?.mode !== 'plan'", () => result?.mode !== 'plan'],

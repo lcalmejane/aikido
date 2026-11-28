@@ -13,6 +13,9 @@
     "cases": {
       "new-project": "init-aikido-new",
       "existing-knowledge": "init-aikido-conflict"
+    },
+    "installed": {
+      "new-project": ".github/prompts/init-aikido.prompt.md"
     }
   },
   "requests": [

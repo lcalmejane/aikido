@@ -9,7 +9,10 @@
     "sha256": "eae6c6e9cf8c36408b3a2081eb84dbf46db567da03b942179ad22db69eb6529f"
   },
   "fixture": {
-    "default": "managed-update"
+    "default": "managed-update",
+    "installed": {
+      "*": ".github/prompts/maj-aikido.prompt.md"
+    }
   },
   "requests": [
     {

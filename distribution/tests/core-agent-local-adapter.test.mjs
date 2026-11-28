@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { realpathSync } from 'node:fs';
 import { test } from 'node:test';
-import { fixtureFor, hostResult, loadEvaluation, validateRequest } from '../evals/adapters/core-agent-local.mjs';
+import { fixtureFor, hostResult, installedFor, loadEvaluation, validateRequest } from '../evals/adapters/core-agent-local.mjs';
 
 const hash = text => createHash('sha256').update(text).digest('hex');
 const model = 'auto';
@@ -111,4 +111,11 @@ test('local adapter rejects interleaved or unverified model streams', () => {
     evidence.contentStreams = streams;
     assert.throws(() => hostResult(request, report, evidence), /Interleaved/);
   }
+});
+
+test('suites may declare where the probe installs their prompt', () => {
+  assert.equal(installedFor(loadEvaluation('command-init-aikido'), 'new-project', 'x'), '.github/prompts/init-aikido.prompt.md');
+  assert.equal(installedFor(loadEvaluation('command-init-aikido'), 'already-initialized', 'x'), 'x');
+  assert.equal(installedFor(loadEvaluation('command-maj-aikido'), 'conflict', 'x'), '.github/prompts/maj-aikido.prompt.md');
+  assert.equal(installedFor({ fixture: { installed: { '*': '../escape' } } }, 'a', 'x'), 'x');
 });
