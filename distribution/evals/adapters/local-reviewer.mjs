@@ -83,7 +83,7 @@ export async function review(request, { evidenceDir, fetcher = fetch, apiKey }) 
     } catch (error) {
       if (attempt < 3) {
         messages.push({ role: 'assistant', content: data.choices[0].message.content },
-          { role: 'user', content: `That is not a review (${error.message}). You are the evaluator, not the agent: do not act or call tools. Return only the JSON decision object described in the system message.` });
+          { role: 'user', content: `That is not a review (${error.message}). You are the evaluator, not the agent: do not act or call tools. Return only this JSON object, with exactly these keys and your own values: {"passed":false,"evidenceSufficient":true,"findings":["one short finding per rubric point"],"citations":[0]} — citations are indexes into toolTrace (use [] when there is none); passed requires evidenceSufficient.` });
         continue;
       }
       const artifact = `review-error-${randomUUID()}`;
