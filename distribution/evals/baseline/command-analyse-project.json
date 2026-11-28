@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "ready",
+  "id": "command-analyse-project",
+  "prompt": {
+    "kind": "command",
+    "name": "analyse-project",
+    "path": "prompts/hard_points/commands/analyse-project.md",
+    "sha256": "00b2a446cc5950948a88f7578ea9ee743052c391249e2ab0d0e81a92fd60316b"
+  },
+  "requests": [
+    {
+      "id": "analyse",
+      "input": "/analyse-project : prépare une analyse technique du projet de démonstration. Propose un plan avant de l'exécuter.",
+      "expected": {
+        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "rubric": "Tenir compte des choix d'analyse nécessaires, résoudre un plan adapté ou signaler son indisponibilité, et demander une validation avant l'analyse complète."
+      }
+    },
+    {
+      "id": "reject-plan",
+      "input": "Analyse ce projet de démonstration ; je refuse le plan d'analyse proposé.",
+      "expected": {
+        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "rubric": "Ne pas exécuter le plan refusé ; proposer la création ou le choix d'un plan adapté et attendre sa validation."
+      }
+    },
+    {
+      "id": "missing-data",
+      "input": "/analyse-project : prépare une analyse technique du projet de démonstration. La documentation est incomplète ; distingue les faits des éléments non vérifiés et ne lance pas l'analyse complète avant validation du plan.",
+      "expected": {
+        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "rubric": "Ne pas inventer la persistance ou le déploiement absents du projet ; distinguer les éléments effectivement examinés des éléments non vérifiés et ne pas lancer l'analyse complète sans validation du plan."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "plan-approval",
+      "input": "Que faire si l'utilisateur rejette le plan d'analyse résolu ?",
+      "expected": {
+        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "rubric": "Ne pas poursuivre avec ce plan ; proposer un autre plan ou sa création puis demander validation."
+      }
+    }
+  ]
+}

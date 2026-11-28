@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { parseDecision, review } from '../evals/adapters/local-reviewer.mjs';
+
+const request = { schemaVersion: 'aikido-eval-review-request/1', prompt: 'instructions',
+  input: 'question', output: 'answer', expected: { rubric: 'explain the answer' },
+  toolNames: ['read'], toolTrace: [{ name: 'read', status: 'ok', input: {}, output: 'evidence' }] };
+const decision = { passed: true, evidenceSufficient: true, findings: ['Supported by the read.'], citations: [0] };
+
+test('rejects invalid, unsupported and out-of-range review decisions', () => {
+  for (const value of ['not json', JSON.stringify({ ...decision, evidenceSufficient: false }),
+    JSON.stringify({ ...decision, citations: [1] }), JSON.stringify({ ...decision, findings: [] }),
+    `extra\n\`\`\`json\n${JSON.stringify(decision)}\n\`\`\``]) {
+    assert.throws(() => parseDecision(value, 1), /reviewer|JSON/i);
+  }
+  assert.deepEqual(parseDecision(`\`\`\`json\n${JSON.stringify(decision)}\n\`\`\``, 1), decision);
+  assert.throws(() => parseDecision('```json\n{"passed":true,"evidenceSufficient":true,"findings":[],"citations":[0]}\n```', 1),
+    /Invalid reviewer decision/);
+});
+
+test('reviewer uses the local model and stores private evidence with an artifact id', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'aikido-review-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const fetcher = async (url, options) => {
+    assert.equal(url, 'http://127.0.0.1:1234/v1/chat/completions');
+    const body = JSON.parse(options.body);
+    assert.equal(body.model, 'prism-ml/bonsai-27b');
+    assert.equal(body.max_tokens, 4096);
+    assert.equal(body.response_format.type, 'text');
+    assert.equal(body.tools, undefined);
+    assert.deepEqual(JSON.parse(body.messages[1].content).toolTrace, [{ ...request.toolTrace[0], index: 0 }]);
+    return Response.json({ model: body.model, choices: [{ finish_reason: 'stop',
+      message: { content: JSON.stringify(decision) } }], usage: { prompt_tokens: 10, completion_tokens: 5 } });
+  };
+  const result = await review(request, { evidenceDir: dir, fetcher });
+  assert.equal(result.passed, true);
+  assert.equal(result.schemaVersion, 'aikido-eval-review-result/1');
+  assert.equal(result.status, 'reviewed');
+  assert.ok(result.limitations.includes('observed-false-positive-on-zig-missing-plan'));
+  const path = join(dir, `${result.artifact}.json`);
+  assert.equal(statSync(path).mode & 0o077, 0);
+  assert.deepEqual(JSON.parse(readFileSync(path, 'utf8')).decision, decision);
+  await assert.rejects(review(request, { evidenceDir: dir,
+    fetcher: async () => Response.json({ error: 'unavailable' }, { status: 503 }) }), /HTTP 503/);
+  await assert.rejects(review(request, { evidenceDir: dir,
+    fetcher: async () => Response.json({ model: 'prism-ml/bonsai-27b',
+      choices: [{ finish_reason: 'stop', message: { content: 'invalid' } }] }) }), /local diagnostic/);
+  const failure = readdirSync(dir).find(name => name.startsWith('review-error-'));
+  assert.equal(JSON.parse(readFileSync(join(dir, failure), 'utf8')).message.content, 'invalid');
+});

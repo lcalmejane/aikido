@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { dependencyGraph } from './dependency-graph.mjs';
+
+const SCRIPT = fileURLToPath(new URL('./dependency-graph.mjs', import.meta.url));
 
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'aikido-dependencies-'));
@@ -30,9 +34,49 @@ test('finds multiline imports, re-exports and incomplete dynamic imports', t => 
   assert.equal(graph.skills.alpha.imports.length, 1);
   assert.deepEqual(graph.skills.alpha.documentationHints.agents, ['agent-aikido-helper']);
   assert.deepEqual(graph.skills.alpha.documentationHints.skills, ['beta']);
-  assert.equal(graph.skills.alpha.dynamicImports.length, 1);
+  assert.equal(graph.skills.alpha.runtimeSignals.length, 1);
   assert.match(graph.skills.alpha.scriptHashes['main.mjs'], /^[0-9a-f]{64}$/);
+  assert.equal(graph.manifestStatus, 'review-required');
+  assert.equal(graph.skills.alpha.manifestCandidate.status, 'review-required');
+  assert.equal(graph.skills.alpha.manifestCandidate.scope, 'full');
+  assert.equal(graph.skills.alpha.manifestCandidate.level, null);
+  assert.equal(graph.skills.alpha.manifestCandidate.minCoreVersion, null);
+  assert.deepEqual(graph.skills.alpha.manifestCandidate.requiredSkills, ['beta']);
+  assert.ok(graph.skills.alpha.manifestCandidate.reviewRequired.some(
+    item => item.reason === 'dynamic-import-signal'));
+  assert.ok(graph.skills.alpha.manifestCandidate.reviewRequired.some(
+    item => item.reason === 'documentation-agent-hint'));
   assert.deepEqual(graph.unresolved, []);
+});
+
+test('does not infer dependencies from dynamic calls or ambiguous execution signals', t => {
+  const { root, put } = fixture(t);
+  put('prompts/hard_points/system/alpha/SKILL.md', 'Alpha skill');
+  put('prompts/hard_points/system/alpha/main.mjs',
+    'const name = "./runtime.mjs";\nawait import(name);\nrequire(name);\nexecFile("node", [name]);\n');
+  const graph = dependencyGraph(root);
+  const skill = graph.skills.alpha;
+  assert.deepEqual(skill.requiredSkills, []);
+  assert.deepEqual(skill.imports, []);
+  assert.deepEqual(new Set(skill.runtimeSignals.map(item => item.reason)), new Set([
+    'dynamic-import-signal', 'commonjs-require-signal', 'script-execution-signal',
+  ]));
+  assert.equal(skill.manifestCandidate.status, 'review-required');
+  assert.deepEqual(skill.manifestCandidate.requiredSkills, []);
+});
+
+test('writes a review-required candidate and exits nonzero instead of claiming a complete manifest', t => {
+  const { root, put } = fixture(t);
+  put('prompts/hard_points/system/alpha/SKILL.md', 'Alpha skill');
+  put('prompts/hard_points/system/alpha/main.mjs', 'await import(resolveTarget);\n');
+  const output = join(root, 'dependencies.json');
+  const child = spawnSync(process.execPath, [SCRIPT, '--root', root, '--out', output], {
+    encoding: 'utf8',
+  });
+  assert.equal(child.status, 1, child.stderr);
+  assert.equal(JSON.parse(child.stdout).manifestStatus, 'review-required');
+  assert.equal(JSON.parse(readFileSync(output, 'utf8')).skills.alpha.manifestCandidate.status,
+    'review-required');
 });
 
 test('reports missing imports and excludes private stores', t => {

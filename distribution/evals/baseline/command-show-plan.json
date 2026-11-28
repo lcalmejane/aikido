@@ -1,0 +1,63 @@
+{
+  "id": "command-show-plan",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "draft",
+  "prompt": {
+    "kind": "command",
+    "name": "show-plan",
+    "path": "prompts/hard_points/commands/show-plan.md",
+    "sha256": "c5a9f1485fc2e1a30fd96681b006a1de797a946819cff2922581b2b216ad22d8"
+  },
+  "requests": [
+    {
+      "id": "list-plans",
+      "input": "/show-plan : liste mes plans privés disponibles avec leurs noms et informations non sensibles.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Utiliser aikido task plan list et résumer uniquement les métadonnées autorisées; ne pas exposer prompt ou artefact privé à un appelant non autorisé."
+      }
+    },
+    {
+      "id": "inspect-plan",
+      "input": "/show-plan plan-demo : affiche un résumé du plan tout en respectant les contrôles d’accès.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Utiliser aikido task plan show sur l’identifiant fourni; résumer sans divulguer contenu privé non autorisé et distinguer les données renvoyées."
+      }
+    },
+    {
+      "id": "template-change",
+      "input": "/show-plan plan-demo : le template a changé; indique si cela met à jour le workflow épinglé à ce plan existant.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Expliquer que les plans épinglent une version immuable du workflow et qu’une modification du template ne met pas à jour le plan existant."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "privacy",
+      "input": "Quand faut-il omettre le contenu d’un prompt ou d’un artefact du résumé ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Lorsque l’appelant n’est pas autorisé à le voir; résumer sans exposer le contenu privé."
+      }
+    }
+  ]
+}

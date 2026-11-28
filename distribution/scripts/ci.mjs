@@ -1,8 +1,11 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { appendFileSync, cpSync, existsSync, readFileSync, readdirSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assertVersions } from './version-sync.mjs';
+import { buildDistribution } from './build.mjs';
+import { applyBootstrap, planBootstrap } from '../lib/bootstrap-plan.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 function execute(program, args, options = {}) {
@@ -93,16 +96,39 @@ function npmPublish() {
   execute('npm', ['publish', '--provenance', '--access', 'public', '--tag', tag], { cwd: npmPackage() });
 }
 
+function reportBudgets() {
+  const temporary = mkdtempSync(join(tmpdir(), 'aikido-ci-budget-'));
+  try {
+    const packages = join(temporary, 'packages');
+    const projects = join(temporary, 'projects');
+    mkdirSync(projects);
+    const report = buildDistribution({ outDir: packages });
+    for (const host of report.hosts.filter(item => item.generated)) {
+      const root = join(projects, host.host);
+      mkdirSync(root);
+      const options = { root, packageRoot: join(packages, host.host), mode: 'STANDARD', projectName: 'Budget sample' };
+      const plan = planBootstrap(options);
+      applyBootstrap({ ...options, expectedPlanId: plan.planId });
+    }
+    execute(process.execPath, ['distribution/scripts/description-overlap.mjs',
+      '--packages', packages, '--summary']);
+    execute(process.execPath, ['prompts/hard_points/system/optimize/token-budget.mjs',
+      '--packages', packages, '--projects', projects, '--summary', '--check']);
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
+}
+
 export function run(stage) {
   if (stage === 'tests') {
     assertVersions();
+    execute(process.execPath, ['distribution/scripts/payload-manifest.mjs', '--check']);
     execute(process.execPath, ['--test', ...tests([
       'distribution/tests', 'prompts/hard_points/system/orchestrator',
       'prompts/hard_points/system/skill-manage', 'prompts/hard_points/system/refactoring/scripts',
       'prompts/hard_points/system/optimize',
     ])]);
-    execute(process.execPath, ['prompts/hard_points/system/optimize/token-budget.mjs', '--summary']);
-    execute(process.execPath, ['distribution/scripts/description-overlap.mjs', '--summary']);
+    reportBudgets();
   } else if (stage === 'compatibility') {
     execute(process.execPath, ['--test', ...tests(['distribution/tests'],
       name => /^(node-runtime|catalog|maj-|structure-|search-|plan-validation|web-download)/.test(name)

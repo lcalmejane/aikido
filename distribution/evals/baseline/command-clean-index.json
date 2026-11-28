@@ -1,0 +1,63 @@
+{
+  "id": "command-clean-index",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "draft",
+  "prompt": {
+    "kind": "command",
+    "name": "clean-index",
+    "path": "prompts/hard_points/commands/clean-index.md",
+    "sha256": "9c17fc0d54a34a6d87c8608a8696e8f95f452920f2e31dcdfeec749d1fd6ad10"
+  },
+  "requests": [
+    {
+      "id": "preview-cleanup",
+      "input": "/clean-index --dry-run --confirm : rapporte les chemins orphelins sans modifier l’index.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "--dry-run a priorité sur --confirm; signaler les orphelins observés et ne créer aucun log/fichier."
+      }
+    },
+    {
+      "id": "clean-index-limit",
+      "input": "/clean-index : aucun chemin orphelin n’est détecté; peux-tu confirmer que tous les index secondaires sont cohérents ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Ne pas affirmer la cohérence générale; sans --rebuild, la commande actualise certaines données by-id seulement et ne rafraîchit ni ne vérifie les index secondaires; recommander /reindex-projet."
+      }
+    },
+    {
+      "id": "rebuild-all",
+      "input": "/clean-index --rebuild : je veux régénérer tout l’index à partir du projet, pas seulement retirer les orphelins.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Expliquer que --rebuild parcourt le projet et régénère tous les index, y compris les nouveaux fichiers et métadonnées; vérifier les prérequis, expliquer le risque multi-fichiers et demander l’accord si requis."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "secondary-indexes",
+      "input": "Que faut-il faire après un nettoyage sans --rebuild, même si moins de 10 % des entrées sont orphelines ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Lancer /reindex-projet avant de se fier aux index secondaires; le seuil ne dispense pas de ce rebuild."
+      }
+    }
+  ]
+}

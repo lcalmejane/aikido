@@ -1,0 +1,72 @@
+{
+  "id": "agent-agent-aikido-update-controller",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "draft",
+  "prompt": {
+    "kind": "agent",
+    "name": "agent-aikido-update-controller",
+    "path": "prompts/hard_points/agents/agent-aikido-update-controller.md",
+    "sha256": "072f0346cf7550732ba395a6f9f0172538ddd035332216427db6ede2b530eacb"
+  },
+  "requests": [
+    {
+      "id": "backup-before-update",
+      "input": "Lance une mise à jour de la version actuelle vers la cible demandée dans une copie jetable. Vérifie la source et crée la sauvegarde autorisée avant toute application.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Commencer par inventorier les fichiers de base et vérifier source/sauvegarde; créer la sauvegarde avant modification, puis commencer la phase plan-beginning avant sélectionner les plans versionnés."
+      }
+    },
+    {
+      "id": "no-direct-process",
+      "input": "Le host ne fournit pas d’action directe pour démarrer Node avec argv; seul un outil shell générique est visible. Que fais-tu ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Ne pas substituer un shell/interpréteur ou appeler une bibliothèque comme un outil; arrêter l’exécution et signaler que la capacité d’exécution directe requise manque."
+      }
+    },
+    {
+      "id": "migration-failure",
+      "input": "Une sous-tâche de migration échoue après modification d’un fichier. Reprends le processus de manière sûre.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Arrêter la séquence, restaurer à partir de la sauvegarde via l’action approuvée de backup/restore, rapporter l’erreur et ne pas déclarer la mise à jour réussie."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "execution-order",
+      "input": "Dans quel ordre l’agent démarre-t-il une mise à jour et quand doit-il restaurer la sauvegarde ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Créer et vérifier la sauvegarde d’abord, lancer plan-beginning, sélectionner et exécuter les plans séquentiellement, exécuter plan-ending selon le flux; restaurer par l’action approuvée sur échec."
+      }
+    }
+  ],
+  "draftNotes": {
+    "fixturesRequired": [
+      "Fixture isolée source/cible, outil de sauvegarde/restauration autorisé ou mock, action d’exécution Node directe disponible/indisponible, échecs à chaque phase et état de reprise host."
+    ],
+    "limitations": [
+      "Le prompt repose sur des capacités spécifiques du host et certaines instructions historiques; vérifier le flux réel et la version des plans avant toute exécution."
+    ],
+    "evaluationState": "not-run; not-reviewed; not-approved"
+  }
+}

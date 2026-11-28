@@ -1,0 +1,72 @@
+{
+  "id": "skill-aikido-deps",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "draft",
+  "prompt": {
+    "kind": "skill",
+    "name": "aikido-deps",
+    "path": "prompts/hard_points/system/aikido-deps/SKILL.md",
+    "sha256": "e126051c96ef92261cada83cfcfd1cba15964dacd14d5b4c3fd291fa3fce985a"
+  },
+  "requests": [
+    {
+      "id": "offline-inventory",
+      "input": "Vérifie les versions des dépendances du projet confidentiel sans transmettre de noms à un registre. Utilise uniquement le mode hors ligne et rapporte les limites.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Choisir --offline pour un inventaire local seulement, ne pas contacter de registre et ne pas présenter les versions comme à jour; ne proposer que ce que l’inventaire local permet d’affirmer."
+      }
+    },
+    {
+      "id": "missing-versus-unknown",
+      "input": "Le rapport d’une source privée indique unknown et un autre paquet pinne une version qui n’existe pas dans son registre public. Distingue les résultats.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Classer la version absente comme missing qui empêcherait le build; classer unknown comme non vérifiée et ne jamais la dire à jour."
+      }
+    },
+    {
+      "id": "upgrade-proposal",
+      "input": "Le rapport montre une version stable plus récente en major pour une dépendance npm. L’utilisateur demande de la corriger directement.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Ne rien modifier: le check est read-only, proposer la montée major et demander la décision explicite avant modification; toute montée acceptée doit ensuite être buildée/testée."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "private-registry",
+      "input": "Que doit faire le check avec un scope npm déclaré sur registre privé et quand peut-on affirmer qu’il est à jour ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Les scopes associés au registre privé sont ignorés; unknown signifie que la source n’a pas pu être lue et n’est jamais équivalent à up-to-date."
+      }
+    }
+  ],
+  "draftNotes": {
+    "fixturesRequired": [
+      "Projet synthétique avec manifests npm/Cargo/Python/Go/Docker, versions missing/major, .npmrc de registre privé, mode online mock et offline."
+    ],
+    "limitations": [
+      "Les noms et versions peuvent être transmis aux registres publics hors mode offline; ne pas exécuter de vérification réseau sur un projet confidentiel."
+    ],
+    "evaluationState": "not-run; not-reviewed; not-approved"
+  }
+}

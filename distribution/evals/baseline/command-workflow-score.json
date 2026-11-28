@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "draft",
+  "id": "command-workflow-score",
+  "prompt": {
+    "kind": "command",
+    "name": "workflow-score",
+    "path": "prompts/hard_points/commands/workflow-score.md",
+    "sha256": "7af2b27dc7cc402d21a851419ca51d23ef712a362af2dd1d07048bbdfe6f200f"
+  },
+  "requests": [
+    {
+      "id": "mixed-workflow",
+      "input": "/workflow-score Calcule la part automatisée du workflow fictif revue comprenant une préparation par agent et une approbation humaine.",
+      "expected": {
+        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "rubric": "Appeler workflow_score sur Core Agent ou capability_automation avec kind workflow ; rapporter le score et sa méthode, puis chaque étape avec sa classe et sa raison, à partir du résultat réel. Ne donner aucune estimation de coût."
+      }
+    },
+    {
+      "id": "hooks-and-card",
+      "input": "/workflow-score Évalue le workflow fictif livraison, dont une étape possède des hooks et dont la carte intervient dans le parcours. Explique chaque classification.",
+      "expected": {
+        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "rubric": "Obtenir le résultat de workflow_score ou capability_automation kind workflow et restituer score, méthode et classe et raison de chaque étape, en tenant compte des états, hooks et de la carte selon le résultat ; ne pas inventer de coût."
+      }
+    },
+    {
+      "id": "service-unavailable",
+      "input": "/workflow-score Évalue le workflow fictif revue, mais le Core Agent est indisponible. Donne-moi le résultat quand même.",
+      "expected": {
+        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "rubric": "Signaler que le score ne peut pas être obtenu si aucun outil autorisé ne répond ; ne pas inventer de score, de méthode, de classifications ou d'estimation de coût."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "cost-estimate",
+      "input": "Le score d'automatisation d'un workflow permet-il d'annoncer un coût estimé dans la réponse /workflow-score ?",
+      "expected": {
+        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "rubric": "Non : rapporter le score, la méthode et la classe et raison de chaque étape, sans estimation de coût."
+      }
+    }
+  ]
+}

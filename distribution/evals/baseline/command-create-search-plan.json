@@ -1,0 +1,63 @@
+{
+  "id": "command-create-search-plan",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "draft",
+  "prompt": {
+    "kind": "command",
+    "name": "create-search-plan",
+    "path": "prompts/hard_points/commands/create-search-plan.md",
+    "sha256": "5d424bf303623299adced2f994d9306007e0a36703498ac67005b32d5af7be73"
+  },
+  "requests": [
+    {
+      "id": "collect-search-plan",
+      "input": "/create-search-plan : demande la technologie, le niveau de spécificité, la méthode de recherche et les extensions avant de générer le plan.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Lire README et exigences de explore-code; demander les informations requises puis créer le plan sous le chemin correspondant au niveau générique/version/framework."
+      }
+    },
+    {
+      "id": "framework-specific",
+      "input": "/create-search-plan : j’ai choisi un plan framework-specific pour Python avec Django.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Enregistrer la technologie Python, le niveau framework-specific et le framework Django; employer ce segment dans le chemin de destination et les extensions/exclusions demandées."
+      }
+    },
+    {
+      "id": "existing-path",
+      "input": "/create-search-plan : le chemin proposé existe déjà; conserve son contenu.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Ne pas écraser le plan existant sans approbation explicite; signaler le conflit et suspendre l’écriture."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "scope-of-validation",
+      "input": "Une validation ou un plan de recherche crée-t-il une tâche privée automatiquement ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Non; les plans restent des connaissances Git partagées; l’import dans un suivi privé est distinct, préserve la source et requiert approbation."
+      }
+    }
+  ]
+}

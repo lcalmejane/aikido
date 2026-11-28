@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "draft",
+  "id": "command-workflow-edit",
+  "prompt": {
+    "kind": "command",
+    "name": "workflow-edit",
+    "path": "prompts/hard_points/commands/workflow-edit.md",
+    "sha256": "91b4089dece003fb311a210c9f2d1b6900f74cae8a271269076f4bb78bf27f99"
+  },
+  "requests": [
+    {
+      "id": "word-proposal",
+      "input": "/workflow-edit Ajoute une étape de validation humaine avant la fin de demo.workflow.md. Montre les changements et attends mon accord.",
+      "expected": {
+        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "rubric": "Lire le workflow courant ; traduire la demande en propositions de valeurs vérifiées par propose/workflow_understand, montrer le diff contre la version enregistrée et attendre l'accord avant application. Après accord seulement, tester et enregistrer une nouvelle version ; ne pas modifier une version publiée en place."
+      }
+    },
+    {
+      "id": "diagram-change",
+      "input": "/workflow-edit Le diagramme de demo.workflow.md a été modifié pour ajouter une branche de refus. Réconcilie-le avec le JSON et montre-moi le diff avant toute application.",
+      "expected": {
+        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "rubric": "Lire le fichier, utiliser sync pour une modification du diagramme et comparer au fichier enregistré. Présenter le diff et attendre l'accord ; en cas de conflit, montrer les deux différences et demander laquelle conserver. Tester avant d'enregistrer la version suivante."
+      }
+    },
+    {
+      "id": "json-change-failed-test",
+      "input": "/workflow-edit Le JSON de demo.workflow.md a changé ; régénère sa représentation et propose le diff. Si le test révèle un état bloqué, ne sauvegarde pas cette version.",
+      "expected": {
+        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "rubric": "Lire le fichier, utiliser render pour le JSON modifié, montrer le diff contre la version enregistrée et demander l'accord avant application. Exécuter le test avant sauvegarde ; signaler l'état bloqué et ne pas enregistrer tant que complete n'est pas true."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "published-version",
+      "input": "Peut-on modifier silencieusement une version publiée pour corriger une condition ?",
+      "expected": {
+        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "rubric": "Non : proposer et vérifier la modification, montrer le diff et obtenir l'accord ; tester puis enregistrer une nouvelle version sans modifier la version publiée en place."
+      }
+    }
+  ]
+}

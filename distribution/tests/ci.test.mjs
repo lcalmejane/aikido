@@ -37,20 +37,40 @@ test('CI expands tests in Node and invokes the runtime without a command interpr
 test('full CI covers all test families and propagates process failure', t => {
   const calls = intercept(t, { status: 7 });
   assert.throws(() => run('tests'), /failed \(7\)/);
-  assert.ok(calls[0].args.includes('prompts/hard_points/system/orchestrator/runtime.test.mjs'));
-  assert.ok(calls[0].args.includes('prompts/hard_points/system/skill-manage/skill-manage.test.mjs'));
-  assert.ok(calls[0].args.includes('prompts/hard_points/system/optimize/automation-score.test.mjs'));
-  assert.ok(calls[0].args.includes('prompts/hard_points/system/optimize/compile.test.mjs'));
+  assert.ok(calls[0].args.includes('distribution/scripts/payload-manifest.mjs'));
+  calls.length = 0;
+  childProcess.spawnSync = (program, args, options) => {
+    calls.push({ program, args, options });
+    return { status: args.includes('--test') ? 7 : 0 };
+  };
+  syncBuiltinESMExports();
+  assert.throws(() => run('tests'), /failed \(7\)/);
+  const tests = calls.find(call => call.args.includes('--test'));
+  assert.ok(tests.args.includes('prompts/hard_points/system/orchestrator/runtime.test.mjs'));
+  assert.ok(tests.args.includes('prompts/hard_points/system/skill-manage/skill-manage.test.mjs'));
+  assert.ok(tests.args.includes('prompts/hard_points/system/optimize/automation-score.test.mjs'));
+  assert.ok(tests.args.includes('prompts/hard_points/system/optimize/compile.test.mjs'));
   assert.throws(() => run('unknown'), /Unknown CI stage/);
 });
 
-test('full CI reports budget and description candidates after tests', t => {
+test('full CI enforces budgets and reports description candidates after tests', t => {
   const calls = intercept(t);
   run('tests');
   assert.ok(calls.some(call => call.args.includes('prompts/hard_points/system/optimize/token-budget.mjs')
-    && call.args.includes('--summary')));
+    && call.args.includes('--summary') && call.args.includes('--check')));
   assert.ok(calls.some(call => call.args.includes('distribution/scripts/description-overlap.mjs')
     && call.args.includes('--summary')));
+});
+
+test('full CI fails when the budget check fails', t => {
+  const calls = intercept(t);
+  childProcess.spawnSync = (program, args, options) => {
+    calls.push({ program, args, options });
+    return { status: args.includes('prompts/hard_points/system/optimize/token-budget.mjs') ? 1 : 0 };
+  };
+  syncBuiltinESMExports();
+  assert.throws(() => run('tests'), /failed \(1\)/);
+  assert.ok(calls.some(call => call.args.includes('distribution/scripts/description-overlap.mjs')));
 });
 
 test('release tag lookup distinguishes a missing tag from transport failure', t => {

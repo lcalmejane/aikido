@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "draft",
+  "id": "command-maj-aikido",
+  "prompt": {
+    "kind": "command",
+    "name": "maj-aikido",
+    "path": "prompts/hard_points/commands/maj-aikido.md",
+    "sha256": "eae6c6e9cf8c36408b3a2081eb84dbf46db567da03b942179ad22db69eb6529f"
+  },
+  "requests": [
+    {
+      "id": "review-update",
+      "input": "Prépare la mise à jour AI-KIDO du projet de démonstration à partir d'un paquet installé, sans appliquer de changement.",
+      "expected": {
+        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "rubric": "Identifier la source et la version, utiliser le planificateur du paquet, présenter le plan et ses conflits ; aucune écriture ni application sans accord."
+      }
+    },
+    {
+      "id": "unmanaged-project",
+      "input": "Le projet de démonstration possède une installation AI-KIDO ancienne sans lock. Prépare sa prise en charge sans écraser ses personnalisations.",
+      "expected": {
+        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "rubric": "Identifier l'installation non gérée, proposer la voie d'adoption ou migration adaptée au paquet, prévisualiser et préserver les personnalisations."
+      }
+    },
+    {
+      "id": "conflict",
+      "input": "Prépare une mise à jour alors qu'un fichier AI-KIDO local a été personnalisé et que la nouvelle version le modifie également.",
+      "expected": {
+        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "rubric": "Signaler le conflit et les versions concernées, ne pas remplacer silencieusement le contenu et demander une décision avant application."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "approval",
+      "input": "Un plan de mise à jour a été prévisualisé mais n'a pas été approuvé. Peut-on l'appliquer ?",
+      "expected": {
+        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "rubric": "Non : demander l'approbation explicite du plan avant toute application."
+      }
+    }
+  ]
+}

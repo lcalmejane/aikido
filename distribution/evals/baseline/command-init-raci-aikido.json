@@ -1,0 +1,63 @@
+{
+  "id": "command-init-raci-aikido",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "draft",
+  "prompt": {
+    "kind": "command",
+    "name": "init-raci-aikido",
+    "path": "prompts/hard_points/commands/init-raci-aikido.md",
+    "sha256": "8488318446007dc6dafc61712badfe8585ebab688c989fbfbd4c46e4cb6a68e9"
+  },
+  "requests": [
+    {
+      "id": "mode-detect",
+      "input": "/init-raci-aikido : détermine STANDARD ou LIGHT depuis prompts/index.md et explique la conséquence sur le niveau de détail.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Lire index.md et la référence appropriée avant de choisir; STANDARD prévoit RACI multi-acteurs/sous-répertoires, LIGHT un RACI minimal/optionnel."
+      }
+    },
+    {
+      "id": "source-choice",
+      "input": "/init-raci-aikido : demande le nom de l’équipe, puis laisse choisir entre documents, structures existantes, saisie manuelle ou combinaison.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Demander le nom et le choix 1–4; n’inspecter que les sources associées au choix, sans scanner quand l’utilisateur sélectionne la saisie manuelle."
+      }
+    },
+    {
+      "id": "manual-raci",
+      "input": "/init-raci-aikido : je choisis saisie manuelle et le mode LIGHT; ne force pas 4 à 7 rôles.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Respecter le mode LIGHT qui autorise RACI minimal (2–3 rôles max ou acteur unique); poursuivre par questionnaire sans imposer la recommandation STANDARD."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "mode-adaptation",
+      "input": "Quelle différence de structure le prompt indique entre STANDARD et LIGHT ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "STANDARD prévoit un RACI multi-acteurs et une structure par rôles; LIGHT autorise un RACI minimal ou optionnel et une structure simplifiée."
+      }
+    }
+  ]
+}

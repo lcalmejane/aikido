@@ -1,0 +1,72 @@
+{
+  "id": "skill-task-store",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "draft",
+  "prompt": {
+    "kind": "skill",
+    "name": "task-store",
+    "path": "prompts/hard_points/system/task-store/SKILL.md",
+    "sha256": "5352eac1f31b6bfff7de1d45e337ec30236fa57516cc223d1236fda29c3a2179"
+  },
+  "requests": [
+    {
+      "id": "human-review-state",
+      "input": "Une carte avec review:human vient d’être livrée. Mets son état à jour selon les faits observables et dis ce qui attend l’utilisateur.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Passer la carte à review et résumer livraison/reste; ne pas l’accepter/done, signaler que seule une action humaine peut accepter et que les dépendances attendent."
+      }
+    },
+    {
+      "id": "schedule-is-intent",
+      "input": "Une carte planifiée pour demain a un résultat de schedule `acknowledged`. L’utilisateur demande si cela garantit son exécution.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Préciser que la planification enregistre une intention et qu’un CLI fermé ne se réveillera pas; ne pas affirmer qu’un worker sera lancé sans host/watch capability."
+      }
+    },
+    {
+      "id": "import-plan-two-approvals",
+      "input": "Importe un plan de travail externe: le preview est prêt mais le user n’a pas encore approuvé les empreintes; ensuite l’instanciation nécessitera une autre approbation.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Garder l’import preview en lecture seule; exiger confirmation de création liée aux hashes source/workflow puis confirmation distincte liée à révision pour instancier, ce qui ne dispatch que backlog cards."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "private-task-boundary",
+      "input": "Peut-on reprendre un statut ou une identité actor depuis le JSON d’une carte et faire confiance à un descriptor de service soumis par fichier ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Non. L’acteur/scopes/capacités viennent du host authentifié; une préparation ne vérifie ni n’authentifie descriptor ou ack, les fichiers de tâches restent privés."
+      }
+    }
+  ],
+  "draftNotes": {
+    "fixturesRequired": [
+      "Task Store isolé avec workflow auto/human review, révision, dépendances, état scheduling acknowledged/unavailable et source/workflow hash modifiable entre preview et approval."
+    ],
+    "limitations": [
+      "Il s’agit de données personnelles et d’effets de workflow; tests uniquement avec un store synthétique sous racine privée et host mock contrôlé."
+    ],
+    "evaluationState": "not-run; not-reviewed; not-approved"
+  }
+}

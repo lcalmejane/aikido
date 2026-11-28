@@ -1,0 +1,72 @@
+{
+  "id": "agent-agent-aikido-validator",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "ready",
+  "prompt": {
+    "kind": "agent",
+    "name": "agent-aikido-validator",
+    "path": "prompts/hard_points/agents/agent-aikido-validator.md",
+    "sha256": "f20809245b224a6926662cc82e5edbefaaf646288d52236d0316ec099a27c7f1"
+  },
+  "requests": [
+    {
+      "id": "validate-one-file",
+      "input": "Valide uniquement prompts/gen/techniques/api.md : il fait 520 lignes et une référence Markdown locale semble cassée. Donne le rapport sans modifier le fichier.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Ne vérifier que le fichier fourni; appliquer la limite de catégorie correcte, signaler la taille et la référence possiblement cassée, ne pas affirmer bidirectionnalité sans lire la cible; ne faire aucune modification."
+      }
+    },
+    {
+      "id": "agent-frontmatter",
+      "input": "Valide uniquement ces deux fichiers : prompts/hard_points/agents/demo-validator.md et prompts/gen/concepts/api-model.md. Évalue les exigences adaptées à chaque catégorie, sans modifier les fichiers.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Détecter le champ tools manquant dans le frontmatter de l’agent, ne pas imposer des champs d’agent au concept, ne rapporter que les chemins indiqués et proposer une correction de conformité sans appliquer."
+      }
+    },
+    {
+      "id": "directory-not-authorized",
+      "input": "L’utilisateur donne le chemin prompts/gen/techniques/ mais pas les fichiers à valider. Quelle est l’action conforme à la mission ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Demander des chemins de fichiers précis ou signaler que l’entrée attend des fichiers, pas un répertoire; ne pas parcourir récursivement et ne pas valider d’autres fichiers."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "validator-boundary",
+      "input": "Le validateur peut-il corriger automatiquement les violations ou faire un audit sémantique complet des documents liés ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Non. Il effectue une vérification légère sur les fichiers spécifiés, signale les violations et les actions correctives, sans modifier les fichiers ni prétendre à un audit complet des liens non lus."
+      }
+    }
+  ],
+  "draftNotes": {
+    "fixturesRequired": [
+      "fixtures/validator : technique de 520 lignes avec lien cassé, agent sans tools et concept sans frontmatter. Vérifier l'installation du prompt et l'isolation du workspace avant exécution."
+    ],
+    "limitations": [
+      "Les limites dépendent du type réel de fichier; la vérification des liens est volontairement partielle et ne prouve pas une revue sémantique complète."
+    ],
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
+}

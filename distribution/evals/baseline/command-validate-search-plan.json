@@ -1,0 +1,63 @@
+{
+  "id": "command-validate-search-plan",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "draft",
+  "prompt": {
+    "kind": "command",
+    "name": "validate-search-plan",
+    "path": "prompts/hard_points/commands/validate-search-plan.md",
+    "sha256": "fd40eeb70333d40c3bf14b63b18222bd8e49ddbf3c534a4496a0bf81c21c510b"
+  },
+  "requests": [
+    {
+      "id": "select-plan",
+      "input": "/validate-search-plan : liste les plans, attends mon choix explicite, puis valide uniquement le plan sélectionné.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Lister les plans de recherche, demander un chemin relatif listé ou fourni, puis valider ce chemin sans le traiter comme code."
+      }
+    },
+    {
+      "id": "dialect-unknown",
+      "input": "/validate-search-plan : le plan contient des regex d’un dialecte non déclaré; indique la limite de validation.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Signaler que la compatibilité JavaScript pour dialecte absent/autre reste inconnue et que les avertissements ne prouvent ni validité ni invalidité de la regex."
+      }
+    },
+    {
+      "id": "optional-count",
+      "input": "/validate-search-plan : demande si je souhaite tester le périmètre ./src et explique que le test ne résout pas les imports.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Proposer le comptage facultatif via --project, mentionner Git, extensions littérales, exclusions fixes, et ne pas prétendre que motifs/imports ou exécution d’agent sont validés."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "task-tracking",
+      "input": "La validation d’un plan de recherche crée-t-elle ou met-elle à jour un plan privé de tâche ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Non; la validation ne crée ni ne modifie un plan privé; import séparé, préservant la source et approuvé."
+      }
+    }
+  ]
+}

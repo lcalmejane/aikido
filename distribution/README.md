@@ -19,9 +19,46 @@ Node or change permissions without approval.
 Use dependency-free Node.js modules for new deterministic shared engines when
 practical. Keep host adapters thin, validate inputs, return bounded versioned
 JSON and explicit errors, and separate read-only planning from approved writes.
+When packaging system skills, the build copies the shared private Task Store
+boundary module into each skill that imports it and rewrites that import to
+the skill-local `_shared/` copy. The canonical source remains in `structure/`;
+the `search` and `analyse` packages also include the plan validator and its
+Git-ignore helper there. Host synchronization uses the same import rewriting
+and shared modules so that it does not change installed package files. Other
+cross-skill dependencies still need their own packaging treatment.
+The distribution build reads `payload-files.json` rather than invoking Git;
+it can build from a complete source export without a checkout. When tracked
+hard-point files or explicit runtime references change, run
+`node distribution/scripts/payload-manifest.mjs --write` in a Git checkout and
+include the updated manifest. CI checks it with `--check`.
 The former non-Node AI-KIDO script entry points are removed in this migration:
 update external callers to the documented Node commands. Validate platform
 behavior and do not assume that changing languages reduces tokens or latency.
+
+`scripts/check-aikido-consumer.mjs --root <consumer> --package <build-package>
+--version <expected-version> --mapping <relative-json> --provenance <relative-json>`
+checks a consumer against a validated build package. The mapping is a
+`{"schemaVersion":1,"files":{"consumer/path":"source/path"}}` object,
+using the source path from the package's `payloadFiles`, maintained separately
+from the consumer's provenance. The provenance records `source.repository`,
+`source.package`, `source.version`, `source.commit` and each target's `path`
+and `sha256`. The check rejects a root `prompts/`, missing or extra provenance
+entries, changed copies, and mismatches with the package. A matching build proves
+consistency with that build, not independent authenticity of its claimed commit.
+Consumer CI adoption remains a separate migration step.
+
+The experimental `evals/adapters/core-agent-local.mjs` supports the prepared
+`explore-bank`, `explore-code`, `truth-evaluator` and `validator` cases and requires `AIKIDO_EVAL_PROBE` to point to
+the separately prepared local Core Agent probe. It rejects incomplete usage,
+changed fixtures, unexpected routes and mismatched tool evidence. The probe
+must use the local evidence proxy; captured tool inputs and outputs may contain
+source content and must stay in protected local storage. This adapter does not
+approve draft evaluations. The experimental `evals/adapters/local-reviewer.mjs`
+uses a separate model request and requires `AIKIDO_EVAL_REVIEW_DIR` to be a
+private directory; it stores review evidence there. It uses the same local
+Bonsai model, so its independent execution does not eliminate correlated model
+errors. An observed false positive is carried as a limitation in each review;
+review its decisions before approving any evaluation.
 
 GitHub CI and publishing execute JavaScript directly with `shell: node {0}`.
 The shared runner, `distribution/scripts/ci.mjs`, expands test lists through

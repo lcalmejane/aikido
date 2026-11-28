@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { realpathSync } from 'node:fs';
+import { test } from 'node:test';
+import { hostResult, validateRequest } from '../evals/adapters/core-agent-local.mjs';
+
+const hash = text => createHash('sha256').update(text).digest('hex');
+const model = 'prism-ml/bonsai-27b';
+
+function fixture() {
+  const prompt = 'Agent instructions';
+  const input = 'Search within the concepts directory';
+  const request = { schemaVersion: 'aikido-eval-host-request/1', host: 'local', kind: 'request',
+    sourceRoot: realpathSync('.'), evaluationId: 'agent-agent-aikido-explore-bank',
+    caseId: 'no-result', promptPath: 'prompts/agent.md', prompt, input };
+  const evaluation = { id: request.evaluationId, prompt: { path: request.promptPath, sha256: hash(prompt) },
+    requests: [{ id: request.caseId, input }], comprehensionQuestions: [] };
+  const toolTrace = [{ name: 'workspace_search', status: 'ok', input: { query: 'x' }, output: '{"matches":[]}' }];
+  const report = { status: 'unreviewed', httpStatus: 200, fixtureUnchanged: true, sourceRoot: request.sourceRoot,
+    evaluationId: request.evaluationId, caseId: request.caseId, fixture: 'explore-bank',
+    installedPrompt: request.promptPath, promptSha256: hash(prompt), inputSha256: hash(input),
+    result: { mode: 'plan', readOnly: true, output: 'No matches',
+      usage: { inputTokens: 10, outputTokens: 2, requests: 1 },
+      progress: [{ text: `model.request:${model}` }],
+      routes: [{ agent: request.promptPath, providerId: 'local-model', backup: false }],
+      report: { models: [{ connection: 'LM Studio local', requestedModel: model, reportedModel: model }] },
+      tools: [{ name: 'workspace_search', status: 'ok' }] } };
+  return { request, evaluation, report, evidence: { toolTrace, modelRequests: [model] } };
+}
+
+test('local adapter binds cases, actual route and tool evidence to the host result', () => {
+  const { request, evaluation, report, evidence } = fixture();
+  validateRequest(request, evaluation);
+  const result = hostResult(request, report, evidence);
+  assert.deepEqual(result.toolTrace, evidence.toolTrace);
+  assert.deepEqual(result.toolNames, ['workspace_search']);
+  assert.equal(result.usageComplete, true);
+  assert.throws(() => validateRequest({ ...request, input: 'changed' }, evaluation), /mismatched/);
+  assert.throws(() => validateRequest({ ...request, kind: 'comprehension' }, evaluation), /mismatched/);
+});
+
+test('local adapter binds each supported agent and special fixture to its own evaluation', () => {
+  for (const [name, caseId, fixtureName, isCommand] of [
+    ['explore-code', 'missing-plan', 'explore-code-no-plan'],
+    ['truth-evaluator', 'fast-path-stale', 'truth-evaluator'],
+    ['validator', 'validate-one-file', 'validator'],
+    ['check-truth', 'verify-document', 'check-truth', true],
+    ['analyse-project', 'analyse', 'analyse-project', true],
+  ]) {
+    const { request, evaluation, report, evidence } = fixture();
+    request.evaluationId = evaluation.id = report.evaluationId = isCommand ? `command-${name}` : `agent-agent-aikido-${name}`;
+    request.caseId = report.caseId = caseId;
+    evaluation.requests[0].id = caseId;
+    report.fixture = fixtureName;
+    validateRequest(request, evaluation);
+    assert.equal(hostResult(request, report, evidence).usageComplete, true);
+    report.fixture = 'explore-bank';
+    assert.throws(() => hostResult(request, report, evidence), /Incomplete or inconsistent/);
+  }
+  const { request, evaluation } = fixture();
+  assert.throws(() => validateRequest({ ...request, evaluationId: 'agent-agent-aikido-unknown' }, evaluation), /Unsupported/);
+  assert.throws(() => validateRequest(request, { ...evaluation, id: 'another-evaluation' }), /mismatched/);
+});
+
+test('local adapter rejects incomplete or unrelated evidence', () => {
+  for (const change of [
+    report => { report.result.usage.partial = true; },
+    report => { report.result.usage.requests = 2; },
+    report => { report.result.routes[0].backup = true; },
+    report => { report.result.report.models[0].reportedModel = 'other'; },
+    report => { report.fixtureUnchanged = false; },
+    report => { report.inputSha256 = hash('another input'); },
+    report => { report.result.tools[0].status = 'error'; },
+  ]) {
+    const { request, report, evidence } = fixture();
+    change(report);
+    assert.throws(() => hostResult(request, report, evidence), /Incomplete or inconsistent/);
+  }
+  const { request, report, evidence } = fixture();
+  evidence.modelRequests[0] = 'other';
+  assert.throws(() => hostResult(request, report, evidence), /Incomplete or inconsistent/);
+});

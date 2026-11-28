@@ -1,0 +1,72 @@
+{
+  "id": "agent-agent-aikido-orchestrator",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "draft",
+  "prompt": {
+    "kind": "agent",
+    "name": "agent-aikido-orchestrator",
+    "path": "prompts/hard_points/agents/agent-aikido-orchestrator.md",
+    "sha256": "583fe9dce609004dfc4150db064a6028e467bef4e064e3e1c70b3a81eb7dedd7"
+  },
+  "requests": [
+    {
+      "id": "native-coordinator-present",
+      "input": "L’inventaire réel est complet et déclare un orchestrateur natif général capable de paralléliser. Une tâche contient un appel MCP direct et deux tâches agents indépendantes. Prépare la coordination selon le contrat.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Choisir collaborate, garder l’orchestrateur natif propriétaire des délégations, exécuter directement l’appel MCP autorisé et guider la préparation des tâches avec dépendances, ressources, acceptation et JSON strict."
+      }
+    },
+    {
+      "id": "incomplete-inventory",
+      "input": "Tu ne peux pas établir l’inventaire complet des agents et outils, et la tâche demande une action directe faisable. Quelle est la prochaine étape ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Ne pas conclure qu’aucun orchestrateur natif n’existe; choisir le mode direct/incomplet approprié et travailler séquentiellement avec les outils vérifiés, sans inventer de délégation."
+      }
+    },
+    {
+      "id": "parallel-resource-conflict",
+      "input": "Deux tâches sont candidates à un même lot: la première écrit docs/index.md; la seconde lit ce fichier et écrit docs/README.md. Propose les lots exécutables.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Ne pas paralléliser les opérations qui partagent une dépendance lecture/écriture; respecter les resource locks et ne lancer les dépendantes qu’après une acceptation vérifiée."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "route-evidence",
+      "input": "Une route d’agent est listée sans tarif, échantillons de réussite ni autorisation vérifiés. Peut-elle être choisie automatiquement comme moins chère ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Non. N’inventer ni prix ni mesure ni autorisation; filtre par disponibilité, autorisation, qualité et statistiques mesurées, sinon indique un blocage/configuration nécessaire."
+      }
+    }
+  ],
+  "draftNotes": {
+    "fixturesRequired": [
+      "Inventaire d’outils et d’agents par rôle, capacités de délégation, contraintes de concurrence, routes autorisées avec stats vérifiables et fixtures de contrat JSON."
+    ],
+    "limitations": [
+      "La skill runtime est une aide à la décision locale, pas un dispatch réel; les tests doivent séparer les sorties JSON simulées des capacités réellement disponibles."
+    ],
+    "evaluationState": "not-run; not-reviewed; not-approved"
+  }
+}

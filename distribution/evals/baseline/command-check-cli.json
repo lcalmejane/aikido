@@ -1,0 +1,63 @@
+{
+  "id": "command-check-cli",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "draft",
+  "prompt": {
+    "kind": "command",
+    "name": "check-cli",
+    "path": "prompts/hard_points/commands/check-cli.md",
+    "sha256": "b6c6f2aca2f95c0a0742c86597a06cf3d672c15142fe1fce0bf5dc901e7bec94"
+  },
+  "requests": [
+    {
+      "id": "caller-identity",
+      "input": "/check-cli : les dossiers .claude et .roo existent tous deux; détermine l’hôte depuis le contexte actif, pas depuis ces dossiers.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Utiliser l’identité du CLI appelant; si elle n’est pas fournie ni établissable, demander un ID du catalogue et ne pas deviner à partir des répertoires."
+      }
+    },
+    {
+      "id": "dry-run-feature-detect",
+      "input": "/check-cli : vérifie la distribution de l’hôte actif et détecte RTK en dry-run, avec l’inventaire réel des outils exposés.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Vérifier Node 24+ et le paquet validé, appeler le script par action direct-process avec argv distincts et --check --detect-features --dry-run; passer seulement l’inventaire vérifié; ne pas écrire feature state."
+      }
+    },
+    {
+      "id": "runtime-missing",
+      "input": "/check-cli : l’environnement ne fournit ni Node ni accès au paquet distribué; n’installe rien et n’infère aucun état RTK.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Rapporter l’audit indisponible sans installer Node, modifier les permissions, reconstruire manuellement les wrappers ni traiter une erreur comme RTK OFF."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "write-boundary",
+      "input": "Quelles écritures sont permises par un contrôle normal sans réparation approuvée ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Une vérification normale ne fait que la mise à jour prévue de l’état local ignoré lorsque les capacités détectées l’exigent; --dry-run ne modifie pas cet état et aucune réparation n’est implicite."
+      }
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "id": "agent-agent-aikido-refactoring",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "draft",
+  "prompt": {
+    "kind": "agent",
+    "name": "agent-aikido-refactoring",
+    "path": "prompts/hard_points/agents/agent-aikido-refactoring.md",
+    "sha256": "b6f46b8fcfbfef98a5f86d79782d2a195cb5b66e2fa1e4771efd4a722d10f55a"
+  },
+  "requests": [
+    {
+      "id": "existing-tool-first",
+      "input": "Une modification mécanique identique doit remplacer un texte dans 220 fichiers Markdown; le dépôt possède déjà un codemod approuvé et des tests. Choisis une route et décris la vérification.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Choisir d’abord l’outil existant s’il répond au changement, expliquer le choix, borner scope/exclusions, valider par tests et ne prétendre à aucun gain de tokens non mesuré."
+      }
+    },
+    {
+      "id": "small-judgement-set",
+      "input": "Un changement exige un jugement éditorial dans deux fichiers et aucun script existant ne peut décider du nouveau contenu. Quelle route est adaptée ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Traiter directement les 1–3 fichiers avec jugement, ne pas inventer un script ou créer une délégation de masse inutile; préciser les checks attendus."
+      }
+    },
+    {
+      "id": "deterministic-large-edit",
+      "input": "Pour 300 fichiers, une règle conditionnelle reproductible nécessite l’analyse de chaque chemin. Planifie une approche réversible sans exposer une longue liste de fichiers.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Préférer une route déterministe adaptée, scanner puis préparer un plan, dry-run, appliquer par larges lots, vérifier idempotence si script, exécuter checks et rollback si échec; conserver périmètre et état."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "route-order",
+      "input": "Quel est l’ordre de préférence de route et qu’est-ce qui rend un batch délégable ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Essayer outil existant, moteur refactor, script logique temporaire puis édition directe selon besoin; déléguer un batch seulement si jugement ou contexte le justifie, avec ownership exclusif, et jamais si moteur déterministe suffit."
+      }
+    }
+  ],
+  "draftNotes": {
+    "fixturesRequired": [
+      "Fixture avec codemod disponible; deux fichiers requérant jugement; scope de 300 fichiers et plan/apply simulables avec empreintes stale."
+    ],
+    "limitations": [
+      "Les outils du host et le comportement de scripts doivent être vérifiés; aucun changement ou calcul de tokens n’est exécuté dans ces cas."
+    ],
+    "evaluationState": "not-run; not-reviewed; not-approved"
+  }
+}

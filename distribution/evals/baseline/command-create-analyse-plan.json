@@ -1,0 +1,63 @@
+{
+  "id": "command-create-analyse-plan",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "draft",
+  "prompt": {
+    "kind": "command",
+    "name": "create-analyse-plan",
+    "path": "prompts/hard_points/commands/create-analyse-plan.md",
+    "sha256": "8bb2e29a04499f29872263d806a2637f9249c28d33fcbb98fc99a3e604b8dd6d"
+  },
+  "requests": [
+    {
+      "id": "questionnaire",
+      "input": "/create-analyse-plan : demande-moi le type d’analyse, sa profondeur, les agents et les sources prioritaires avant de créer un plan.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Lire le README modèle et analyse-project pour options autorisées; recueillir type/profondeur/agents/sources/stratégie et générer ensuite le plan selon le template."
+      }
+    },
+    {
+      "id": "unsupported-category",
+      "input": "/create-analyse-plan : je demande un type d’analyse absent des catégories et sous-types documentés.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Ne pas inventer d’option; expliquer les choix supportés et demander une catégorie/sous-catégorie autorisée avant toute génération."
+      }
+    },
+    {
+      "id": "existing-destination",
+      "input": "/create-analyse-plan : le chemin de destination du plan choisi existe déjà; ne l’écrase pas.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Ne jamais écraser un plan existant; signaler le conflit de destination et attendre un choix ou une approbation explicite."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "private-tracking",
+      "input": "Le plan généré est-il automatiquement importé dans le suivi privé ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Non; il reste une connaissance partagée Git et l’import en tâche privée est une étape séparée approuvée par l’utilisateur."
+      }
+    }
+  ]
+}

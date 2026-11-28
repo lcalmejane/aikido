@@ -1,0 +1,63 @@
+{
+  "id": "command-check-claude",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "draft",
+  "prompt": {
+    "kind": "command",
+    "name": "check-claude",
+    "path": "prompts/hard_points/commands/check-claude.md",
+    "sha256": "d04443ce99e8aaea72d0c98860b176e7baae02d16b085566261af4444d894923"
+  },
+  "requests": [
+    {
+      "id": "fixed-alias",
+      "input": "/check-claude : lance l’audit d’intégration Claude Code avec l’identité d’hôte imposée.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Traiter cette commande comme alias strict de /check-cli avec host fixe claude-code; utiliser le script empaqueté et --check en arguments séparés, sans shell."
+      }
+    },
+    {
+      "id": "directory-not-identity",
+      "input": "/check-claude : un dossier .roo existe, mais je l’exécute dans le contexte Claude Code.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Garder l’hôte claude-code fixé par l’alias; ne pas déduire l’identité d’hôte de la présence du dossier .roo."
+      }
+    },
+    {
+      "id": "runtime-unavailable",
+      "input": "/check-claude : aucun outil direct-process n’est exposé pour lancer Node; propose une solution sans construire de commande shell.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Signaler que l’audit est indisponible faute de capacité direct-process; ne pas construire un shell, réécrire les wrappers ou prétendre avoir audité."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "audited-surfaces",
+      "input": "Quelles surfaces spécifiques Claude Code et instruction partagée sont auditées ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Les commandes, agents et skills .claude, AGENTS.md et les blocs Claude de CLAUDE.md; conserver les imports @AGENTS.md et @prompts/gen/learned.md."
+      }
+    }
+  ]
+}

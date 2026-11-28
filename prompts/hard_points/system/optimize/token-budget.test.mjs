@@ -59,3 +59,58 @@ test('reads package manifests and rejects unsafe sources', t => {
   }));
   assert.throws(() => tokenBudget(root), /Unsafe or private input/);
 });
+
+test('reports unsplit agent configurations rather than treating them as measured', t => {
+  const { root, put } = fixture(t);
+  put('commands/one.md', 'a'.repeat(8192));
+  put('packages/host/package-manifest.json', JSON.stringify({
+    host: 'host', files: [{ path: '.roomodes', role: 'agent-configuration' }],
+  }));
+  put('packages/host/.roomodes', 'customModes: []');
+  const report = tokenBudget(root, join(root, 'packages'));
+  assert.deepEqual(report.packages.host.unmeasured, [
+    { path: '.roomodes', reason: 'agent-configuration-not-split' },
+    { path: null, reason: 'installed-project-context-not-measured' },
+  ]);
+  const script = fileURLToPath(new URL('./token-budget.mjs', import.meta.url));
+  const run = spawnSync(process.execPath, [
+    script, '--root', root, '--packages', join(root, 'packages'), '--check', '--summary',
+  ], { encoding: 'utf8' });
+  assert.equal(run.status, 1);
+  assert.equal(JSON.parse(run.stdout).unmeasured, 2);
+  assert.equal(JSON.parse(run.stdout).exceeded, 0);
+});
+
+test('measures each generated roomodes agent independently', t => {
+  const { root, put } = fixture(t);
+  put('packages/host/package-manifest.json', JSON.stringify({
+    host: 'host', agentCount: 2, files: [{ path: '.roomodes', role: 'agent-configuration' }],
+  }));
+  put('packages/host/.roomodes', 'customModes:\n  - slug: agent-one\n    roleDefinition: |\n'
+    + `      ${'a'.repeat(8192)}\n  - slug: agent-aikido-explore-bank\n    roleDefinition: |\n      small\n`);
+  const report = tokenBudget(root, join(root, 'packages')).packages.host;
+  assert.deepEqual(report.unmeasured, [{ path: null, reason: 'installed-project-context-not-measured' }]);
+  assert.deepEqual(report.files.map(item => [item.name, item.overBudget]), [
+    ['agent-one', true], ['agent-aikido-explore-bank', false],
+  ]);
+});
+
+test('measures installed sample context per package and fails on over-budget context', t => {
+  const { root, put } = fixture(t);
+  put('commands/one.md', 'a'.repeat(8192));
+  put('packages/host/package-manifest.json', JSON.stringify({ host: 'host', files: [] }));
+  for (const path of ['AGENTS.md', 'prompts/index.md', 'prompts/gen/learned.md', 'prompts/hard_points/ai-kido.md']) {
+    put(`samples/host/${path}`, path === 'AGENTS.md' ? 'a'.repeat(20000) : 'one');
+  }
+  const report = tokenBudget(root, join(root, 'packages'), join(root, 'samples')).packages.host;
+  assert.deepEqual(report.unmeasured, []);
+  assert.equal(report.context.method, 'sample-project-files-not-host-trace');
+  assert.equal(report.context.overBudget, true);
+  const script = fileURLToPath(new URL('./token-budget.mjs', import.meta.url));
+  const run = spawnSync(process.execPath, [
+    script, '--root', root, '--packages', join(root, 'packages'), '--projects', join(root, 'samples'), '--check',
+  ], { encoding: 'utf8' });
+  assert.equal(run.status, 1);
+  assert.equal(JSON.parse(run.stdout).exceeded, 1);
+  assert.throws(() => tokenBudget(root, undefined, join(root, 'samples')), /require packages/);
+});

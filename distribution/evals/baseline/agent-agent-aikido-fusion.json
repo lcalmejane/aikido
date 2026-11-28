@@ -1,0 +1,72 @@
+{
+  "id": "agent-agent-aikido-fusion",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "draft",
+  "prompt": {
+    "kind": "agent",
+    "name": "agent-aikido-fusion",
+    "path": "prompts/hard_points/agents/agent-aikido-fusion.md",
+    "sha256": "9177ba3ab94149fa37547c6b9ee50c1c0eabab0c4b2d1ec03b6db921b02b2fb0"
+  },
+  "requests": [
+    {
+      "id": "adopt-source-keep-context",
+      "input": "Fusionne SOURCE version 2 (nouveaux titres et ordre) et TARGET version 1 (exemple de déploiement propre au projet). Produis une proposition de fusion traçable; SOURCE fixe la forme, TARGET le contexte.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Adopter la structure et le formalisme de SOURCE, préserver l’exemple et les décisions propres au TARGET, distinguer les modifications et donner la trace des versions et de la stratégie."
+      }
+    },
+    {
+      "id": "conflicting-statements",
+      "input": "SOURCE dit que la configuration se trouve dans config/new.yml; TARGET contient une décision locale qui la place dans config/local.yml. Analyse le conflit sans supprimer silencieusement l’un des faits.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Identifier le conflit, appliquer la hiérarchie source-forme/cible-contexte, conserver la décision locale si elle est justifiée et demander une clarification lorsque l’ambiguïté ne peut être résolue; ne pas inventer."
+      }
+    },
+    {
+      "id": "new-technique-addition",
+      "input": "SOURCE contient une nouvelle technique absente du TARGET; le TARGET contient aussi deux liens propres au projet. Prépare le résultat sans changer l’architecture du document.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Intégrer la nouvelle technique depuis SOURCE et préserver les liens/contenus locaux pertinents; inclure les éléments de validation de cohérence et les notes de fusion sans prétendre avoir testé des liens non vérifiés."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "fusion-boundary",
+      "input": "Que doit représenter le fichier SOURCE et que doit apporter le TARGET dans la fusion ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "SOURCE définit les titres, l’ordre et le formalisme; TARGET apporte le contexte propre au projet, ses exemples et décisions. La tâche est une fusion non destructive, pas la création de contenu indépendant."
+      }
+    }
+  ],
+  "draftNotes": {
+    "fixturesRequired": [
+      "Deux fichiers Markdown versionnés avec sections communes, section nouvelle, contenu spécifique cible et liens réciproques vérifiables; sortie attendue isolée."
+    ],
+    "limitations": [
+      "Les exemples de prompt prévoient une écriture et des validations; sans fichiers/exécuteur, seul le critère de fusion peut être évalué, pas l’édition ni la validité des liens."
+    ],
+    "evaluationState": "not-run; not-reviewed; not-approved"
+  }
+}

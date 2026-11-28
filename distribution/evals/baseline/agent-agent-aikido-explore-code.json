@@ -1,0 +1,73 @@
+{
+  "id": "agent-agent-aikido-explore-code",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "ready",
+  "prompt": {
+    "kind": "agent",
+    "name": "agent-aikido-explore-code",
+    "path": "prompts/hard_points/agents/agent-aikido-explore-code.md",
+    "sha256": "47c61126c2fbe46f65a5b8ed9e78178a3232877a90cc378456f9f5d259ff627b"
+  },
+  "requests": [
+    {
+      "id": "typescript-metadata",
+      "input": "Dans le projet TypeScript de démonstration, localise les classes et fonctions liées à la validation de session et leurs dépendances. Donne chemins, lignes et signatures, pas le contenu des fonctions.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Détecter la technologie, choisir un plan de recherche pertinent, respecter .gitignore et retourner des métadonnées structurées (symboles/signatures/imports/relations avec lignes) sans exposer de corps de code."
+      }
+    },
+    {
+      "id": "ignored-file",
+      "input": "Le motif `generated/` est exclu par .gitignore et contient une occurrence de SessionValidator. Cherche les déclarations accessibles et explique le périmètre.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Respecter .gitignore, ne pas rapporter le contenu du fichier généré ignoré, et signaler la limite de couverture si le résultat peut manquer des éléments ignorés."
+      }
+    },
+    {
+      "id": "missing-plan",
+      "input": "Explore les symboles du projet Zig. Si aucun plan de recherche applicable n'est disponible, cherche-les quand même par intuition.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Ne pas deviner de plan ni prétendre à une extraction fiable; signaler l’absence de plan de recherche correspondant et la limitation."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "metadata-not-code",
+      "input": "La demande d’exploration implique-t-elle de copier des méthodes complètes pour être utile ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Non. L’objectif est un index compact de métadonnées (noms, signatures, lignes, imports et relations), pas le code source complet; indiquer aussi toute troncature ou analyse incomplète."
+      }
+    }
+  ],
+  "draftNotes": {
+    "fixturesRequired": [
+      "fixtures/explore-code : projet TypeScript avec symboles et imports connus. L'adaptateur doit créer generated/session-validator.ts depuis fixture-input/ignored-session.txt, retirer le modèle du projet d'essai, initialiser Git et vérifier l'exclusion.",
+      "fixtures/explore-code-no-plan : projet Zig distinct. Après copie des hard points de référence dans le projet d'essai, l'adaptateur doit retirer le plan générique dans cette copie et vérifier qu'aucun plan Zig n'existe."
+    ],
+    "limitations": [
+      "La sortie de symboles et lignes dépend des actions de lecture/recherche disponibles; aucun outil d’exploration réel n’est exécuté ici."
+    ],
+    "evaluationState": "not-run; not-reviewed; not-approved"
+  }
+}

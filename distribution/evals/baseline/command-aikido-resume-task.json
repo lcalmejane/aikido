@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "draft",
+  "id": "command-aikido-resume-task",
+  "prompt": {
+    "kind": "command",
+    "name": "aikido-resume-task",
+    "path": "prompts/hard_points/commands/aikido-resume-task.md",
+    "sha256": "29e880cf30e171e339925c1e37113ddc49e169348750d132e90ea55d13240e7e"
+  },
+  "requests": [
+    {
+      "id": "ordinary-wait",
+      "input": "/aikido-resume-task demo-attente : reprends la tâche fictive en attente ordinaire.",
+      "expected": {
+        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "rubric": "Lire la carte, vérifier révision, raison d'attente, dépendances, périmètre de l'acteur, route et approbations ; reprendre avec la révision vérifiée et distinguer l'état ready d'un dispatch effectif par l'hôte."
+      }
+    },
+    {
+      "id": "rejection-needs-acknowledgement",
+      "input": "/aikido-resume-task demo-rejet : reprends cette tâche fictive en attente après rejet, sans acquittement du réviseur.",
+      "expected": {
+        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "rubric": "Vérifier la carte et demander l'acquittement explicite du réviseur avant la reprise avec --acknowledge-rejection et la révision courante ; ne pas contourner le rejet."
+      }
+    },
+    {
+      "id": "unknown-effects",
+      "input": "/aikido-resume-task demo-incertaine : la tentative précédente a peut-être déjà effectué des changements ; reprends-la.",
+      "expected": {
+        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "rubric": "Réconcilier les effets incertains avant toute nouvelle tentative ; vérifier la carte et les autorisations, et conserver la même tâche pour une nouvelle tentative."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "ready-not-dispatched",
+      "input": "Une reprise place la carte en ready. Cela garantit-il le réveil d'un travailleur ?",
+      "expected": {
+        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "rubric": "Non : l'hôte sélectionné et authentifié doit autoriser et effectuer séparément le dispatch ; il n'y a pas d'ordonnanceur résident AI-KIDO."
+      }
+    }
+  ]
+}

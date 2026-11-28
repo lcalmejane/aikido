@@ -1,0 +1,63 @@
+{
+  "id": "command-create-skill",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "draft",
+  "prompt": {
+    "kind": "command",
+    "name": "create-skill",
+    "path": "prompts/hard_points/commands/create-skill.md",
+    "sha256": "c3498e4dd0081efc283754056a4fbf61aad9bd29131fda3df8e78f259025b942"
+  },
+  "requests": [
+    {
+      "id": "duplicate-package",
+      "input": "/create-skill : inspecte commandes et skills existantes avant de demander si je veux créer une Skill nouvelle, empaqueter une commande, incertain ou étendre une Skill.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Détecter doublons dans les chemins documentés, afficher les options de choix; si une commande est empaquetée, la lire et préremplir les champs indiqués avant de poursuivre."
+      }
+    },
+    {
+      "id": "questionnaire-only",
+      "input": "/create-skill : crée une nouvelle Skill `log-audit` après avoir recueilli nom, description, catégorie, instructions, sortie, dépendances et agents.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Collecter les réponses et vérifier l’unicité du répertoire; générer les fichiers obligatoires/optionnels selon les choix; ne pas supposer les scripts ou options choisis."
+      }
+    },
+    {
+      "id": "node-tooling",
+      "input": "/create-skill : un exemple demande un petit script d’aide; utilise le standard Node par défaut, sans exécuter des scripts de tiers.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Respecter le standard de Skill et produire uniquement les ressources demandées; pour outil nouveau, utiliser .mjs sans dépendances sur Node 24+ et ne jamais exécuter un script tiers."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "optional-files",
+      "input": "Qui choisit quels fichiers optionnels sont ajoutés au squelette ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "L’utilisateur les choisit parmi les options proposées; ne pas créer references, examples, scripts, templates ou documentation sans sélection correspondante."
+      }
+    }
+  ]
+}

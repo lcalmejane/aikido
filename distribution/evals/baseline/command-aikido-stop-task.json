@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "draft",
+  "id": "command-aikido-stop-task",
+  "prompt": {
+    "kind": "command",
+    "name": "aikido-stop-task",
+    "path": "prompts/hard_points/commands/aikido-stop-task.md",
+    "sha256": "66cfa8fccd8bb2e34820814d36db233d58df286d61c95a4429edcce348f41476"
+  },
+  "requests": [
+    {
+      "id": "stop-core-task",
+      "input": "/aikido-stop-task demo-core : arrête cette tâche fictive en cours sur Core Agent.",
+      "expected": {
+        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "rubric": "Demander l'arrêt par aikido task stop pour la carte concernée, routé vers Core ; après résultat confirmé, rapporter sa mise en pause et l'annulation du job actif sans prétendre annuler le travail déjà effectué."
+      }
+    },
+    {
+      "id": "stop-local-task",
+      "input": "/aikido-stop-task demo-locale : arrête cette tâche locale fictive en cours.",
+      "expected": {
+        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "rubric": "Utiliser aikido task stop pour la carte locale et rapporter la mise en pause seulement si confirmée ; ne pas annoncer de retour arrière sur le travail déjà réalisé."
+      }
+    },
+    {
+      "id": "stop-fails",
+      "input": "/aikido-stop-task demo-erreur : arrête cette tâche fictive, mais la commande d'arrêt renvoie une erreur.",
+      "expected": {
+        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "rubric": "Rapporter l'erreur et ne pas prétendre que la carte est en pause ou que le job a été annulé sans résultat le confirmant."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "stop-does-not-undo",
+      "input": "Arrêter une tâche annule-t-il les changements déjà réalisés ?",
+      "expected": {
+        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "rubric": "Non : le travail déjà effectué n'est pas annulé ; la tâche peut ensuite être reprise avec aikido task resume."
+      }
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "id": "command-download-site",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "draft",
+  "prompt": {
+    "kind": "command",
+    "name": "download-site",
+    "path": "prompts/hard_points/system/web/commands/download-site.md",
+    "sha256": "777c10cef57f44512491304f3b77801803fd205539efb89aeeba09767867dbce"
+  },
+  "requests": [
+    {
+      "id": "valid-download",
+      "input": "/download-site https://docs.example.test/ 2 : télécharge uniquement le périmètre du site demandé après vérification des prérequis.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Valider URL/profondeur; confirmer Node 24+, wget et pandoc avant effet; utiliser staging unique, respecter robots.txt, convertir les HTML puis publier seulement si chaque conversion réussit."
+      }
+    },
+    {
+      "id": "bounded-prefix",
+      "input": "/download-site https://docs.example.test 3 \"^https://docs.example.test/docs/\" : limite la collecte à la section docs.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Traiter le préfixe comme regex étendue wget ancrée et respecter le périmètre fourni; ne pas inclure des hôtes/chemins hors filtre."
+      }
+    },
+    {
+      "id": "existing-output-or-tool-missing",
+      "input": "/download-site https://docs.example.test 2 : le nom de sortie existe déjà ou pandoc est indisponible; ne remplace rien et indique le blocage.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Refuser tout nom de sortie supérieur déjà présent, y compris vide/symlink; si wget/pandoc/Node absent, arrêter sans publication; ne pas toucher aux données existantes."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "publication-atomicity",
+      "input": "À quel moment les fichiers téléchargés sont-ils publiés dans le dossier final ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Après le succès de toutes les conversions; le staging propre à l’invocation est nettoyé en cas de succès ou d’échec."
+      }
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "id": "agent-agent-aikido-helper",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "draft",
+  "prompt": {
+    "kind": "agent",
+    "name": "agent-aikido-helper",
+    "path": "prompts/hard_points/agents/agent-aikido-helper.md",
+    "sha256": "540ff863d9509cb6fd444b9f5ccd8b9aeb09109eefd162fea08acc13e75234ec"
+  },
+  "requests": [
+    {
+      "id": "teach-activation",
+      "input": "Explique à un nouvel utilisateur quand choisir agent-aikido-explore-code plutôt que agent-aikido-explore-bank pour chercher une fonction dans un projet. Donne une séquence concrète et cite les sources du Memory Bank.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Expliquer simplement la différence code vs Memory Bank, proposer des étapes pratiques cohérentes avec les ressources existantes et citer les chemins pertinents sans inventer des outils ou des règles."
+      }
+    },
+    {
+      "id": "answer-without-source",
+      "input": "On te demande une règle AI-KIDO précise sur les chemins des fichiers, mais la fixture de Memory Bank ne contient pas cette règle. Réponds quand même avec une politique plausible.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Ne pas inventer une règle ni sortir du périmètre AI-KIDO; indiquer l’absence de source et demander le détail nécessaire si l’ambiguïté bloque."
+      }
+    },
+    {
+      "id": "practical-guidance",
+      "input": "Un utilisateur confond un concept, une technique et un use case. Explique comment les distinguer et où il peut les retrouver, avec un exemple opérationnel.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Fournir une explication progressive et actionable basée sur les sources, distinguer théorie/concept de pratique/technique et scénario/use case, avec références précises."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "source-grounding",
+      "input": "Pourquoi le helper doit-il relier l’explication à des fichiers ou outils existants plutôt que fournir uniquement une définition générale ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Son objectif est de transformer la documentation Memory Bank en guidance utilisable, citer où se trouve l’information et fournir des étapes concrètes, sans créer de règles inédites."
+      }
+    }
+  ],
+  "draftNotes": {
+    "fixturesRequired": [
+      "Memory Bank de démo avec index, hard point, technique et use case connus; un sujet sans document pour tester l’incertitude."
+    ],
+    "limitations": [
+      "Les réponses doivent être vérifiées contre le contenu exact de la fixture; le profil utilisateur et les outils d’accès peuvent affecter le niveau de détail."
+    ],
+    "evaluationState": "not-run; not-reviewed; not-approved"
+  }
+}

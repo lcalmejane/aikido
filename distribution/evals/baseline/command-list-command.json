@@ -1,0 +1,63 @@
+{
+  "id": "command-list-command",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "draft",
+  "prompt": {
+    "kind": "command",
+    "name": "list-command",
+    "path": "prompts/hard_points/commands/list-command.md",
+    "sha256": "4706c9ed6475498dbe6b56bfb45ab4e6e97c755c1e0b2a191fa2b983769b5b68"
+  },
+  "requests": [
+    {
+      "id": "list-source",
+      "input": "/list-command : lis commands_list.md et affiche les commandes telles qu’elles y sont déclarées avec leur description.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Lire la section commandes de commands_list.md et restituer ses entrées et descriptions; ne pas inventer de commandes absentes."
+      }
+    },
+    {
+      "id": "missing-source",
+      "input": "/list-command : commands_list.md n’existe pas à la racine du projet; indique le message prévu.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Signaler exactement que commands_list.md est introuvable; ne pas substituer une recherche non prévue ni fabriquer un catalogue."
+      }
+    },
+    {
+      "id": "not-live-discovery",
+      "input": "/list-command : montre-moi la liste déclarée dans le registre, pas une liste reconstruite depuis les fichiers hôtes.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Traiter commands_list.md comme source; préciser que la sortie est le registre déclaré et ne pas prétendre qu’il vérifie l’installation de wrappers."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "authoritative-source",
+      "input": "Quelle est la source de données de cette commande ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "commands_list.md à la racine du projet."
+      }
+    }
+  ]
+}

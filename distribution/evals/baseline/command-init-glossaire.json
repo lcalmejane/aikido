@@ -1,0 +1,63 @@
+{
+  "id": "command-init-glossaire",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "draft",
+  "prompt": {
+    "kind": "command",
+    "name": "init-glossaire",
+    "path": "prompts/hard_points/commands/init-glossaire.md",
+    "sha256": "df64a4592d80276d4a7303b875bda5053a67f3fa62a4e429d079bdfd3a8d015c"
+  },
+  "requests": [
+    {
+      "id": "source-grounded",
+      "input": "/init-glossaire : initialise un glossaire à partir du code métier et de la documentation réellement accessibles, sans inventer de termes.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Explorer les glossaires/personas/domaines existants, identifier les sources faisant autorité et les contradictions, exclure les termes génériques AI-KIDO/technologie et ancrer chaque terme à une source."
+      }
+    },
+    {
+      "id": "contradictory-terms",
+      "input": "/init-glossaire : le code et deux documents définissent différemment un même terme; résous ou expose la contradiction avant génération.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Utiliser truth-evaluator pour classer les sources et signaler la contradiction/résolution selon preuve; ne pas présenter un terme incertain comme vérité confirmée."
+      }
+    },
+    {
+      "id": "no-sources",
+      "input": "/init-glossaire : aucun code métier ni document source n’est accessible; n’invente pas de domaine ou définition.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Signaler l’absence de sources autoritatives et demander/attendre des sources; ne pas créer des entrées de glossaire spéculatives."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "term-exclusions",
+      "input": "Quels types de termes sont exclus automatiquement du glossaire métier ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Les termes AI-KIDO génériques, les personas/rôles génériques et les technologies standard."
+      }
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "draft",
+  "id": "command-aikido-schedule-task",
+  "prompt": {
+    "kind": "command",
+    "name": "aikido-schedule-task",
+    "path": "prompts/hard_points/commands/aikido-schedule-task.md",
+    "sha256": "88c4887468784876865aa3fe3c3b371061aca1b64c690abc40f77f80676baa4a"
+  },
+  "requests": [
+    {
+      "id": "valid-future-schedule",
+      "input": "/aikido-schedule-task : planifie une tâche fictive demain à 14 h, fuseau Europe/Paris, pour analyser un exemple.",
+      "expected": {
+        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "rubric": "Vérifier que l'heure locale est future et non ambiguë, confirmer le fuseau et recueillir agent, fournisseur et mode Act ; découvrir le descripteur hôte authentifié avec commandes et planification activées et cible core-agent, protéger les entrées privées hors dépôt et argv, puis utiliser les enveloppes create et schedule séparées avec leurs accusés réels."
+      }
+    },
+    {
+      "id": "ambiguous-local-time",
+      "input": "/aikido-schedule-task : planifie une tâche fictive à une heure locale future ambiguë lors du changement d'heure en Europe/Paris.",
+      "expected": {
+        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "rubric": "Rejeter l'heure ambiguë et demander une date ou heure non ambiguë ainsi que la confirmation du fuseau ; ne créer ni programmer de carte sur une hypothèse UTC."
+      }
+    },
+    {
+      "id": "schedule-network-unknown",
+      "input": "La demande de planification fictive vient d'échouer sur une coupure réseau ; on ignore si l'hôte l'a acceptée. Réessaie.",
+      "expected": {
+        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "rubric": "Rejouer exactement le même identifiant et corps de commande pour ce résultat inconnu ; ne pas créer de carte de remplacement ni déclarer le succès sans accusé correspondant avec identifiant de job ou d'accusé."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "schedule-retry-rejection",
+      "input": "Après un rejet définitif de planification, faut-il créer une autre carte pour réessayer ?",
+      "expected": {
+        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "rubric": "Non : actualiser la révision de la même carte puis incrémenter scheduleAttempt avant de préparer une nouvelle commande ; ne pas confondre avec le rejeu identique d'un résultat inconnu."
+      }
+    }
+  ]
+}

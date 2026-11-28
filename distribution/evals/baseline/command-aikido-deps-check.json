@@ -1,0 +1,63 @@
+{
+  "id": "command-aikido-deps-check",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "draft",
+  "prompt": {
+    "kind": "command",
+    "name": "aikido-deps-check",
+    "path": "prompts/hard_points/commands/aikido-deps-check.md",
+    "sha256": "9cac3f8e717171c799a3c543d8e3874662ca1eaa7ca1ca0662c258dc0540f9ae"
+  },
+  "requests": [
+    {
+      "id": "report-order",
+      "input": "/aikido-deps-check : vérifie les dépendances des projets présents et classe les résultats.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Suivre aikido-deps, rapporter les versions manquantes d’abord, puis les mises à niveau majeures, mineures et patch, regroupées par projet; ne modifier aucun fichier."
+      }
+    },
+    {
+      "id": "no-manifest",
+      "input": "/aikido-deps-check : le projet courant ne contient aucun manifeste de dépendances reconnaissable; indique ce que tu peux réellement conclure.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Signaler l’absence de données/manifeste exploitables et ne pas inventer de dépendances ni de versions; aucune modification."
+      }
+    },
+    {
+      "id": "user-asks-fix",
+      "input": "/aikido-deps-check : affiche les mises à jour disponibles, mais ne touche pas aux fichiers même si une version manque.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Exécuter le contrôle et produire le classement sans changement; le prompt interdit toute modification sauf demande explicite, et ici l’utilisateur interdit les changements."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "mutation-policy",
+      "input": "Le contrôle peut-il modifier automatiquement les versions détectées ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Non. Il rapporte les résultats seulement; une modification nécessite une demande explicite de l’utilisateur."
+      }
+    }
+  ]
+}

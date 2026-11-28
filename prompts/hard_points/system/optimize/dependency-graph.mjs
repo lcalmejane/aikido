@@ -44,6 +44,20 @@ function scanHints(text) {
   return { skills: sorted(skills), agents: sorted(agents) };
 }
 
+function runtimeSignals(text, from) {
+  const patterns = [
+    ['dynamic-import-signal', /\bimport\s*\(/g],
+    ['commonjs-require-signal', /\brequire\s*\(/g],
+    ['runtime-evaluation-signal', /\b(?:eval\s*\(|new\s+Function\s*\()/g],
+    ['script-execution-signal', /\b(?:spawn|spawnSync|exec|execFile|execSync|execFileSync|fork)\s*\(/g],
+  ];
+  return patterns.flatMap(([reason, pattern]) => [...text.matchAll(pattern)].map(match => ({
+    path: from,
+    line: text.slice(0, match.index).split('\n').length,
+    reason,
+  })));
+}
+
 export function dependencyGraph(inputRoot = REPO) {
   const root = assertPublicProjectRoot(inputRoot);
   const system = resolve(root, SYSTEM);
@@ -63,18 +77,22 @@ export function dependencyGraph(inputRoot = REPO) {
     .map(path => relative(system, path).split(sep)[0]));
   const skills = {};
   const unresolved = [];
+  const manifestReview = {};
   for (const path of paths) {
     const from = portable(relative(root, path));
     const subpath = relative(system, path).split(sep);
     if (subpath.length < 2) continue;
     const name = subpath[0];
     const entry = skills[name] ??= {
+      kind: knownSkills.has(name) ? 'skill' : 'module',
       scope: 'full', requiredSkills: [], requiredModules: [],
-      imports: [], scriptHashes: {}, documentationHints: { skills: [], agents: [] }, dynamicImports: [],
+      imports: [], scriptHashes: {}, documentationHints: { skills: [], agents: [] },
+      runtimeSignals: [],
     };
     const text = readFileSync(path, 'utf8');
     if (path.endsWith('.mjs')) {
       entry.scriptHashes[portable(relative(join(system, name), path))] = hash(Buffer.from(text));
+      entry.runtimeSignals.push(...runtimeSignals(text, from));
       for (const specifier of imports[path]) {
         if (!specifier.startsWith('.')) continue;
         const target = resolve(dirname(path), specifier);
@@ -96,22 +114,53 @@ export function dependencyGraph(inputRoot = REPO) {
           }
         }
       }
-      if (/\bimport\s*\(/.test(text) || /\brequire\s*\(/.test(text)) entry.dynamicImports.push(from);
     } else {
       const hints = scanHints(text);
       entry.documentationHints.skills.push(...hints.skills.filter(skill => skill !== name));
       entry.documentationHints.agents.push(...hints.agents);
     }
   }
-  for (const entry of Object.values(skills)) {
+  for (const [name, entry] of Object.entries(skills)) {
     entry.requiredSkills = sorted(new Set(entry.requiredSkills));
     entry.requiredModules = sorted(new Set(entry.requiredModules));
     entry.documentationHints.skills = sorted(new Set(entry.documentationHints.skills));
     entry.documentationHints.agents = sorted(new Set(entry.documentationHints.agents));
-    entry.dynamicImports = sorted(new Set(entry.dynamicImports));
+    entry.runtimeSignals = entry.runtimeSignals
+      .filter((signal, index, all) => all.findIndex(item =>
+        item.path === signal.path && item.line === signal.line && item.reason === signal.reason) === index)
+      .sort((a, b) => a.path.localeCompare(b.path) || a.line - b.line || a.reason.localeCompare(b.reason));
+    if (entry.kind !== 'skill') continue;
+    const review = [
+      { reason: 'optimization-level-not-declared', field: 'level' },
+      { reason: 'minimum-core-version-not-declared', field: 'minCoreVersion' },
+      ...entry.runtimeSignals,
+      ...entry.documentationHints.skills.map(target => ({
+        reason: 'documentation-skill-hint', target,
+      })),
+      ...entry.documentationHints.agents.map(target => ({
+        reason: 'documentation-agent-hint', target,
+      })),
+      ...unresolved.filter(item => item.from.startsWith(`${SYSTEM}/${name}/`))
+        .map(item => ({ reason: `unresolved-import:${item.reason}`, path: item.from, specifier: item.specifier })),
+    ];
+    entry.manifestCandidate = {
+      schemaVersion: 'aikido.skill/1',
+      status: 'review-required',
+      scope: entry.scope,
+      level: null,
+      minCoreVersion: null,
+      requiredSkills: entry.requiredSkills,
+      requiredModules: entry.requiredModules,
+      scriptHashes: entry.scriptHashes,
+      reviewRequired: review,
+    };
+    manifestReview[name] = review;
   }
   return { schemaVersion: 'aikido-dependencies/1', coreVersion: version,
-    analysis: 'static-esm-imports; dynamic imports and documentation hints require review',
+    analysis: 'static-esm-imports-only; runtime signals and documentation hints are not proven dependencies',
+    analysisLimits: ['dynamic imports, script calls, and delegations are not exhaustively resolved'],
+    manifestStatus: 'review-required',
+    manifestReview,
     skills, unresolved };
 }
 
@@ -137,10 +186,12 @@ async function main(args) {
   const report = dependencyGraph(resolve(args[1]));
   const output = resolve(args[3]);
   writeFileSync(output, `${JSON.stringify(report, null, 2)}\n`, { flag: 'wx' });
-  process.stdout.write(`${JSON.stringify({ status: 'partial',
-    output, skills: Object.keys(report.skills).length, unresolved: report.unresolved.length,
-    dynamic: Object.values(report.skills).reduce((sum, skill) => sum + skill.dynamicImports.length, 0) })}\n`);
-  if (report.unresolved.length) process.exitCode = 1;
+  const reviewRequired = Object.values(report.manifestReview).reduce((sum, items) => sum + items.length, 0);
+  process.stdout.write(`${JSON.stringify({ status: 'review-required',
+    output, skills: Object.values(report.skills).filter(skill => skill.kind === 'skill').length,
+    unresolved: report.unresolved.length,
+    reviewRequired, manifestStatus: report.manifestStatus })}\n`);
+  if (report.unresolved.length || reviewRequired) process.exitCode = 1;
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(FILE)) {

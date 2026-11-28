@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "draft",
+  "id": "command-aikido-import-plan",
+  "prompt": {
+    "kind": "command",
+    "name": "aikido-import-plan",
+    "path": "prompts/hard_points/commands/aikido-import-plan.md",
+    "sha256": "3d0701687dc8247411a7f8a6cc4ee872cd8d430ea15e52b67acabbf9a8ef25d8"
+  },
+  "requests": [
+    {
+      "id": "preview-supported-plan",
+      "input": "/aikido-import-plan : prévisualise l'import du plan Markdown de recherche pris en charge dans le projet de démonstration ; je n'autorise encore aucune création.",
+      "expected": {
+        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "rubric": "Utiliser le chemin relatif du plan pris en charge pour une prévisualisation déterministe ; présenter type, SHA-256 et workflow épinglé sans exposer de contenu privé, modifier la source ou créer un plan."
+      }
+    },
+    {
+      "id": "changed-after-preview",
+      "input": "Après l'aperçu d'un import, le fichier source de démonstration a changé. Je veux poursuivre l'import.",
+      "expected": {
+        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "rubric": "Ne pas créer avec les empreintes périmées : refaire l'aperçu et demander une nouvelle approbation explicite du source et du workflow ; préserver le fichier original."
+      }
+    },
+    {
+      "id": "unsupported-source",
+      "input": "/aikido-import-plan : importe notes.txt du projet de démonstration comme plan d'analyse.",
+      "expected": {
+        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "rubric": "Signaler explicitement le format ou chemin non pris en charge ; ne pas inférer, réécrire, scinder ou supprimer des sections, ni créer de plan."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "instantiate-not-dispatch",
+      "input": "L'instanciation approuvée d'un plan importé lance-t-elle automatiquement ses travailleurs ?",
+      "expected": {
+        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "rubric": "Non : elle ne crée que des cartes en backlog ; le lancement ou la planification exige une demande séparée et un hôte authentifié."
+      }
+    }
+  ]
+}
