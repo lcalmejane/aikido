@@ -73,3 +73,18 @@ test('a failing verdict drops out-of-range citations; a passing one still reject
   assert.deepEqual(parseDecision(JSON.stringify({ ...base, passed: false, citations: [0, 3] }), 1).citations, [0]);
   assert.throws(() => parseDecision(JSON.stringify({ ...base, passed: true, citations: [3] }), 1), /Invalid reviewer decision/);
 });
+
+test('reviewer retries without response_format when the provider rejects it', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'aikido-review-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const formats = [];
+  const fetcher = async (url, options) => {
+    const body = JSON.parse(options.body);
+    formats.push(body.response_format?.type ?? null);
+    if (body.response_format) return Response.json({ error: { message: 'Invalid parameter: text.format' } }, { status: 400 });
+    return Response.json({ model: 'edge0_35b', choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(decision) } }] });
+  };
+  const result = await review(request, { evidenceDir: dir, fetcher, apiKey: 'test-key' });
+  assert.equal(result.status, 'reviewed');
+  assert.deepEqual(formats, ['json_object', null]);
+});

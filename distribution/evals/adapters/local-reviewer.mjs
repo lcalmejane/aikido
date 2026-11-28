@@ -64,12 +64,18 @@ export async function review(request, { evidenceDir, fetcher = fetch, apiKey }) 
     ...request, toolTrace: request.toolTrace.map((call, index) => ({ ...call, index })),
   }) }];
   let decision, data, servedModel;
+  let jsonMode = true; // dropped for providers that reject response_format (e.g. edge0-infer: text.format)
   for (let attempt = 1; ; attempt += 1) {
-    const response = await fetcher(endpoint, {
+    const send = () => fetcher(endpoint, {
       method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${apiKey ?? omnirouteKey()}` },
-      body: JSON.stringify({ model, temperature: 0, max_tokens: 4096, response_format: { type: 'json_object' }, messages }),
+      body: JSON.stringify({ model, temperature: 0, max_tokens: 4096, ...(jsonMode ? { response_format: { type: 'json_object' } } : {}), messages }),
       signal: AbortSignal.timeout(1800000),
     });
+    let response = await send();
+    if (!response.ok && response.status === 400 && jsonMode) {
+      const detail = await response.clone().text();
+      if (/text\.format|response_format|json_object/i.test(detail)) { jsonMode = false; response = await send(); }
+    }
     if (!response.ok) throw new Error(`Local reviewer failed: HTTP ${response.status}: ${(await response.text()).slice(0, 1000)}`);
     data = await response.json();
     servedModel = response.headers?.get?.('x-omniroute-model') ?? data.model;
