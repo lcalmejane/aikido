@@ -57,26 +57,48 @@ export function hostResult(request, report, evidence) {
   const modelRequests = evidence?.modelRequests;
   const served = evidence?.servedModels;
   const count = value => Number.isSafeInteger(value) && value >= 0;
-  if (report.status !== 'unreviewed' || report.httpStatus !== 200 || report.fixtureUnchanged !== true
-      || report.sourceRoot !== realpathSync(request.sourceRoot)
-      || report.evaluationId !== request.evaluationId || report.caseId !== request.caseId
-      || report.fixture !== expectedFixture || report.installedPrompt !== request.promptPath
-      || report.promptSha256 !== createHash('sha256').update(request.prompt).digest('hex')
-      || report.inputSha256 !== createHash('sha256').update(request.input).digest('hex')
-      || result?.mode !== 'plan' || result.readOnly !== true || typeof result.output !== 'string'
-      || !usage || usage.partial === true || !count(usage.inputTokens) || !count(usage.outputTokens)
-      || !count(usage.requests) || !usage.requests
-      || !Array.isArray(result.progress)
-      || !Array.isArray(modelRequests) || modelRequests.length !== usage.requests
-      || modelRequests.some(requested => requested !== model)
-      || !Array.isArray(served) || served.length !== modelRequests.length
-      || served.some(item => !servedIdentity(item?.model) || (item.provider !== null && !servedIdentity(item.provider)))
-      || !Array.isArray(routes) || !routes.length || routes.some(route => route.providerId !== providerId
-        || route.backup !== false || (route.agent !== '' && route.agent !== request.promptPath))
-      || !Array.isArray(models) || !models.length || models.some(entry => entry.connection !== connection || entry.requestedModel !== model)
-      || !Array.isArray(toolTrace) || !Array.isArray(result.tools) || toolTrace.length !== result.tools.length
-      || toolTrace.some((call, index) => call.name !== result.tools[index].name || call.status !== result.tools[index].status)) {
-    throw new Error('Incomplete or inconsistent Core Agent evidence');
+  // Named checks so a rejection says which evidence is missing or inconsistent.
+  const failed = [
+    ["report.status !== 'unreviewed'", () => report.status !== 'unreviewed'],
+    ["report.httpStatus !== 200", () => report.httpStatus !== 200],
+    ["report.fixtureUnchanged !== true", () => report.fixtureUnchanged !== true],
+    ["report.sourceRoot !== realpathSync(request.sourceR", () => report.sourceRoot !== realpathSync(request.sourceRoot)],
+    ["report.evaluationId !== request.evaluationId", () => report.evaluationId !== request.evaluationId],
+    ["report.caseId !== request.caseId", () => report.caseId !== request.caseId],
+    ["report.fixture !== expectedFixture", () => report.fixture !== expectedFixture],
+    ["report.installedPrompt !== request.promptPath", () => report.installedPrompt !== request.promptPath],
+    ["report.promptSha256 !== createHash('sha256').updat", () => report.promptSha256 !== createHash('sha256').update(request.prompt).digest('hex')],
+    ["report.inputSha256 !== createHash('sha256').update", () => report.inputSha256 !== createHash('sha256').update(request.input).digest('hex')],
+    ["result?.mode !== 'plan'", () => result?.mode !== 'plan'],
+    ["result.readOnly !== true", () => result.readOnly !== true],
+    ["typeof result.output !== 'string'", () => typeof result.output !== 'string'],
+    ["!usage", () => !usage],
+    ["usage.partial === true", () => usage.partial === true],
+    ["!count(usage.inputTokens)", () => !count(usage.inputTokens)],
+    ["!count(usage.outputTokens)", () => !count(usage.outputTokens)],
+    ["!count(usage.requests)", () => !count(usage.requests)],
+    ["!usage.requests", () => !usage.requests],
+    ["!Array.isArray(result.progress)", () => !Array.isArray(result.progress)],
+    ["!Array.isArray(modelRequests)", () => !Array.isArray(modelRequests)],
+    ["modelRequests.length !== usage.requests", () => modelRequests.length !== usage.requests],
+    ["modelRequests.some(requested => requested !== mode", () => modelRequests.some(requested => requested !== model)],
+    ["!Array.isArray(served)", () => !Array.isArray(served)],
+    ["served.length !== modelRequests.length", () => served.length !== modelRequests.length],
+    ["served.some(item => !servedIdentity(item?.model) |", () => served.some(item => !servedIdentity(item?.model) || (item.provider !== null && !servedIdentity(item.provider)))],
+    ["!Array.isArray(routes)", () => !Array.isArray(routes)],
+    ["!routes.length", () => !routes.length],
+    ["routes.some(route => route.providerId !== provider", () => routes.some(route => route.providerId !== providerId
+        || route.backup !== false || (route.agent !== '' && route.agent !== request.promptPath))],
+    ["!Array.isArray(models)", () => !Array.isArray(models)],
+    ["!models.length", () => !models.length],
+    ["models.some(entry => entry.connection !== connecti", () => models.some(entry => entry.connection !== connection || entry.requestedModel !== model)],
+    ["!Array.isArray(toolTrace)", () => !Array.isArray(toolTrace)],
+    ["!Array.isArray(result.tools)", () => !Array.isArray(result.tools)],
+    ["toolTrace.length !== result.tools.length", () => toolTrace.length !== result.tools.length],
+    ["toolTrace.some((call, index) => call.name !== resu", () => toolTrace.some((call, index) => call.name !== result.tools[index].name || call.status !== result.tools[index].status)],
+  ].filter(([, broken]) => { try { return broken(); } catch { return true; } }).map(([name]) => name);
+  if (failed.length) {
+    throw new Error(`Incomplete or inconsistent Core Agent evidence: ${failed.join(' | ')}`);
   }
   if (!Array.isArray(evidence.contentStreams) || evidence.contentStreams.length !== modelRequests.length
       || evidence.contentStreams.some(count => !Number.isSafeInteger(count) || count > 1)) {
