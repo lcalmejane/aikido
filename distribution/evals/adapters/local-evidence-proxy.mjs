@@ -41,6 +41,10 @@ export async function startEvidenceProxy(upstream) {
       };
       if (served('x-omniroute-model')) entry.servedModel = served('x-omniroute-model');
       if (served('x-omniroute-provider')) entry.servedProvider = served('x-omniroute-provider');
+      // Some providers (e.g. m365copilot) never disclose their model: keep the provider, mark the model undisclosed.
+      if (/^auto$/i.test(entry.servedModel ?? '')) {
+        if (entry.servedProvider) entry.servedModel = 'undisclosed'; else delete entry.servedModel;
+      }
       const forwarded = { 'content-type': response.headers.get('content-type') ?? 'application/json' };
       if (entry.servedModel) forwarded['x-omniroute-model'] = entry.servedModel;
       if (entry.servedProvider) forwarded['x-omniroute-provider'] = entry.servedProvider;
@@ -62,7 +66,7 @@ export async function startEvidenceProxy(upstream) {
           }
           if (entry.servedModel) return;
           if (typeof chunk.model === 'string' && chunk.model.trim() && chunk.model.length <= 120
-              && chunk.model !== 'keepalive' && !/keepalive/.test(chunk.id ?? '')
+              && chunk.model !== 'keepalive' && !/keepalive/.test(chunk.id ?? '') && !/^auto$/i.test(chunk.model)
               && !/[\u0000-\u001f\u007f]/u.test(chunk.model)) entry.servedModel = chunk.model;
         } catch {}
       };

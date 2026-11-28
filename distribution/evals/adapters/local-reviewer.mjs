@@ -73,6 +73,8 @@ export async function review(request, { evidenceDir, fetcher = fetch, apiKey }) 
     if (!response.ok) throw new Error(`Local reviewer failed: HTTP ${response.status}: ${(await response.text()).slice(0, 1000)}`);
     data = await response.json();
     servedModel = response.headers?.get?.('x-omniroute-model') ?? data.model;
+    const provider = response.headers?.get?.('x-omniroute-provider');
+    if (/^auto$/i.test(servedModel ?? '') && servedIdentity(provider)) servedModel = `${provider}/undisclosed`;
     if (!servedIdentity(servedModel) || data.choices?.length !== 1 || data.choices[0].finish_reason !== 'stop'
         || typeof data.choices[0].message?.content !== 'string') {
       const artifact = `review-error-${randomUUID()}`;

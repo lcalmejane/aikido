@@ -127,3 +127,19 @@ test('a host tool that records no result still matches its captured call by name
   assert.equal(call.name, 'update_todo_list');
   assert.throws(() => collectToolEvidence(requests, [{ name: 'workspace_read', status: 'ok' }]), /unmatched/);
 });
+
+test('a provider that hides its model is recorded as undisclosed with its provider', async t => {
+  const upstream = createServer((req, res) => {
+    res.writeHead(200, { 'content-type': 'application/json', 'x-omniroute-model': 'auto', 'x-omniroute-provider': 'm365copilot' });
+    res.end('{"model":"auto","choices":[]}');
+  });
+  await new Promise(resolve => upstream.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => upstream.close(resolve)));
+  const proxy = await startEvidenceProxy(`http://127.0.0.1:${upstream.address().port}/v1`);
+  t.after(() => proxy.close());
+  const response = await fetch(`${proxy.url}/chat/completions`, { method: 'POST',
+    headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: 'auto', messages: [] }) });
+  await response.text();
+  assert.equal(proxy.requests[0].servedModel, 'undisclosed');
+  assert.equal(proxy.requests[0].servedProvider, 'm365copilot');
+});
