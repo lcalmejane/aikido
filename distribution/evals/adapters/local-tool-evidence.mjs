@@ -1,3 +1,5 @@
+const INVALID = Symbol('invalid-arguments');
+
 export function collectToolEvidence(requests, trace) {
   if (!Array.isArray(requests) || !Array.isArray(trace)) throw new Error('Invalid tool evidence');
   const calls = new Map();
@@ -13,13 +15,19 @@ export function collectToolEvidence(requests, trace) {
             throw new Error('Invalid or ambiguous tool call');
           }
           let input;
-          try { input = JSON.parse(call.function.arguments); } catch { throw new Error('Invalid tool arguments'); }
-          if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Invalid tool arguments');
+          try { input = JSON.parse(call.function.arguments); } catch { input = INVALID; }
+          if (input !== INVALID && (!input || typeof input !== 'object' || Array.isArray(input))) throw new Error('Invalid tool arguments');
           pending.set(call.id, { name: call.function.name, input });
         }
       } else if (message?.role === 'tool') {
         const call = pending.get(message.tool_call_id);
         if (!call || typeof message.content !== 'string') throw new Error('Unmatched tool result');
+        // Calls with unparseable arguments are never executed: the host answers with a fixed error and no trace.
+        if (call.input === INVALID) {
+          if (!message.content.includes('Arguments JSON invalides')) throw new Error('Invalid tool arguments');
+          pending.delete(message.tool_call_id);
+          continue;
+        }
         const item = { ...call, output: message.content };
         const existing = calls.get(message.tool_call_id);
         if (existing && JSON.stringify(existing) !== JSON.stringify(item)) throw new Error('Conflicting tool evidence');

@@ -160,3 +160,12 @@ test('a keepalive-first stream without headers is identified by its completion i
   assert.equal(proxy.requests[0].servedProvider, 'm365copilot');
   assert.deepEqual(proxy.diagnostics, []);
 });
+
+test('a call with unparseable arguments answered by the host error is not executed evidence', () => {
+  const requests = [{ messages: [
+    { role: 'assistant', tool_calls: [{ id: 'bad', type: 'function', function: { name: 'workspace_list', arguments: '{"path": "src"' } }] },
+    { role: 'tool', tool_call_id: 'bad', content: '{"error":"Arguments JSON invalides : appel non exécuté."}' }] }];
+  assert.deepEqual(collectToolEvidence(requests, []), []);
+  requests[0].messages[1].content = '{"entries":[]}';
+  assert.throws(() => collectToolEvidence(requests, []), /Invalid tool arguments/);
+});
