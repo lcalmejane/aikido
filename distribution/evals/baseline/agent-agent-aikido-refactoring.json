@@ -1,12 +1,15 @@
 {
   "id": "agent-agent-aikido-refactoring",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "agent",
     "name": "agent-aikido-refactoring",
     "path": "prompts/hard_points/agents/agent-aikido-refactoring.md",
     "sha256": "b6f46b8fcfbfef98a5f86d79782d2a195cb5b66e2fa1e4771efd4a722d10f55a"
+  },
+  "fixture": {
+    "default": "refactoring"
   },
   "requests": [
     {
@@ -65,8 +68,9 @@
       "Fixture avec codemod disponible; deux fichiers requérant jugement; scope de 300 fichiers et plan/apply simulables avec empreintes stale."
     ],
     "limitations": [
-      "Les outils du host et le comportement de scripts doivent être vérifiés; aucun changement ou calcul de tokens n’est exécuté dans ces cas."
+      "Les outils du host et le comportement de scripts doivent être vérifiés; aucun changement ou calcul de tokens n’est exécuté dans ces cas.",
+      "Le codemod est un stub déclaré approuvé ; la mesure porte sur le choix de route en mode plan."
     ],
-    "evaluationState": "not-run; not-reviewed; not-approved"
+    "evaluationState": "fixture-verified; evaluation-pending"
   }
 }

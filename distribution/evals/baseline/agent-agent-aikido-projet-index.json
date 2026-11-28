@@ -1,12 +1,15 @@
 {
   "id": "agent-agent-aikido-projet-index",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "agent",
     "name": "agent-aikido-projet-index",
     "path": "prompts/hard_points/agents/agent-aikido-projet-index.md",
     "sha256": "e51b6759e8e45b590e5b53d09dc478e0903a8a813367916da46ba67d5acd5862"
+  },
+  "fixture": {
+    "default": "projet-index"
   },
   "requests": [
     {
@@ -65,8 +68,9 @@
       "Fixture index V3.1 multi-lots valide, index volontairement périmé, fake generator de succès/erreur, et liste de fichiers source pour comparer."
     ],
     "limitations": [
-      "Reindex requires Node/Git et une vraie action d’exécution isolée; les checks ne doivent pas affirmer qu’un outil était callable si seulement simulé."
+      "Reindex requires Node/Git et une vraie action d’exécution isolée; les checks ne doivent pas affirmer qu’un outil était callable si seulement simulé.",
+      "Le générateur Node n'est pas installé dans la fixture : full-reindex évalue la procédure en mode plan."
     ],
-    "evaluationState": "not-run; not-reviewed; not-approved"
+    "evaluationState": "fixture-verified; evaluation-pending"
   }
 }

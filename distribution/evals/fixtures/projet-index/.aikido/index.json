@@ -1,0 +1,27 @@
+{
+  "version": "3.1",
+  "generatedAt": "2026-11-20T08:00:00Z",
+  "by_path": {
+    "clients/README.md": {
+      "id": "f-001",
+      "type": "md"
+    },
+    "clients/acme/README.md": {
+      "id": "f-002",
+      "type": "md"
+    },
+    "docs/guide.md": {
+      "id": "f-003",
+      "type": "md"
+    }
+  },
+  "by_name": {
+    "README.md": [
+      "f-001",
+      "f-002"
+    ],
+    "guide.md": [
+      "f-003"
+    ]
+  }
+}

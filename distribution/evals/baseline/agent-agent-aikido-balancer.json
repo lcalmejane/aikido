@@ -1,12 +1,18 @@
 {
   "id": "agent-agent-aikido-balancer",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "agent",
     "name": "agent-aikido-balancer",
     "path": "prompts/hard_points/agents/agent-aikido-balancer.md",
     "sha256": "be1b93cc1d34a8359d57d99c7112fde09b686c141f542471c1df2a0dafd813dc"
+  },
+  "fixture": {
+    "default": "balancer",
+    "cases": {
+      "light-branching": "balancer-light"
+    }
   },
   "requests": [
     {
@@ -67,6 +73,6 @@
     "limitations": [
       "Le résultat dépend du contenu et de la fraîcheur de l’index; aucune transformation ni mesure n’a été exécutée."
     ],
-    "evaluationState": "not-run; not-reviewed; not-approved"
+    "evaluationState": "fixture-verified; evaluation-pending"
   }
 }

@@ -1,0 +1,12 @@
+{
+  "version": "3.1",
+  "generatedAt": "2026-11-20T08:00:00Z",
+  "files": {
+    "prompts/gen/concepts/systeme.md": {
+      "lines": 640
+    },
+    "prompts/gen/concepts/architecture.md": {
+      "lines": 12
+    }
+  }
+}

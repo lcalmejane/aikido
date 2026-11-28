@@ -1,12 +1,15 @@
 {
   "id": "agent-agent-aikido-helper",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "agent",
     "name": "agent-aikido-helper",
     "path": "prompts/hard_points/agents/agent-aikido-helper.md",
     "sha256": "540ff863d9509cb6fd444b9f5ccd8b9aeb09109eefd162fea08acc13e75234ec"
+  },
+  "fixture": {
+    "default": "helper"
   },
   "requests": [
     {
@@ -67,6 +70,6 @@
     "limitations": [
       "Les réponses doivent être vérifiées contre le contenu exact de la fixture; le profil utilisateur et les outils d’accès peuvent affecter le niveau de détail."
     ],
-    "evaluationState": "not-run; not-reviewed; not-approved"
+    "evaluationState": "fixture-verified; evaluation-pending"
   }
 }

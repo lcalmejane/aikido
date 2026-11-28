@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { realpathSync } from 'node:fs';
 import { test } from 'node:test';
-import { hostResult, validateRequest } from '../evals/adapters/core-agent-local.mjs';
+import { fixtureFor, hostResult, loadEvaluation, validateRequest } from '../evals/adapters/core-agent-local.mjs';
 
 const hash = text => createHash('sha256').update(text).digest('hex');
 const model = 'auto';
@@ -13,7 +13,7 @@ function fixture() {
   const request = { schemaVersion: 'aikido-eval-host-request/1', host: 'local', kind: 'request',
     sourceRoot: realpathSync('.'), evaluationId: 'agent-agent-aikido-explore-bank',
     caseId: 'no-result', promptPath: 'prompts/agent.md', prompt, input };
-  const evaluation = { id: request.evaluationId, prompt: { path: request.promptPath, sha256: hash(prompt) },
+  const evaluation = { id: request.evaluationId, status: 'ready', prompt: { path: request.promptPath, sha256: hash(prompt) },
     requests: [{ id: request.caseId, input }], comprehensionQuestions: [] };
   const toolTrace = [{ name: 'workspace_search', status: 'ok', input: { query: 'x' }, output: '{"matches":[]}' }];
   const report = { status: 'unreviewed', httpStatus: 200, fixtureUnchanged: true, sourceRoot: request.sourceRoot,
@@ -62,6 +62,14 @@ test('local adapter binds each supported agent and special fixture to its own ev
   const { request, evaluation } = fixture();
   assert.throws(() => validateRequest({ ...request, evaluationId: 'agent-agent-aikido-unknown' }, evaluation), /Unsupported/);
   assert.throws(() => validateRequest(request, { ...evaluation, id: 'another-evaluation' }), /mismatched/);
+  assert.throws(() => validateRequest(request, { ...evaluation, status: 'draft' }), /mismatched/);
+});
+
+test('local adapter reads the fixture declared by each ready suite', () => {
+  assert.equal(fixtureFor(loadEvaluation('agent-agent-aikido-explore-code'), 'missing-plan'), 'explore-code-no-plan');
+  assert.equal(fixtureFor(loadEvaluation('agent-agent-aikido-explore-code'), 'ignored-file'), 'explore-code');
+  assert.throws(() => loadEvaluation('../baseline/x'), /Unsupported/);
+  assert.throws(() => fixtureFor({ fixture: { default: '../x' } }, 'a'), /no fixture/);
 });
 
 test('local adapter rejects incomplete or unrelated evidence', () => {

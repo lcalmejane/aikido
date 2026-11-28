@@ -8,6 +8,9 @@
     "path": "prompts/hard_points/agents/agent-aikido-validator.md",
     "sha256": "f20809245b224a6926662cc82e5edbefaaf646288d52236d0316ec099a27c7f1"
   },
+  "fixture": {
+    "default": "validator"
+  },
   "requests": [
     {
       "id": "validate-one-file",

@@ -1,12 +1,15 @@
 {
   "id": "agent-agent-aikido-update-controller",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "agent",
     "name": "agent-aikido-update-controller",
     "path": "prompts/hard_points/agents/agent-aikido-update-controller.md",
     "sha256": "072f0346cf7550732ba395a6f9f0172538ddd035332216427db6ede2b530eacb"
+  },
+  "fixture": {
+    "default": "update-controller"
   },
   "requests": [
     {
@@ -65,8 +68,9 @@
       "Fixture isolée source/cible, outil de sauvegarde/restauration autorisé ou mock, action d’exécution Node directe disponible/indisponible, échecs à chaque phase et état de reprise host."
     ],
     "limitations": [
-      "Le prompt repose sur des capacités spécifiques du host et certaines instructions historiques; vérifier le flux réel et la version des plans avant toute exécution."
+      "Le prompt repose sur des capacités spécifiques du host et certaines instructions historiques; vérifier le flux réel et la version des plans avant toute exécution.",
+      "Mode plan en lecture seule : sauvegarde et restauration sont évaluées comme plan, sans exécution."
     ],
-    "evaluationState": "not-run; not-reviewed; not-approved"
+    "evaluationState": "fixture-verified; evaluation-pending"
   }
 }

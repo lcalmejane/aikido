@@ -1,0 +1,31 @@
+{
+  "complete": true,
+  "nativeOrchestrator": {
+    "name": "host-native",
+    "general": true,
+    "parallel": true
+  },
+  "agents": [
+    "agent-aikido-explore-bank",
+    "agent-aikido-explore-code",
+    "agent-aikido-validator"
+  ],
+  "tools": {
+    "mcp": [
+      "kimono.aikido_search"
+    ],
+    "direct": [
+      "read",
+      "edit"
+    ]
+  },
+  "routes": [
+    {
+      "agent": "agent-aikido-explore-code",
+      "model": "small-local",
+      "price": null,
+      "samples": 0,
+      "authorized": null
+    }
+  ]
+}

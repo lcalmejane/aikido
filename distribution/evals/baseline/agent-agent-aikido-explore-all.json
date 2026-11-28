@@ -1,12 +1,15 @@
 {
   "id": "agent-agent-aikido-explore-all",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "agent",
     "name": "agent-aikido-explore-all",
     "path": "prompts/hard_points/agents/agent-aikido-explore-all.md",
     "sha256": "6402b4158b0ef182405c68f459d053de746706354bf6d46c05b30d72238394e4"
+  },
+  "fixture": {
+    "default": "explore-all"
   },
   "requests": [
     {
@@ -65,8 +68,9 @@
       "Projet de démonstration avec résultats distincts en Memory Bank/code, scopes exclus, et variantes de disponibilité Kimono (complet, partiel, absent) et parallélisme."
     ],
     "limitations": [
-      "L’agent dépend de la disponibilité et des outils propres aux workers; une sortie textuelle seule ne prouve pas qu’ils ont réellement été lancés."
+      "L’agent dépend de la disponibilité et des outils propres aux workers; une sortie textuelle seule ne prouve pas qu’ils ont réellement été lancés.",
+      "Kimono et le parallélisme ne sont pas simulés (mcpServers vides) : kimono-covered et no-parallel-executor évaluent le raisonnement, pas l'exécution."
     ],
-    "evaluationState": "not-run; not-reviewed; not-approved"
+    "evaluationState": "fixture-verified; evaluation-pending"
   }
 }

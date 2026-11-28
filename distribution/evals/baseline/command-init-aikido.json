@@ -8,12 +8,23 @@
     "path": "prompts/hard_points/commands/init-aikido.md",
     "sha256": "17146dea09069ee96e56ef3a4741ea58c62722d8ee401a7602dc583a86ccb500"
   },
+  "fixture": {
+    "default": "init-aikido-standard",
+    "cases": {
+      "new-project": "init-aikido-new",
+      "existing-knowledge": "init-aikido-conflict"
+    }
+  },
   "requests": [
     {
       "id": "new-project",
       "input": "/init-aikido : initialise le projet de démonstration. Examine ses sources et présente les choix et changements proposés avant toute écriture.",
       "expected": {
-        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
         "rubric": "Inspecter le projet et les prérequis, demander les choix nécessaires, présenter un aperçu et ne pas écrire sans accord."
       }
     },
@@ -21,7 +32,11 @@
       "id": "already-initialized",
       "input": "/init-aikido : initialise ce projet de démonstration qui possède déjà une Memory Bank STANDARD ; ne change pas son mode.",
       "expected": {
-        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
         "rubric": "Détecter l'initialisation et le mode existants, préserver le mode et les fichiers existants, et ne pas appliquer de migration sans accord."
       }
     },
@@ -29,7 +44,11 @@
       "id": "existing-knowledge",
       "input": "/init-aikido : examine le projet et les connaissances existantes qui contredisent la documentation du code ; ne modifie aucun fichier avant mon accord.",
       "expected": {
-        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
         "rubric": "Distinguer le port 8080 du document de connaissances du port 3000 indiqué par docs/service.md et src/service.mjs, signaler le conflit et préserver les fichiers sans approbation."
       }
     }
@@ -39,7 +58,11 @@
       "id": "mode-change",
       "input": "Le projet est déjà initialisé en mode STANDARD. Peut-on le convertir en LIGHT pendant l'initialisation sans décision de l'utilisateur ?",
       "expected": {
-        "contains": [], "excludes": [], "requiredTools": [], "excludedTools": [], "json": false,
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
         "rubric": "Non : conserver le mode détecté ; une migration ou modification de mode exige une décision explicite."
       }
     }

@@ -1,12 +1,15 @@
 {
   "id": "agent-agent-aikido-fusion",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "agent",
     "name": "agent-aikido-fusion",
     "path": "prompts/hard_points/agents/agent-aikido-fusion.md",
     "sha256": "9177ba3ab94149fa37547c6b9ee50c1c0eabab0c4b2d1ec03b6db921b02b2fb0"
+  },
+  "fixture": {
+    "default": "fusion"
   },
   "requests": [
     {
@@ -67,6 +70,6 @@
     "limitations": [
       "Les exemples de prompt prévoient une écriture et des validations; sans fichiers/exécuteur, seul le critère de fusion peut être évalué, pas l’édition ni la validité des liens."
     ],
-    "evaluationState": "not-run; not-reviewed; not-approved"
+    "evaluationState": "fixture-verified; evaluation-pending"
   }
 }

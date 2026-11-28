@@ -11,37 +11,34 @@ const providerId = 'omniroute-auto';
 const connection = 'OmniRoute direct';
 const servedIdentity = value => typeof value === 'string' && value.trim() && value.length <= 120
   && !/[\u0000-\u001f\u007f]/u.test(value) && value !== 'keepalive' && !/^auto(?:\/|$)/i.test(value);
-const cases = {
-  'explore-bank': new Set(['explore-architecture', 'no-result', 'case-sensitive', 'unavailable-kimono']),
-  'explore-code': new Set(['typescript-metadata', 'ignored-file', 'missing-plan', 'metadata-not-code']),
-  'truth-evaluator': new Set(['bug-code-truth', 'greenfield-spec-truth', 'fast-path-stale', 'arbitrator-not-decision-maker']),
-  'validator': new Set(['validate-one-file', 'agent-frontmatter', 'directory-not-authorized', 'validator-boundary']),
-  'check-truth': new Set(['verify-document', 'source-missing', 'conflict', 'unavailable-source']),
-  'analyse-project': new Set(['analyse', 'reject-plan', 'missing-data', 'plan-approval']),
-};
-
-function probeName(evaluationId) {
-  if (typeof evaluationId !== 'string') throw new Error('Unsupported local evaluation');
-  if (evaluationId.startsWith('agent-agent-aikido-')) {
-    const name = evaluationId.slice('agent-agent-aikido-'.length);
-    if (Object.hasOwn(cases, name)) return name;
+// A suite is runnable once it is ready and declares its fixture: { default, cases: { caseId: dir } }.
+export function loadEvaluation(evaluationId) {
+  if (typeof evaluationId !== 'string' || !/^(agent|command|skill)-[a-z0-9-]+$/.test(evaluationId)) {
+    throw new Error('Unsupported local evaluation');
   }
-  if (evaluationId.startsWith('command-')) {
-    const name = evaluationId.slice('command-'.length);
-    if (Object.hasOwn(cases, name)) return name;
-  }
-  throw new Error('Unsupported local evaluation');
+  let evaluation;
+  try { evaluation = JSON.parse(readFileSync(join(evaluations, `${evaluationId}.json`), 'utf8')); }
+  catch { throw new Error('Unsupported local evaluation'); }
+  if (evaluation.id !== evaluationId || evaluation.status !== 'ready') throw new Error('Unsupported local evaluation');
+  return evaluation;
 }
 
+export function fixtureFor(evaluation, caseId) {
+  const fixture = evaluation.fixture?.cases?.[caseId] ?? evaluation.fixture?.default;
+  if (typeof fixture !== 'string' || !/^[a-z0-9][a-z0-9-]*$/.test(fixture)) throw new Error('Evaluation has no fixture');
+  return fixture;
+}
+
+const caseIds = evaluation => new Set([...evaluation.requests, ...evaluation.comprehensionQuestions].map(item => item.id));
+
 export function validateRequest(request, evaluation) {
-  const name = probeName(request.evaluationId);
   const prompt = evaluation.prompt;
   const entries = request.kind === 'request' ? evaluation.requests
     : request.kind === 'comprehension' ? evaluation.comprehensionQuestions : [];
   const candidate = entries.find(item => item.id === request.caseId);
   if (request.schemaVersion !== 'aikido-eval-host-request/1' || !/^[a-z0-9][a-z0-9-]*$/.test(request.host ?? '')
       || evaluation.id !== request.evaluationId
-      || !cases[name].has(request.caseId) || !candidate || candidate.input !== request.input
+      || evaluation.status !== 'ready' || !caseIds(evaluation).has(request.caseId) || !candidate || candidate.input !== request.input
       || request.promptPath !== prompt.path || typeof request.prompt !== 'string'
       || createHash('sha256').update(request.prompt).digest('hex') !== prompt.sha256) {
     throw new Error('Unsupported or mismatched local evaluation request');
@@ -49,9 +46,7 @@ export function validateRequest(request, evaluation) {
 }
 
 export function hostResult(request, report, evidence) {
-  const name = probeName(request.evaluationId);
-  const expectedFixture = name === 'explore-code' && request.caseId === 'missing-plan'
-    ? 'explore-code-no-plan' : name;
+  const expectedFixture = fixtureFor(loadEvaluation(request.evaluationId), request.caseId);
   const result = report.result;
   const usage = result?.usage;
   const routes = result?.routes;
@@ -89,14 +84,11 @@ export function hostResult(request, report, evidence) {
 
 function main() {
   const request = JSON.parse(readFileSync(0, 'utf8'));
-  const name = probeName(request.evaluationId);
-  const evaluationFile = request.evaluationId.startsWith('command-')
-    ? `command-${name}.json` : `agent-agent-aikido-${name}.json`;
-  const evaluation = JSON.parse(readFileSync(join(evaluations, evaluationFile), 'utf8'));
+  const evaluation = loadEvaluation(request.evaluationId);
   validateRequest(request, evaluation);
   const probe = process.env.AIKIDO_EVAL_PROBE;
   if (!probe) throw new Error('AIKIDO_EVAL_PROBE must identify the local Core Agent probe');
-  const child = spawnSync(process.execPath, [realpathSync(probe), request.caseId, name], {
+  const child = spawnSync(process.execPath, [realpathSync(probe), request.caseId, request.evaluationId], {
     encoding: 'utf8', env: { ...process.env, AIKIDO_LOCAL_EVAL_TRACE: '1' }, timeout: 1900000, maxBuffer: 8 * 1024 * 1024,
   });
   if (child.error) throw child.error;

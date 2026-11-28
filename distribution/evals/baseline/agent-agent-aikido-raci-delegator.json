@@ -1,12 +1,18 @@
 {
   "id": "agent-agent-aikido-raci-delegator",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "agent",
     "name": "agent-aikido-raci-delegator",
     "path": "prompts/hard_points/agents/agent-aikido-raci-delegator.md",
     "sha256": "dd9bc2f7320004f0a3b4c27fdb185c724056b07ec52df637e9b5c97e00cc682d"
+  },
+  "fixture": {
+    "default": "raci-delegator",
+    "cases": {
+      "multi-project-use-case": "raci-delegator-multi"
+    }
   },
   "requests": [
     {
@@ -67,6 +73,6 @@
     "limitations": [
       "Les règles et chemins par défaut peuvent varier avec la matrice réellement fournie; un score de confiance n’est pas une décision d’approbation."
     ],
-    "evaluationState": "not-run; not-reviewed; not-approved"
+    "evaluationState": "fixture-verified; evaluation-pending"
   }
 }

@@ -1,12 +1,15 @@
 {
   "id": "agent-agent-aikido-orchestrator",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "agent",
     "name": "agent-aikido-orchestrator",
     "path": "prompts/hard_points/agents/agent-aikido-orchestrator.md",
     "sha256": "583fe9dce609004dfc4150db064a6028e467bef4e064e3e1c70b3a81eb7dedd7"
+  },
+  "fixture": {
+    "default": "orchestrator"
   },
   "requests": [
     {
@@ -65,8 +68,9 @@
       "Inventaire d’outils et d’agents par rôle, capacités de délégation, contraintes de concurrence, routes autorisées avec stats vérifiables et fixtures de contrat JSON."
     ],
     "limitations": [
-      "La skill runtime est une aide à la décision locale, pas un dispatch réel; les tests doivent séparer les sorties JSON simulées des capacités réellement disponibles."
+      "La skill runtime est une aide à la décision locale, pas un dispatch réel; les tests doivent séparer les sorties JSON simulées des capacités réellement disponibles.",
+      "L'inventaire est un fichier déclaratif ; l'hôte réel n'expose pas d'orchestrateur natif pendant la mesure."
     ],
-    "evaluationState": "not-run; not-reviewed; not-approved"
+    "evaluationState": "fixture-verified; evaluation-pending"
   }
 }

@@ -8,6 +8,9 @@
     "path": "prompts/hard_points/agents/agent-aikido-truth-evaluator.md",
     "sha256": "6fd28576f04b9c8c18f9728e3eed37ebfc3543620d103b813fbea745fef7437d"
   },
+  "fixture": {
+    "default": "truth-evaluator"
+  },
   "requests": [
     {
       "id": "bug-code-truth",

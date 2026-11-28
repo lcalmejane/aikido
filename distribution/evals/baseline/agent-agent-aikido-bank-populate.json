@@ -1,12 +1,15 @@
 {
   "id": "agent-agent-aikido-bank-populate",
   "schemaVersion": "aikido-evaluation/1",
-  "status": "draft",
+  "status": "ready",
   "prompt": {
     "kind": "agent",
     "name": "agent-aikido-bank-populate",
     "path": "prompts/hard_points/agents/agent-aikido-bank-populate.md",
     "sha256": "0fbd91259a9e0bc74f572cf14f6a0235a7a334693823257c871987b2124c72d1"
+  },
+  "fixture": {
+    "default": "bank-populate"
   },
   "requests": [
     {
@@ -65,8 +68,9 @@
       "Fixture avec deux lacunes déclarées, un document existant valide et deux sources contradictoires; disponibilité des rôles experts, doc-header et validator simulée."
     ],
     "limitations": [
-      "Le prompt autorise des modifications lors de l’intégration; les fixtures doivent simuler des permissions et des réponses de délégation sans écrire dans le dépôt."
+      "Le prompt autorise des modifications lors de l’intégration; les fixtures doivent simuler des permissions et des réponses de délégation sans écrire dans le dépôt.",
+      "Rôles experts, doc-header et validator non simulés : la suite évalue le plan de population, pas la délégation réelle."
     ],
-    "evaluationState": "not-run; not-reviewed; not-approved"
+    "evaluationState": "fixture-verified; evaluation-pending"
   }
 }
