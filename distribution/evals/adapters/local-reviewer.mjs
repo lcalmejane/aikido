@@ -72,7 +72,7 @@ export async function review(request, { evidenceDir, fetcher = fetch, apiKey }) 
       signal: AbortSignal.timeout(1800000),
     });
     let response = await send();
-    if (!response.ok && response.status === 400 && jsonMode) {
+    if (!response.ok && jsonMode) { // OmniRoute may wrap the provider 400 in an aggregate error status
       const detail = await response.clone().text();
       if (/text\.format|response_format|json_object/i.test(detail)) { jsonMode = false; response = await send(); }
     }
