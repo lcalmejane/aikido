@@ -5,7 +5,9 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const evaluations = resolve(dirname(fileURLToPath(import.meta.url)), '../baseline');
+// AIKIDO_EVAL_SUITES_DIR selects re-pinned "after" suites (optimize.mjs --prepare-after).
+const evaluations = process.env.AIKIDO_EVAL_SUITES_DIR
+  ? realpathSync(process.env.AIKIDO_EVAL_SUITES_DIR) : resolve(dirname(fileURLToPath(import.meta.url)), '../baseline');
 const model = 'auto';
 const providerId = 'omniroute-auto';
 const connection = 'OmniRoute direct';

@@ -3,10 +3,11 @@
 //   --family ID --list                                  evaluation ids of the family
 //   --family ID --before SUITE.json --after-dir DIR     decision plan (JSON) for the family
 //   ... --apply PLAN_ID --revert-ref REF                restores rejected prompts from REF (git)
+//   --family ID --prepare-after DIR --root ROOT --suites DIR  copies the family suites re-pinned to ROOT's prompts
 // "After" results are eval-run --evaluation outputs named <evaluationId>.json in DIR.
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compareEvaluation } from './eval-run.mjs';
@@ -49,6 +50,17 @@ export function planFamily(family, before, afterResults, data = registry) {
     revert: decisions.filter(item => !item.accepted && item.paths).flatMap(item => item.paths) };
 }
 
+// Cases stay byte-identical (same caseSha256); only the prompt fingerprint follows the rewritten file.
+export function prepareAfter(family, suitesDir, root, outDir, data = registry) {
+  return familyIds(family, data).map(id => {
+    const suite = JSON.parse(readFileSync(join(suitesDir, `${id}.json`), 'utf8'));
+    const [path] = promptPaths(suite.prompt);
+    const sha256 = createHash('sha256').update(readFileSync(join(root, path))).digest('hex');
+    writeFileSync(join(outDir, `${id}.json`), `${JSON.stringify({ ...suite, prompt: { ...suite.prompt, sha256 } }, null, 2)}\n`, { flag: 'wx' });
+    return { evaluationId: id, changed: sha256 !== suite.prompt.sha256 };
+  });
+}
+
 export function applyPlan(plan, planId, ref, root, run = execFileSync) {
   if (plan.planId !== planId) throw new Error('Plan ID does not match the current measurement (stale plan)');
   if (!safeRef.test(ref ?? '')) throw new Error('Invalid revert ref');
@@ -66,6 +78,10 @@ function cli(argv) {
   const family = arg('--family');
   if (!family) throw new Error('Usage: optimize.mjs --family ID (--list | --before FILE --after-dir DIR [--apply PLAN_ID --revert-ref REF])');
   if (argv.includes('--list')) return familyIds(family);
+  if (arg('--prepare-after')) {
+    return prepareAfter(family, realpathSync(resolve(arg('--suites'))), realpathSync(resolve(arg('--root'))),
+      realpathSync(resolve(arg('--prepare-after'))));
+  }
   const before = JSON.parse(readFileSync(resolve(arg('--before')), 'utf8'));
   const dir = realpathSync(resolve(arg('--after-dir')));
   const after = Object.fromEntries(familyIds(family).filter(id => existsSync(join(dir, `${id}.json`)))

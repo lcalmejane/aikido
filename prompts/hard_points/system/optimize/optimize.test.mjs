@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { applyPlan, familyIds, planFamily, promptPaths } from './optimize.mjs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { applyPlan, familyIds, planFamily, prepareAfter, promptPaths } from './optimize.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const families = ['tasks-workflows', 'plans-index', 'search-agents', 'writing-agents', 'project-commands', 'creation-misc'];
@@ -55,4 +56,19 @@ test('apply restores rejected paths from the ref and refuses a stale plan or ref
   assert.ok(calls.includes('restore --source=f00c360 -- prompts/hard_points/commands/b.md'));
   assert.throws(() => applyPlan(plan, '0'.repeat(16), 'f00c360', '/x', run), /stale/);
   assert.throws(() => applyPlan(plan, plan.planId, '--force', '/x', run), /ref/);
+});
+
+test('prepare-after re-pins the prompt fingerprint and keeps cases identical', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'aikido-opt-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  for (const sub of ['suites', 'root/prompts', 'out']) mkdirSync(join(dir, sub), { recursive: true });
+  const suite = { id: 'a', prompt: { path: 'prompts/a.md', sha256: '0'.repeat(64) }, requests: [{ id: 'r' }] };
+  writeFileSync(join(dir, 'suites/a.json'), JSON.stringify(suite));
+  writeFileSync(join(dir, 'root/prompts/a.md'), 'new prompt');
+  assert.deepEqual(prepareAfter('one', join(dir, 'suites'), join(dir, 'root'), join(dir, 'out'), { families: { one: ['a'] } }),
+    [{ evaluationId: 'a', changed: true }]);
+  const out = JSON.parse(readFileSync(join(dir, 'out/a.json'), 'utf8'));
+  assert.deepEqual(out.requests, suite.requests);
+  assert.match(out.prompt.sha256, /^[a-f0-9]{64}$/);
+  assert.notEqual(out.prompt.sha256, suite.prompt.sha256);
 });
