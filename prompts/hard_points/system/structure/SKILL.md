@@ -1,3 +1,8 @@
+---
+name: structure
+description: Use when generating, checking or cleaning the project tree index (index V3.1, incremental update, orphan cleanup, broken links). Do NOT use for editing document content or for Memory Bank balancing (agent-aikido-balancer).
+---
+
 # Structure – AI-KIDO Internal Skill
 
 ## Description

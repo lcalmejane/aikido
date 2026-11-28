@@ -1,3 +1,8 @@
+---
+name: maj
+description: Use when updating an installed AI-KIDO project to a newer version: detect the project, pick the update plan, review it, then migrate with backup. Do NOT use for first installation (/init-aikido) or for merging one document (agent-aikido-fusion).
+---
+
 # Maj – AI-KIDO Internal Skill
 
 ## Description

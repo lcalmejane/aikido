@@ -1,6 +1,6 @@
 ---
 name: refactoring
-description: "Use when refactoring or mass-editing a codebase or the Memory Bank: choose the cheapest deterministic route (existing tool, generic Node engine, temporary script outside Git, or direct edit), split large file sets into wide batches, and report only short ok/failure results."
+description: "Use when refactoring or mass-editing a codebase or the Memory Bank: choose the cheapest deterministic route (existing tool, generic Node engine, temporary script outside Git, or direct edit), split large file sets into wide batches, and report only short ok/failure results. Do NOT use for changes that need editorial judgement on many files without a reviewed plan."
 ---
 
 # Refactoring - System Skill

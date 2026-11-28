@@ -1,5 +1,5 @@
 ---
-description: Review a change against evidence, reporting only reproducible findings without editing code.
+description: Review a change against evidence, reporting only reproducible findings without editing code. Do NOT use for fixing the code or style-only remarks; report reproducible defects only.
 ---
 
 # /aikido-review

@@ -1,6 +1,6 @@
 ---
 name: aikido-deps
-description: Use when checking whether the dependencies, images, extensions and tools of any project or workspace are current, or when a pinned version may no longer exist.
+description: Use when checking whether the dependencies, images, extensions and tools of any project or workspace are current, or when a pinned version may no longer exist. Do NOT use for applying upgrades without approval or sending private package names online.
 ---
 
 # AI-KIDO Dependency Check

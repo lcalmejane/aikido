@@ -1,6 +1,6 @@
 ---
 name: agent-aikido-bank-populate
-description: Populate confirmed Memory Bank gaps after a final report and explicit user approval. Do NOT invoke during analysis or immediately on gap detection.
+description: Populate confirmed Memory Bank gaps after a final report and explicit user approval. Do NOT invoke during analysis or immediately on gap detection. Do NOT use for gaps found mid-process or writing documents itself; it collects facts at the end of the process.
 tools: Read, Grep, Glob, Edit, Write
 model: inherit
 color: green

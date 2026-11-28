@@ -1,5 +1,5 @@
 ---
-description: Report outdated or nonexistent dependency versions in any project.
+description: Report outdated or nonexistent dependency versions in any project. Do NOT use for editing manifests or installing updates; the check only reports.
 ---
 
 # /aikido-deps-check

@@ -1,3 +1,8 @@
+---
+name: web
+description: Use when downloading a bounded website section and converting it to Markdown or structured JSON in an isolated destination. Do NOT use for searching the Memory Bank or code, or for content whose reuse licence is unknown.
+---
+
 # Web – AI-KIDO Internal Skill
 
 ## Description

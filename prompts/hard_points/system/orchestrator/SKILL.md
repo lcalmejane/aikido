@@ -1,6 +1,6 @@
 ---
 name: aikido-orchestrator
-description: "Use when choosing how the AI-KIDO orchestrator coordinates (lead, collaborate with an existing native orchestrator, or work directly), inspecting context Tools/MCP, choosing sequential or parallel batches, validating the JSON exchange contract, or routing by measured cost and acceptance statistics."
+description: "Use when choosing how the AI-KIDO orchestrator coordinates (lead, collaborate with an existing native orchestrator, or work directly), inspecting context Tools/MCP, choosing sequential or parallel batches, validating the JSON exchange contract, or routing by measured cost and acceptance statistics. Do NOT use for single direct tasks the host can run itself, or inventing model costs."
 ---
 
 # Orchestration - System Skill

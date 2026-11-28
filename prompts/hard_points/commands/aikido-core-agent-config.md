@@ -1,5 +1,5 @@
 ---
-description: Show, save or clear the connection used to reach a remote Tatami Core Agent.
+description: Show, save or clear the connection used to reach a remote Tatami Core Agent. Do NOT use for launching tasks or storing tokens in files; tokens stay in environment variables.
 ---
 
 # /aikido-core-agent-config

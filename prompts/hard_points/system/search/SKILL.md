@@ -1,3 +1,8 @@
+---
+name: search
+description: Use when searching the Memory Bank or project code: set the scope first, apply the Kimono capability gate, then native search as verification or fallback. Do NOT use for Web pages (web skill) or for reading one known file.
+---
+
 # Search – AI-KIDO Internal Skill
 
 ## Description

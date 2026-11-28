@@ -1,3 +1,8 @@
+---
+name: analyse
+description: Use when summarising or extracting entities, facts and structure from a supplied text, code or data excerpt into the JSON the skill defines. Do NOT use for whole-project analysis (/analyse-project), Memory Bank audits (/analyse-aikido) or private Task Store files.
+---
+
 # Analyse – AI-KIDO Internal Skill
 
 ## Description

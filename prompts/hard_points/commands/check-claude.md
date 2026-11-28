@@ -1,5 +1,5 @@
 ---
-description: "Run the AI-KIDO distribution audit for Claude Code"
+description: "Run the AI-KIDO distribution audit for Claude Code Do NOT use for hosts other than Claude Code; use /check-cli."
 ---
 
 # /check-claude
