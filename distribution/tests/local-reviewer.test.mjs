@@ -25,17 +25,18 @@ test('reviewer uses the local model and stores private evidence with an artifact
   const dir = mkdtempSync(join(tmpdir(), 'aikido-review-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const fetcher = async (url, options) => {
-    assert.equal(url, 'http://127.0.0.1:1234/v1/chat/completions');
+    assert.equal(url, 'http://127.0.0.1:20128/v1/chat/completions');
+    assert.equal(options.headers.authorization, 'Bearer test-key');
     const body = JSON.parse(options.body);
-    assert.equal(body.model, 'prism-ml/bonsai-27b');
+    assert.equal(body.model, 'auto');
     assert.equal(body.max_tokens, 4096);
     assert.equal(body.response_format.type, 'text');
     assert.equal(body.tools, undefined);
     assert.deepEqual(JSON.parse(body.messages[1].content).toolTrace, [{ ...request.toolTrace[0], index: 0 }]);
-    return Response.json({ model: body.model, choices: [{ finish_reason: 'stop',
+    return Response.json({ model: 'qwen/qwen3-vl-plus:free', choices: [{ finish_reason: 'stop',
       message: { content: JSON.stringify(decision) } }], usage: { prompt_tokens: 10, completion_tokens: 5 } });
   };
-  const result = await review(request, { evidenceDir: dir, fetcher });
+  const result = await review(request, { evidenceDir: dir, fetcher, apiKey: 'test-key' });
   assert.equal(result.passed, true);
   assert.equal(result.schemaVersion, 'aikido-eval-review-result/1');
   assert.equal(result.status, 'reviewed');
@@ -43,9 +44,9 @@ test('reviewer uses the local model and stores private evidence with an artifact
   const path = join(dir, `${result.artifact}.json`);
   assert.equal(statSync(path).mode & 0o077, 0);
   assert.deepEqual(JSON.parse(readFileSync(path, 'utf8')).decision, decision);
-  await assert.rejects(review(request, { evidenceDir: dir,
+  await assert.rejects(review(request, { evidenceDir: dir, apiKey: "test-key",
     fetcher: async () => Response.json({ error: 'unavailable' }, { status: 503 }) }), /HTTP 503/);
-  await assert.rejects(review(request, { evidenceDir: dir,
+  await assert.rejects(review(request, { evidenceDir: dir, apiKey: "test-key",
     fetcher: async () => Response.json({ model: 'prism-ml/bonsai-27b',
       choices: [{ finish_reason: 'stop', message: { content: 'invalid' } }] }) }), /local diagnostic/);
   const failure = readdirSync(dir).find(name => name.startsWith('review-error-'));
