@@ -4,6 +4,8 @@ description: Launch an explicitly requested private task through a verified auth
 
 # /aikido-launch-task
 
+## Fiche
+
 Use this only when the user explicitly asks to launch or execute a task. Ordinary
 conversation, analysis or implementation requests stay in the current
 conversation unless the user asks for a task card.

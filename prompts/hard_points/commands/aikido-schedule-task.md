@@ -4,6 +4,8 @@ description: Schedule an explicitly requested private task through a verified au
 
 # /aikido-schedule-task
 
+## Fiche
+
 Use this only when the user explicitly asks to create and schedule a task.
 Ordinary conversation stays in the current conversation. For immediate
 execution, use `/aikido-launch-task`; do not turn an immediate request into a

@@ -4,6 +4,8 @@ description: Create and register an immutable declarative AI-KIDO workflow versi
 
 # /aikido-create-workflow
 
+## Fiche
+
 1. Define a `workflow/2` definition (a `.workflow.md` file or its JSON block) with a
    stable `id`, semantic `version`, an `entry` state and reachable states ending on a
    `terminal` state. A draft for the Core Agent lists ordered steps typed `plan`,

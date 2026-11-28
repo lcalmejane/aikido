@@ -4,6 +4,8 @@ description: Import an existing AI-KIDO analysis or code-search plan into the pr
 
 # /aikido-import-plan
 
+## Fiche
+
 Use the deterministic Task Store adapter to preserve an existing historical
 Markdown plan as one private analysis plan. Supported sources are files named
 `plan.md`, `plan-*.md` under the canonical analysis or search plan directories.
