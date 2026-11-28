@@ -4,8 +4,11 @@ import { readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const model = 'auto';
-const endpoint = 'http://127.0.0.1:20128/v1/chat/completions';
+// Default: OmniRoute auto. AIKIDO_REVIEW_BASE_URL / AIKIDO_REVIEW_MODEL select a fixed local reviewer;
+// AIKIDO_REVIEW_NO_KEY=1 skips the bearer key for unauthenticated local servers.
+const model = process.env.AIKIDO_REVIEW_MODEL ?? 'auto';
+const endpoint = `${(process.env.AIKIDO_REVIEW_BASE_URL ?? 'http://127.0.0.1:20128/v1').replace(/\/$/, '')}/chat/completions`;
+const reviewerId = process.env.AIKIDO_REVIEW_ID ?? 'omniroute-auto-reviewer-v1';
 const servedIdentity = value => typeof value === 'string' && value.trim() && value.length <= 120
   && !/[\u0000-\u001f\u007f]/u.test(value) && value !== 'keepalive' && !/^auto(?:\/|$)/i.test(value);
 function omnirouteKey() {
@@ -67,7 +70,7 @@ export async function review(request, { evidenceDir, fetcher = fetch, apiKey }) 
   let jsonMode = true; // dropped for providers that reject response_format (e.g. edge0-infer: text.format)
   for (let attempt = 1; ; attempt += 1) {
     const send = () => fetcher(endpoint, {
-      method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${apiKey ?? omnirouteKey()}` },
+      method: 'POST', headers: { 'content-type': 'application/json', ...(process.env.AIKIDO_REVIEW_NO_KEY === '1' && !apiKey ? {} : { authorization: `Bearer ${apiKey ?? omnirouteKey()}` }) },
       body: JSON.stringify({ model, temperature: 0, max_tokens: 4096, ...(jsonMode ? { response_format: { type: 'json_object' } } : {}), messages }),
       signal: AbortSignal.timeout(1800000),
     });
@@ -109,7 +112,7 @@ export async function review(request, { evidenceDir, fetcher = fetch, apiKey }) 
   writeFileSync(join(dir, `${artifact}.json`), `${JSON.stringify({ request, model, servedModel, decision, usage: data.usage ?? null }, null, 2)}\n`,
     { flag: 'wx', mode: 0o600 });
   return { schemaVersion: 'aikido-eval-review-result/1', status: 'reviewed',
-    passed: decision.passed && decision.evidenceSufficient, reviewerId: 'omniroute-auto-reviewer-v1', reviewerModel: `omniroute/auto → ${servedModel}`, artifact,
+    passed: decision.passed && decision.evidenceSufficient, reviewerId, reviewerModel: `${model} → ${servedModel}`, artifact,
     limitations: ['reviewer-may-share-model-with-executor', 'auto-served-model-may-vary', 'observed-false-positive-on-zig-missing-plan'] };
 }
 

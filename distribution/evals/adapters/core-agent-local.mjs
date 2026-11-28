@@ -8,9 +8,13 @@ import { fileURLToPath } from 'node:url';
 // AIKIDO_EVAL_SUITES_DIR selects re-pinned "after" suites (optimize.mjs --prepare-after).
 const evaluations = process.env.AIKIDO_EVAL_SUITES_DIR
   ? realpathSync(process.env.AIKIDO_EVAL_SUITES_DIR) : resolve(dirname(fileURLToPath(import.meta.url)), '../baseline');
-const model = 'auto';
-const providerId = 'omniroute-auto';
-const connection = 'OmniRoute direct';
+// Default route: OmniRoute auto. A fixed local model (e.g. edge0_35b) is selected with
+// AIKIDO_EVAL_MODEL, AIKIDO_EVAL_PROVIDER_ID and AIKIDO_EVAL_CONNECTION (the probe uses the same values).
+const model = process.env.AIKIDO_EVAL_MODEL ?? 'auto';
+const providerId = process.env.AIKIDO_EVAL_PROVIDER_ID ?? 'omniroute-auto';
+const connection = process.env.AIKIDO_EVAL_CONNECTION ?? 'OmniRoute direct';
+const resultModel = process.env.AIKIDO_EVAL_MODEL_LABEL ?? 'omniroute/auto';
+const resultConnection = process.env.AIKIDO_EVAL_CONNECTION_LABEL ?? 'omniroute-direct';
 const servedIdentity = value => typeof value === 'string' && value.trim() && value.length <= 120
   && !/[\u0000-\u001f\u007f]/u.test(value) && value !== 'keepalive' && !/^auto(?:\/|$)/i.test(value);
 // A suite is runnable once it is ready and declares its fixture: { default, cases: { caseId: dir } }.
@@ -112,7 +116,7 @@ export function hostResult(request, report, evidence) {
     throw new Error('Interleaved or unverified model streams; rerun the case');
   }
   return { schemaVersion: 'aikido-eval-host-result/1', host: request.host, output: result.output,
-    model: 'omniroute/auto', connection: 'omniroute-direct',
+    model: resultModel, connection: resultConnection,
     servedModels: [...new Set(served.map(item => item.provider ? `${item.provider}/${item.model}` : item.model))], inputTokens: usage.inputTokens, outputTokens: usage.outputTokens,
     toolNames: toolTrace.map(call => call.name), toolTrace, usageComplete: true, toolTraceComplete: true };
 }
