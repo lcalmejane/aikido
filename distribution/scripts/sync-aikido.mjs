@@ -2,7 +2,7 @@
 // Shared AI-KIDO sync for skill catalog repositories (aikido-skills, aikido-skills-private): one command, short report.
 //   node sync-aikido.mjs check  --root <repo> [--package <built package>]
 //   node sync-aikido.mjs update --root <repo> --package <built package>
-// check: legacy `prompts/` Memory Bank references left in tracked text files, `catalog.json` `aikido.minVersion`
+// check: legacy `prompts/` Memory Bank references (links, and quoted path segments in code) left in tracked text files, `catalog.json` `aikido.minVersion`
 // (semver, not above the package version), then the repository's own `scripts/validate.mjs` when present.
 // update: rewrites the references with the 1.6.0 migration's own rule (rewriteLinks), raises `aikido.minVersion`
 // to the package version, then runs check. One JSON object on stdout; exit 1 when check finds anything.
@@ -22,7 +22,12 @@ const SEMVER = /^(\d+)\.(\d+)\.(\d+)$/;
 const MAX_BYTES = 2 * 1024 * 1024;
 const compare = (a, b) => { const x = SEMVER.exec(a).slice(1).map(Number), y = SEMVER.exec(b).slice(1).map(Number);
   return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; };
-const occurrences = (text) => (text.match(/(?<![A-Za-z0-9_.-])@?\.aikido\//g) ?? []).length;
+const CODE = /\.(?:[cm]?[jt]s|tsx?|py|sh)$/i;
+// In code, a path built from segments (`join('prompts', 'gen')`) escapes the link rule: rewrite the quoted segment
+// only when another argument follows it, so a lone 'prompts' word (prompt texts) is never touched.
+const SEGMENT = /(['"`])prompts\1(?=\s*,)/g;
+const rewrite = (path, text) => { const linked = rewriteLinks(text); return CODE.test(path) ? linked.replace(SEGMENT, "$1.aikido$1") : linked; };
+const occurrences = (text) => (text.match(/(?<![A-Za-z0-9_.-])@?\.aikido\/|(['"`])\.aikido\1(?=\s*,)/g) ?? []).length;
 
 function trackedText(root) {
   const files = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean);
@@ -47,7 +52,7 @@ export function checkRepo(root, pkg) {
   const problems = [];
   const legacy = [];
   for (const { path, text } of trackedText(root)) {
-    const count = occurrences(rewriteLinks(text)) - occurrences(text);
+    const count = occurrences(rewrite(path, text)) - occurrences(text);
     if (count > 0) legacy.push({ path, count });
   }
   if (legacy.length) problems.push(`${legacy.reduce((sum, item) => sum + item.count, 0)} legacy prompts/ reference(s) in ${legacy.length} file(s)`);
@@ -69,7 +74,7 @@ export function updateRepo(root, pkg) {
   const version = packageVersion(pkg);
   let rewritten = 0;
   for (const { path, text } of trackedText(root)) {
-    const next = rewriteLinks(text);
+    const next = rewrite(path, text);
     if (next !== text) { writeFileSync(join(root, path), next); rewritten++; }
   }
   const catalogPath = join(root, 'catalog.json');
