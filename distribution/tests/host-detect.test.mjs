@@ -100,3 +100,19 @@ test('hosts without a project-level surface are never reported', posixOnly, () =
   assert.deepEqual(result.hosts, []);
   assert.equal(existsSync(join(sandbox, '.aikido')), false, 'detection must not write anything');
 });
+
+test('VS Code built-in Copilot Chat counts as copilot-vscode evidence, isolated from the machine in tests', () => {
+  const base = mkdtempSync(join(tmpdir(), 'aikido-builtin-'));
+  try {
+    const builtin = join(base, 'app', 'extensions');
+    mkdirSync(join(builtin, 'copilot'), { recursive: true });
+    writeFileSync(join(builtin, 'copilot', 'package.json'), '{"publisher":"GitHub","name":"copilot-chat"}');
+    const env = { PATH: '', AIKIDO_EXTENSION_DIRS: join(base, 'none'), AIKIDO_BUILTIN_EXTENSION_DIRS: builtin };
+    const found = detectHosts({ env, home: base }).hosts.find((entry) => entry.host === 'copilot-vscode');
+    assert.equal(found?.evidence[0].kind, 'builtin-extension');
+    const isolated = detectHosts({ env: { PATH: '', AIKIDO_EXTENSION_DIRS: join(base, 'none') }, home: base });
+    assert.equal(isolated.hosts.some((entry) => entry.host === 'copilot-vscode'), false);
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
