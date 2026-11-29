@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isPrivateTaskStorePathWithin, isSafeRelativePath } from '../lib/lock.mjs';
 import { validatePackage } from '../lib/package.mjs';
-import { AIKIDO_DIR } from '../lib/paths.mjs';
+import { LEGACY_AIKIDO_DIR } from '../lib/paths.mjs';
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const sha = /^[a-f0-9]{64}$/;
@@ -26,8 +26,8 @@ function consumerFile(root, path) {
 export function checkConsumer({ root: inputRoot, packageRoot, version, mapping, provenance }) {
   const root = realpathSync(resolve(inputRoot));
   if (!lstatSync(root).isDirectory()) throw new Error('Consumer root must be a directory');
-  if (lstatSync(join(root, AIKIDO_DIR), { throwIfNoEntry: false })) {
-    throw new Error('Legacy .aikido/ exists in consumer root');
+  if (lstatSync(join(root, LEGACY_AIKIDO_DIR), { throwIfNoEntry: false })) {
+    throw new Error(`Legacy ${LEGACY_AIKIDO_DIR}/ exists in consumer root; migrate it to .aikido/`);
   }
   const info = validatePackage(resolve(packageRoot));
   if (typeof version !== 'string' || version !== info.version) throw new Error('Unexpected method version');
