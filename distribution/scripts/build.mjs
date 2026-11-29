@@ -713,6 +713,7 @@ export function buildDistribution({
       'distribution/scripts/bundle-skills.mjs',
       'distribution/scripts/check-cli.mjs',
       'distribution/scripts/check-aikido-consumer.mjs',
+      'distribution/scripts/sync-aikido.mjs',
       'distribution/scripts/sync-hosts.mjs',
       'distribution/scripts/task.mjs',
       'distribution/scripts/update-plan.mjs',
@@ -726,6 +727,8 @@ export function buildDistribution({
       const source = `.aikido/hard_points/system/task-store/${file}`;
       writeUnique(`lib/task-store/${file}`, readFileSync(assertSourcePath(source, 'file')), 'runtime');
     }
+    // Same link rewrite as the 1.6.0 migration, for sync-aikido.mjs (catalog repositories).
+    writeUnique('lib/migrate-aikido-dir.mjs', readFileSync(assertSourcePath('.aikido/hard_points/system/maj/scripts/migrate-aikido-dir.mjs', 'file')), 'runtime');
     writeUnique('lib/deps-check.mjs', readFileSync(assertSourcePath('.aikido/hard_points/system/aikido-deps/deps-check.mjs', 'file')), 'runtime');
     // One detection implementation, shared with the project (.aikido/.../system/host-sync/).
     writeUnique('lib/host-detect.mjs', readFileSync(assertSourcePath('.aikido/hard_points/system/host-sync/host-detect.mjs', 'file')), 'runtime');
