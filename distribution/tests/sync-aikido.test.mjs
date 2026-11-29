@@ -13,7 +13,7 @@ function repo() {
   mkdirSync(join(root, 'scripts'));
   writeFileSync(join(root, 'catalog.json'), JSON.stringify({ schemaVersion: 1, skills: [] }));
   writeFileSync(join(root, 'skills/demo/SKILL.md'), 'Read prompts/gen/concepts/a.md and `.github/prompts/x.prompt.md`.\n');
-  writeFileSync(join(root, 'skills/demo/run.mjs'), "const base = 'prompts/hard_points/system';\nconst dir = join('prompts', 'gen');\nconst label = 'prompts';\n");
+  writeFileSync(join(root, 'skills/demo/run.mjs'), "const base = 'prompts/hard_points/system';\nconst dir = join('prompts', 'gen');\nconst label = 'prompts';\nconst re = /No prompts\\/gen|\\.github\\/prompts\\//;\n");
   writeFileSync(join(root, 'scripts/validate.mjs'), 'process.exit(0);\n');
   writeFileSync(join(pkg, 'package-manifest.json'), JSON.stringify({ version: '1.6.0' }));
   execFileSync('git', ['init', '-q'], { cwd: root });
@@ -36,7 +36,7 @@ test('check reports legacy references and a missing minVersion; update fixes bot
       'Read .aikido/gen/concepts/a.md and `.github/prompts/x.prompt.md`.\n', 'host prompt folders are kept');
     assert.deepEqual(Object.keys(JSON.parse(readFileSync(join(root, 'catalog.json'), 'utf8'))), ['schemaVersion', 'aikido', 'skills']);
     assert.equal(readFileSync(join(root, 'skills/demo/run.mjs'), 'utf8'),
-      "const base = '.aikido/hard_points/system';\nconst dir = join('.aikido', 'gen');\nconst label = 'prompts';\n", 'code path segments too, lone words kept');
+      "const base = '.aikido/hard_points/system';\nconst dir = join('.aikido', 'gen');\nconst label = 'prompts';\nconst re = /No \\.aikido\\/gen|\\.github\\/prompts\\//;\n", 'code path segments and regex sources too, lone words and host folders kept');
     assert.equal(updateRepo(root, pkg).rewritten, 0, 'idempotent');
   } finally { done(); }
 });

@@ -26,8 +26,11 @@ const CODE = /\.(?:[cm]?[jt]s|tsx?|py|sh)$/i;
 // In code, a path built from segments (`join('prompts', 'gen')`) escapes the link rule: rewrite the quoted segment
 // only when another argument follows it, so a lone 'prompts' word (prompt texts) is never touched.
 const SEGMENT = /(['"`])prompts\1(?=\s*,)/g;
-const rewrite = (path, text) => { const linked = rewriteLinks(text); return CODE.test(path) ? linked.replace(SEGMENT, "$1.aikido$1") : linked; };
-const occurrences = (text) => (text.match(/(?<![A-Za-z0-9_.-])@?\.aikido\/|(['"`])\.aikido\1(?=\s*,)/g) ?? []).length;
+// Regex sources escape the slash (`/prompts\\/gen/`); `.github\\/prompts\\/` (host folder) is kept.
+const ESCAPED = /(?<![A-Za-z0-9_.\\/-])prompts\\\//g;
+const rewrite = (path, text) => { const linked = rewriteLinks(text);
+  return CODE.test(path) ? linked.replace(SEGMENT, "$1.aikido$1").replace(ESCAPED, "\\.aikido\\/") : linked; };
+const occurrences = (text) => (text.match(/(?<![A-Za-z0-9_.-])@?\.aikido\/|\\\.aikido\\\/|(['"`])\.aikido\1(?=\s*,)/g) ?? []).length;
 
 function trackedText(root) {
   const files = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean);
