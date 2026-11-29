@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { buildDistribution, KERNEL_ONLY_EXCLUDED } from '../scripts/build.mjs';
 import { validateBundles } from '../scripts/bundle-skills.mjs';
 import { appliesToHost, loadCatalog, parseHostsField } from '../lib/catalog.mjs';
@@ -41,6 +41,21 @@ test('copilot-cowork package: grouped Skills within budget, manifest, map, isola
       assert.match(text, /^  source: "AI-KIDO \d+\.\d+\.\d+ /m, skill.name);
     }
     assert.ok(!readdirSync(join(root, 'skills')).includes('commands'));
+    const evals = JSON.parse(readFileSync(join(root, 'evals.json'), 'utf8'));
+    for (const skill of manifest.skills) {
+      assert.ok(evals.skills[skill.name]?.length > 0, `${skill.name} has no evaluation suite`);
+      const text = readFileSync(join(root, 'skills', skill.name, 'SKILL.md'), 'utf8');
+      assert.match(text.split('\n---')[0], /Do NOT use/i, `${skill.name} trigger needs a Do NOT use clause`);
+    }
+    const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory()
+      ? walk(join(dir, entry.name)) : [join(dir, entry.name)]));
+    for (const file of walk(join(root, 'skills')).filter((path) => path.endsWith('.md'))) {
+      const skillDir = join(root, 'skills', relative(join(root, 'skills'), file).split(sep)[0]);
+      for (const [, link] of readFileSync(file, 'utf8').matchAll(/\]\((\.{1,2}\/[^)#\s]*)/g)) {
+        const target = resolve(dirname(file), link);
+        assert.ok(target.startsWith(`${skillDir}${sep}`), `${file} links outside its folder: ${link}`);
+      }
+    }
     const map = readFileSync(join(root, 'command-map.md'), 'utf8');
     assert.match(map, /\| maj-aikido \| aikido-maj \|/);
     assert.doesNotMatch(map, /\| check-claude \|/);

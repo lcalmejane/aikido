@@ -784,6 +784,7 @@ export function buildDistribution({
       writeUnique('LICENSE', readFileSync(assertSourcePath('LICENSE', 'file')), 'legal');
       writeUnique('command-map.md', bundled.commandMap, 'adapter');
       writeUnique('manifest.json', bundleManifest(version, hostId, bundled.skills), 'plugin-manifest');
+      writeUnique('evals.json', bundled.evals, 'adapter');
       for (const output of bundled.outputs) writeUnique(output.path, output.contents, 'system-skill');
     }
     const commandPaths = new Set();

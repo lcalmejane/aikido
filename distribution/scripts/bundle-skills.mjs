@@ -3,7 +3,7 @@
 // command. Each Skill folder is self-contained (copies of the command files, never rewritten text),
 // carries its version in metadata.source (C6), and stays within the host's file budget per Skill:
 // above it, every file but SKILL.md and LICENSE.txt is packed into one runtime.mjs launcher.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 
 const PACK_ENTRY = 'runtime.mjs';
@@ -62,6 +62,16 @@ export function validateBundles(bundles, catalog, hostId, appliesToHost) {
     if (!catalog.commands.some((command) => command.name === name)) errors.push(`unknown bundled command: ${name}`);
   }
   return errors;
+}
+
+// D7: a link that leaves the packaged folder points at the project's installed copy instead
+// (`.aikido/...`, resolved from the canonical source); links inside the folder are kept.
+export function projectLinks(text, sourcePath, folderRoot) {
+  return text.replace(/(\]\()(\.{1,2}\/[^)#\s]*)([^)]*\))/g, (match, open, link, rest) => {
+    const target = posix.normalize(posix.join(posix.dirname(sourcePath), link));
+    if (target === folderRoot || target.startsWith(`${folderRoot}/`)) return match;
+    return `${open}${target}${rest}`;
+  });
 }
 
 // Relative `references/...` links of a command are copied next to it; other links point into the
@@ -174,7 +184,9 @@ export function buildBundles({
         if (suffix === 'SKILL.md') {
           const sourceText = contents.toString('utf8');
           description ??= frontmatterField(sourceText, 'description') ?? `AI-KIDO ${skill.name} system skill.`;
-          text = body(sourceText);
+          text = projectLinks(body(sourceText), `${skill.source}/SKILL.md`, skill.source);
+        } else if (suffix.endsWith('.md')) {
+          files.set(suffix, projectLinks(contents.toString('utf8'), `${skill.source}/${suffix}`, skill.source));
         } else files.set(suffix, contents);
       }
       closeSharedModules(shared);
@@ -192,11 +204,11 @@ export function buildBundles({
         const command = commands.get(name);
         const commandText = readFileSync(assertSourcePath(command.source, 'file'), 'utf8');
         const purpose = frontmatterField(commandText, 'description') ?? `AI-KIDO ${name} command`;
-        files.set(`commands/${name}.md`, commandText);
         const directory = posix.dirname(command.source);
+        files.set(`commands/${name}.md`, projectLinks(commandText, command.source, `${directory}/references`));
         for (const reference of commandReferences(commandText)) {
           const path = posix.normalize(posix.join(directory, reference));
-          files.set(`commands/${reference}`, readFileSync(assertSourcePath(path, 'file')));
+          files.set(`commands/${reference}`, projectLinks(readFileSync(assertSourcePath(path, 'file'), 'utf8'), path, `${directory}/references`));
         }
         text += `| [${name}](commands/${name}.md) | ${purpose.replaceAll('|', '\\|')} |\n`;
         commandMap.push({ command: name, skill: bundle.name, purpose });
@@ -224,7 +236,28 @@ export function buildBundles({
   outputs.unshift(...emit(bundles.entry.name, bundles.entry, bundles.entry.description,
     'AGENTS.md entry and command map', entryText, new Map([['references/command-map.md', map]])));
   skills.sort((a, b) => (a.name < b.name ? -1 : 1));
-  return { outputs, skills, commandMap: map };
+  // D4: each grouped Skill is evaluated by the suites of what it serves (distribution/evals/baseline).
+  const suite = (id) => existsSync(join(repo, 'distribution/evals/baseline', `${id}.json`));
+  const evaluations = Object.fromEntries([
+    [bundles.entry.name, ['agent-agent-aikido-helper'].filter(suite)],
+    ...bundles.bundles.map((bundle) => [bundle.name, [
+      ...(bundle.systemSkill ? [`skill-${bundle.systemSkill}`] : []),
+      ...(bundle.commands ?? []).filter((name) => appliesToHost(commands.get(name), hostId)).map((name) => `command-${name}`),
+    ].filter(suite)]),
+  ].sort(([a], [b]) => (a < b ? -1 : 1)));
+  const evals = `${JSON.stringify({
+    schemaVersion: 1,
+    host: hostId,
+    suites: 'distribution/evals/baseline/<id>.json',
+    skills: evaluations,
+    trustAndSafety: [
+      'every Skill description states when not to use it (Do NOT use)',
+      'no script writes into its own Skill folder (packed runtime refuses it)',
+      'destructive commands keep their preview and plan-ID confirmation (copied verbatim)',
+      'no Skill depends on network access or on another Skill folder',
+    ],
+  }, null, 2)}\n`;
+  return { outputs, skills, commandMap: map, evals };
 }
 
 export function bundleManifest(version, hostId, skills) {
