@@ -920,7 +920,7 @@ export function auditCli({ root = process.cwd(), hostId, env = process.env, repa
   if (rootInfo.isSymbolicLink() || !rootInfo.isDirectory()) throw new Error('Workspace root must be a real directory.');
   const workspaceRoot = realpathSync(resolvedRoot);
   const host = resolveHost({ hostId, env, catalog });
-  const { featureFlags, kimono } = detectHostFeatures(env, { rtk: host.id === 'zoo-code' || detectFeatures });
+  const { featureFlags, kimono, features } = detectHostFeatures(env, { rtk: host.id === 'zoo-code' || detectFeatures });
   const plan = [];
   const unsupported = [];
   const lock = host.workspace ? projectLock(workspaceRoot) : null;
@@ -964,6 +964,7 @@ export function auditCli({ root = process.cwd(), hostId, env = process.env, repa
     applied: repair && !dryRun,
     featureFlags,
     kimono,
+    features,
     nodeRuntime: inspectNodeRuntime(),
     created: group('create'),
     updated: group('update'),

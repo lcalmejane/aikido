@@ -160,6 +160,7 @@
     "prompts/hard_points/system/optimize/eval-run.mjs",
     "prompts/hard_points/system/optimize/eval-run.test.mjs",
     "prompts/hard_points/system/optimize/families.json",
+    "prompts/hard_points/system/optimize/feature-status.test.mjs",
     "prompts/hard_points/system/optimize/learned-budget.mjs",
     "prompts/hard_points/system/optimize/learned-budget.test.mjs",
     "prompts/hard_points/system/optimize/markdown.mjs",

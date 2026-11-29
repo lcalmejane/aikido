@@ -72,7 +72,8 @@ over generating `index.json`: it answers in a few hundred tokens and reflects th
 caller's own snapshot. Apply the
 [Kimono capability gate](../search/SKILL.md#kimono-capability-gate); this tool
 needs `aikido_snapshot` and `aikido_structure` (possibly namespaced), discovered
-from the executor's real tools, never assumed.
+from the executor's real tools, never assumed. When absent, report Kimono OFF or
+unknown with the runtime reason, then use the local index.
 
 1. `aikido_snapshot` `begin`, then `aikido_structure` with `snapshotId`, `path`
    (subtree, no glob), `depth`, `type`, `idx` or `format: "text"` as needed.

@@ -94,6 +94,8 @@ exposed provider or `OFF` for a supplied inventory without one. Missing inventor
 means `unknown`, not `OFF`; it never overwrites a previously saved Kimono flag.
 Flags are machine-local in `.aikido/state/features.json`, not the portable lock.
 Normal `/check-cli` can refresh this flag; `--dry-run` never writes it.
+Every report states RTK and Kimono as ON, OFF or unknown; OFF and unknown
+carry the runtime `features.<name>.reason`, never a silent omission.
 Run detection previews before proposing optimization, and refresh after approval
 before applying changes. Never bake one machine's ON flag into generated prompts.
 
