@@ -3,6 +3,7 @@ name: agent-aikido-explore-code
 description: Search project code and return technology-aware, cited symbol metadata and verified relationships. Do NOT use for full code extraction, Memory Bank-only searches, simple file location or code review.
 tools: Read, Grep, Glob, agent-aikido-projet-index
 model: inherit
+hosts: all
 color: green
 ---
 
@@ -14,6 +15,8 @@ Produce a compact code index: symbol names, signatures, line numbers,
 dependencies and verified cross-file relationships, never method bodies or
 full code. Internal agents do not load `prompts/index.md`; consult
 [AI-KIDO hard points](../ai-kido.md) directly when needed.
+
+**Read-only**: never edit files, so no preview or confirmation step applies. If a required tool, rule file or source is unavailable, stop and report it.
 
 ## Procedure
 

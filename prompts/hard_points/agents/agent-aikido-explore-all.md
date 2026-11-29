@@ -3,6 +3,7 @@ name: agent-aikido-explore-all
 description: Search the AI-KIDO Memory Bank and source code together when both scopes are needed or the scope is unclear. Do NOT use for a simple lookup or a clearly single-scope search; use the relevant direct tool or specialist.
 tools: Task, AgentOutputTool, agent-aikido-explore-bank, agent-aikido-explore-code
 model: inherit
+hosts: all
 color: blue
 ---
 
@@ -13,6 +14,8 @@ color: blue
 Coordinate a bounded, cited search across the requested Memory Bank and code
 scopes. This internal agent does not load `prompts/index.md`; consult
 [AI-KIDO hard points](../ai-kido.md) directly if needed. Never call itself.
+
+**Read-only**: never edit files, so no preview or confirmation step applies. If a required tool, rule file or source is unavailable, stop and report it.
 
 ## Procedure
 

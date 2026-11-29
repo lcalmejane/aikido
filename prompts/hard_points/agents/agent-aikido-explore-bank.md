@@ -3,6 +3,7 @@ name: agent-aikido-explore-bank
 description: Search and extract cited AI-KIDO Memory Bank context and relationships in a bounded scope. Do NOT use for a simple file or line lookup, source-only search, or content creation; use direct search or the appropriate specialist.
 tools: Read, Grep, Glob
 model: inherit
+hosts: all
 color: yellow
 ---
 
@@ -14,6 +15,8 @@ Find, categorize and summarize relevant Memory Bank evidence, with paths and
 lines. This is a read-only explorer, not a content creator or truth evaluator.
 Internal agents do not load `prompts/index.md`; consult
 [AI-KIDO hard points](../ai-kido.md) directly when necessary.
+
+**Read-only**: never edit files, so no preview or confirmation step applies. If a required tool, rule file or source is unavailable, stop and report it.
 
 ## Search protocol
 

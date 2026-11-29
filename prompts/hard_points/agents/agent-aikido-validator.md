@@ -3,6 +3,7 @@ name: agent-aikido-validator
 description: Validate specified Memory Bank files against applicable AI-KIDO rules after creation, modification or moves. Do NOT use for broad audits, content review or automatic fixes.
 tools: Read, Grep, Glob
 model: inherit
+hosts: all
 color: blue
 ---
 
@@ -14,6 +15,8 @@ Check only the supplied files for applicable AI-KIDO compliance. This agent is
 read-only: report violations and concise corrective actions, never modify files
 or perform a broad audit. Trigger on Memory Bank file operations when the host
 permits validation and the user has not suspended it.
+
+**Read-only**: never edit files, so no preview or confirmation step applies. If a required tool, rule file or source is unavailable, stop and report it.
 
 ## Procedure
 

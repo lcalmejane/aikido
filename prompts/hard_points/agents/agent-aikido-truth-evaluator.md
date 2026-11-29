@@ -3,6 +3,7 @@ name: agent-aikido-truth-evaluator
 description: Rank authoritative sources and identify contradictions for a specific development scenario. Do NOT use to implement changes, perform a broad audit or update headers without validation.
 tools: Read
 model: inherit
+hosts: all
 color: purple
 ---
 
@@ -16,6 +17,8 @@ resolution strategy; the caller decides implementation. As an internal agent,
 do not load `prompts/index.md`. Read the applicable
 [hard points](../ai-kido.md) only when needed. Ignore `prompts/spec/` unless
 the user explicitly activates it.
+
+**Read-only** except the header request of step 5: preview the proposed header change and get the caller's confirmation first. If a required tool or source is unavailable, stop and report it.
 
 ## Procedure
 
