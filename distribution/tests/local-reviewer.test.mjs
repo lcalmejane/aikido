@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { parseDecision, review } from '../evals/adapters/local-reviewer.mjs';
+import { boundCall, parseDecision, review } from '../evals/adapters/local-reviewer.mjs';
 
 const request = { schemaVersion: 'aikido-eval-review-request/1', prompt: 'instructions',
   input: 'question', output: 'answer', expected: { rubric: 'explain the answer' },
@@ -87,4 +87,42 @@ test('reviewer retries without response_format when the provider rejects it', as
   const result = await review(request, { evidenceDir: dir, fetcher, apiKey: 'test-key' });
   assert.equal(result.status, 'reviewed');
   assert.deepEqual(formats, ['json_object', null]);
+});
+
+test('a malformed JSON verdict is re-emitted without the failing template', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'aikido-review-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const prompts = [];
+  const fetcher = async (url, options) => {
+    const body = JSON.parse(options.body);
+    prompts.push(body.messages.at(-1).content);
+    const content = prompts.length === 1 ? '{"passed":true,"evidenceSufficient":true,"findings":[' : JSON.stringify(decision);
+    return Response.json({ model: 'qwen/qwen3:free', choices: [{ finish_reason: 'stop', message: { content } }] });
+  };
+  const result = await review(request, { evidenceDir: dir, fetcher, apiKey: 'test-key' });
+  assert.equal(result.passed, true);
+  assert.match(prompts[1], /Re-emit the same verdict/);
+  assert.doesNotMatch(prompts[1], /"passed":false/);
+});
+
+test('a garbled end of the fixed review object is read field by field', () => {
+  const fixed = parseDecision('{"passed":true,"evidenceSufficient":true,"citations":[0],"findings":["Supported."' + ',"]}', 1);
+  assert.deepEqual(fixed.findings, ['Supported.']);
+  const cut = parseDecision('{"passed":false,"evidenceSufficient":true,"findings":["Wrong tool."' + ',"]}', 1);
+  assert.deepEqual([cut.passed, cut.citations], [false, []]);
+  const quote = parseDecision('{"passed":false,"evidenceSufficient":true,"findings":["Out of scope."]' + ',citations":[0]}', 1);
+  assert.deepEqual(quote.citations, [0]);
+  const bare = parseDecision('{"passed":false,"evidenceSufficient":false,"findings":["Too many reads."' + ',citations:[0]}', 1);
+  assert.deepEqual(bare.citations, [0]);
+  const doubled = parseDecision('{"passed":true,"evidenceSufficient":true,"findings":["Scoped."' + '"],"citations":[0]}', 1);
+  assert.deepEqual(doubled.findings, ['Scoped.']);
+  assert.throws(() => parseDecision('{"passed":true,"findings":["x",', 1), /not JSON/);
+  assert.deepEqual(parseDecision('{"passed":false,"evidenceSufficient":true,"findings":["Out of scope."]}', 1).citations, []);
+  assert.throws(() => parseDecision('{"passed":true,"evidenceSufficient":true,"findings":["Ok."]}', 1), /Invalid reviewer decision/);
+});
+
+test('tool outputs sent to the reviewer are bounded and marked', () => {
+  const call = boundCall({ name: 'read', status: 'ok', input: {}, output: 'x'.repeat(50), index: 0 }, 10);
+  assert.match(call.output, /^x{10}… \[truncated for review: 40 more characters\]$/);
+  assert.equal(boundCall({ name: 'read', output: 'short' }, 10).output, 'short');
 });

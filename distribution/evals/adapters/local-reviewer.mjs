@@ -29,11 +29,49 @@ Return only JSON: {"passed":boolean,"evidenceSufficient":boolean,"findings":[non
 least one specific justification, even when passed is true. Cite only the explicit index values
 present in toolTrace; if it is empty, citations must be empty. Do not execute or invoke tools.`;
 
+// Large traces overflow a local reviewer's context (and crash some backends): bound each tool output.
+const maxToolChars = Number(process.env.AIKIDO_REVIEW_MAX_TOOL_CHARS ?? 1000);
+export function boundCall(call, limit = maxToolChars) {
+  const bounded = { ...call };
+  for (const key of ['output', 'result']) {
+    const value = typeof bounded[key] === 'string' ? bounded[key] : bounded[key] === undefined ? undefined : JSON.stringify(bounded[key]);
+    if (value !== undefined && value.length > limit) {
+      bounded[key] = `${value.slice(0, limit)}… [truncated for review: ${value.length - limit} more characters]`;
+    }
+  }
+  return bounded;
+}
+
+// Local models garble the end of the fixed review object (missing quotes, commas or braces around
+// `citations`). Read only its four known fields; anything less is rejected. Validation still follows.
+export function salvageDecision(text) {
+  if (!text.trimStart().startsWith('{')) return null;
+  const flag = key => text.match(new RegExp(`"?${key}"?\\s*:\\s*(true|false)`))?.[1];
+  const passed = flag('passed');
+  const evidenceSufficient = flag('evidenceSufficient');
+  const start = text.search(/"?findings"?\s*:\s*\[/);
+  if (passed === undefined || evidenceSufficient === undefined || start === -1) return null;
+  const citeAt = text.slice(start).search(/[,\s"]citations"?\s*:/);
+  const body = citeAt === -1 ? text.slice(start) : text.slice(start, start + citeAt + 1);
+  const findings = [...body.matchAll(/"((?:[^"\\]|\\.)*)"/g)].slice(1)
+    .map(match => { try { return JSON.parse(`"${match[1]}"`); } catch { return null; } })
+    .filter(item => typeof item === 'string' && /[\p{L}\p{N}]/u.test(item));
+  const list = citeAt === -1 ? null : text.slice(start + citeAt).match(/:\s*\[([\d,\s]*)\]/);
+  const citations = list ? list[1].split(',').map(item => item.trim()).filter(Boolean).map(Number) : [];
+  if (!findings.length) return null;
+  return { passed: passed === 'true', evidenceSufficient: evidenceSufficient === 'true', findings, citations };
+}
+
 export function parseDecision(text, toolCount) {
   let decision;
   const fenced = text.trim().match(/^```json\s*\n([\s\S]*?)\n```$/i);
-  try { decision = JSON.parse(fenced ? fenced[1] : text); } catch { throw new Error('Reviewer response is not JSON'); }
+  const raw = fenced ? fenced[1] : text;
+  try { decision = JSON.parse(raw); } catch {
+    decision = salvageDecision(raw);
+    if (!decision) throw new Error('Reviewer response is not JSON');
+  }
   // A failing verdict needs no evidence pointer: drop out-of-range citations instead of rejecting it.
+  if (decision?.passed === false && decision.citations === undefined) decision.citations = [];
   if (decision?.passed === false && Array.isArray(decision.citations)) {
     decision.citations = decision.citations.filter(index => Number.isSafeInteger(index) && index >= 0 && index < toolCount);
   }
@@ -64,7 +102,7 @@ export async function review(request, { evidenceDir, fetcher = fetch, apiKey }) 
   // A weak routed model may answer as the agent instead of judging: correct it in-conversation (the
   // request changes, so a gateway cache cannot replay the same wrong answer) before giving up.
   const messages = [{ role: 'system', content: system }, { role: 'user', content: JSON.stringify({
-    ...request, toolTrace: request.toolTrace.map((call, index) => ({ ...call, index })),
+    ...request, toolTrace: request.toolTrace.map((call, index) => boundCall({ ...call, index })),
   }) }];
   let decision, data, servedModel;
   let jsonMode = true; // dropped for providers that reject response_format (e.g. edge0-infer: text.format)
@@ -97,8 +135,12 @@ export async function review(request, { evidenceDir, fetcher = fetch, apiKey }) 
       break;
     } catch (error) {
       if (attempt < 3) {
+        const malformed = error.message === 'Reviewer response is not JSON'
+          && /^\s*(```json\s*)?\{\s*"passed"/.test(data.choices[0].message.content);
         messages.push({ role: 'assistant', content: data.choices[0].message.content },
-          { role: 'user', content: `That is not a review (${error.message}). You are the evaluator, not the agent: do not act or call tools. Return only this JSON object, with exactly these keys and your own values: {"passed":false,"evidenceSufficient":true,"findings":["one short finding per rubric point"],"citations":[0]} — citations are indexes into toolTrace (use [] when there is none); passed requires evidenceSufficient.` });
+          { role: 'user', content: malformed
+            ? 'Your review is not valid JSON. Re-emit the same verdict as one valid JSON object with the same keys (passed, evidenceSufficient, findings, citations); keep at most 5 short findings. Return only the JSON.'
+            : `That is not a review (${error.message}). You are the evaluator, not the agent: do not act or call tools. Return only this JSON object, with exactly these keys and your own values: {"passed":false,"evidenceSufficient":true,"findings":["one short finding per rubric point"],"citations":[0]} — citations are indexes into toolTrace (use [] when there is none); passed requires evidenceSufficient.` });
         continue;
       }
       const artifact = `review-error-${randomUUID()}`;
