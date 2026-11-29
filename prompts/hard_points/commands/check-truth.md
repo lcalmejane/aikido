@@ -1,5 +1,6 @@
 ---
 description: Check scoped Memory Bank documentation against its sources, report drift and optionally remediate approved findings. Do NOT use for a general AI-KIDO compliance audit or an update migration.
+hosts: all
 ---
 
 # /check-truth
@@ -10,6 +11,8 @@ Compare documentation with its authoritative sources, identify conflicts and
 missing documentation, and propose evidence-based corrections. A check does
 not itself authorize rewriting content. `--dry-run` performs no writes,
 including headers and reports.
+
+**Preview and confirmation**: every write follows the preview and explicit approval steps below; nothing is written before approval. If a required tool, CLI, rule file or source is unavailable, stop and report it.
 
 ## Usage and scope
 

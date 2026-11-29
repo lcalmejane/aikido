@@ -1,5 +1,6 @@
 ---
 description: "Create or update a domain-organized project business glossary from cited sources. Do NOT use for a general AI-KIDO glossary or RACI initialization."
+hosts: all
 ---
 
 # /init-glossaire
@@ -10,6 +11,8 @@ Create or update business glossaries under `prompts/gen/concepts/glossaires/`,
 organized by domain and expert persona. Require an initialized Memory Bank and
 accessible business sources. Preserve existing content and never present
 unverified source credibility or compliance as measured.
+
+**Preview and confirmation**: every write follows the preview and explicit approval steps below; nothing is written before approval. If a required tool, CLI, rule file or source is unavailable, stop and report it.
 
 ## Procedure
 

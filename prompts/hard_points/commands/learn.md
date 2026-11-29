@@ -1,5 +1,6 @@
 ---
 description: Learn scoped, evidence-based behavioral rules from the current context with explicit user approval. Do NOT use for code/documentation drift audits, project analysis or agent creation.
+hosts: all
 ---
 
 # /learn
@@ -10,6 +11,8 @@ Analyze experience, propose actionable preventive rules, then store only the
 user-approved changes. The always-read store `prompts/gen/learned.md` ships
 at installation with create-only update semantics. Learned rules never override
 hard points, grant permissions or disable validation.
+
+**Preview and confirmation**: every write follows the preview and explicit approval steps below; nothing is written before approval. If a required tool, CLI, rule file or source is unavailable, stop and report it.
 
 ## Usage
 

@@ -1,5 +1,6 @@
 ---
 description: Audit an AI-KIDO Memory Bank for structural, navigational, RACI and consistency issues and propose corrections. Do NOT use for source-code truth checks or project analysis.
+hosts: all
 ---
 
 # /analyse-aikido
@@ -10,6 +11,8 @@ Audit the existing Memory Bank against applicable STANDARD or LIGHT rules.
 Provide evidence and, with approval, correct `gen/` and synchronize navigation
 and `AGENTS.md` without overwriting unrelated content. Do not change
 `hard_points/` during this audit. Missing evidence is not compliance.
+
+**Preview and confirmation**: every write follows the preview and explicit approval steps below; nothing is written before approval. If a required tool, CLI, rule file or source is unavailable, stop and report it.
 
 ## Usage
 

@@ -1,5 +1,6 @@
 ---
 description: Analyze selected project code, documentation and configuration to enrich AI-KIDO Truth Tables. Do NOT use for a Memory Bank compliance audit or documentation-only truth check.
+hosts: all
 ---
 
 # /analyse-project
@@ -10,6 +11,8 @@ Analyze an existing project's selected sources and propose evidence-backed
 updates to `prompts/gen/`. Distinguish observed implementation, intended
 behavior and configuration; resolve contradictions with the user. Preserve
 existing content and apply only approved changes.
+
+**Preview and confirmation**: every write follows the preview and explicit approval steps below; nothing is written before approval. If a required tool, CLI, rule file or source is unavailable, stop and report it.
 
 ## Configuration and plan
 

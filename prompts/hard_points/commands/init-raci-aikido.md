@@ -1,5 +1,6 @@
 ---
 description: Initialize a team RACI and role-based Memory Bank organization in STANDARD or LIGHT mode. Do NOT use for document classification or ordinary content creation.
+hosts: all
 ---
 
 # /init-raci-aikido
@@ -10,6 +11,8 @@ Gather or analyze team roles, activities and knowledge domains; propose a RACI
 and mode-appropriate structure; create only the approved specification and
 navigation changes. Preserve existing project content. Treat RACI assignments
 as proposals until the user validates them.
+
+**Preview and confirmation**: every write follows the preview and explicit approval steps below; nothing is written before approval. If a required tool, CLI, rule file or source is unavailable, stop and report it.
 
 ## Procedure
 

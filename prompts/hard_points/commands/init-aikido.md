@@ -1,5 +1,6 @@
 ---
 description: Initialize or enrich a project's AI-KIDO Memory Bank in STANDARD or LIGHT mode. Do NOT use for upgrades, a full project audit or persona creation.
+hosts: all
 ---
 
 # /init-aikido
@@ -10,6 +11,8 @@ Initialize fundamental concepts, techniques, use cases and navigation from
 approved project evidence. Preserve existing content; do not create personas.
 Execute with available host tools, without generating shell scripts. Preview
 and obtain approval before modifying or replacing existing files.
+
+**Preview and confirmation**: every write follows the preview and explicit approval steps below; nothing is written before approval. If a required tool, CLI, rule file or source is unavailable, stop and report it.
 
 ## Procedure
 

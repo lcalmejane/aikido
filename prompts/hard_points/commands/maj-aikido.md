@@ -1,6 +1,7 @@
 ---
 name: maj-aikido
 description: "Update or synchronize AI-KIDO with reviewed sources and approved plans. Do NOT use to initialize a new project."
+hosts: all
 ---
 
 # /maj-aikido
@@ -14,6 +15,8 @@ source. Preserve local content, execute only the authorized applicable route
 and report verified results. Never execute a blocked or historical plan, infer
 success from a prepared request, or confuse adopting an installation with
 updating it.
+
+**Preview and confirmation**: every write follows the preview and explicit approval steps below; nothing is written before approval. If a required tool, CLI, rule file or source is unavailable, stop and report it.
 
 ## Usage and preparation
 
