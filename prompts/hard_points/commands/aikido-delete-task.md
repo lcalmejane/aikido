@@ -1,7 +1,10 @@
 ---
 description: Permanently delete a finished, cancelled or archived private task. Do NOT use for running or waiting tasks (stop them first) or editing card files.
+hosts: all
 ---
 
 # /aikido-delete-task
 
-Show the card with `aikido task show <id>`, ask the user to confirm, then run `aikido task delete <id> --confirm`. A running or scheduled task must be stopped or cancelled first. Deletion cannot be undone.
+Apply the [aikido-tasks skill](../system/aikido-tasks/SKILL.md).
+
+Preview the card with `aikido task show <id>`, ask the user to confirm its ID, then run `aikido task delete <id> --confirm`. A running or scheduled task must be stopped or cancelled first. Deletion cannot be undone. If the `aikido` CLI and the installed `task.mjs` (Node 24+) are both unavailable, stop and report it; do not edit card files by hand.

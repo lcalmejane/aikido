@@ -1,10 +1,13 @@
 ---
 description: Launch an explicitly requested private task through a verified authenticated host action. Do NOT use for creating a plan, scheduling for later or resuming a waiting task.
+hosts: all
 ---
 
 # /aikido-launch-task
 
 ## Fiche
+
+Apply the [aikido-tasks skill](../system/aikido-tasks/SKILL.md).
 
 Use this only when the user explicitly asks to launch or execute a task. Ordinary
 conversation, analysis or implementation requests stay in the current
@@ -18,9 +21,9 @@ conversation unless the user asks for a task card.
 2. Discover the current host's actual authenticated task-action capability.
    The host must authenticate the actor and bind project/session scope itself.
    Select Core Agent only if the live Core descriptor advertises that exact
-   enabled target. Copilot Cloud is unavailable/disabled; do not substitute a
-   provider, AI Hub, Kimono MCP or local runner.
-3. If no real host launch adapter is exposed, stop and report that launch is
+   enabled target. A disabled target is never replaced by another provider,
+   AI Hub, Kimono MCP or local runner.
+3. If a real host launch adapter is unavailable, stop and report that launch is
    unavailable. Do not create a partial card, infer an MCP tool name, or claim
    that a prepared request was dispatched.
 4. Keep the prompt in a private file outside the checkout; never put it in
@@ -29,8 +32,8 @@ conversation unless the user asks for a task card.
    files, but it does not authenticate, invoke the host or launch work.
 5. Include the selected `workflowId` and `workflowVersion` in the create
    envelope. `task-service/1` create accepts these fields and Core validates
-   that the pinned workflow exists. Show the title, agent/provider, exact
-   workflow ID/version, scope and target for confirmation before invoking the
+   that the pinned workflow exists. Show a preview (title, agent/provider, exact
+   workflow ID/version, scope and target) and ask for confirmation before invoking the
    discovered authenticated action. If Core rejects an unavailable workflow,
    do not silently fall back; obtain an explicit selection and use a new
    submission ID.

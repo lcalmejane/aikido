@@ -49,3 +49,5 @@ Run through `aikido task workflow <op>` (Node 24+), or the Core Agent MCP tools 
 3. Before saving, `test` must report `complete: true` (every state covered, no stuck path).
 4. Save with `aikido task workflow save` or the `workflow_save` tool; publishing to a
    remote Core Agent is a separate, confirmed step.
+5. Before any save, show a preview (diagram, diff, `test` report) and get the user's confirmation.
+6. If the `aikido` CLI and the Core Agent workflow tools are both unavailable, stop and report it.

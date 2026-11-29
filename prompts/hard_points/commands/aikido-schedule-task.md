@@ -1,10 +1,13 @@
 ---
 description: Schedule an explicitly requested private task through a verified authenticated Core host action. Do NOT use for immediate launches or recurring cloud schedules outside the Task Store.
+hosts: all
 ---
 
 # /aikido-schedule-task
 
 ## Fiche
+
+Apply the [aikido-tasks skill](../system/aikido-tasks/SKILL.md).
 
 Use this only when the user explicitly asks to create and schedule a task.
 Ordinary conversation stays in the current conversation. For immediate
@@ -20,14 +23,15 @@ resident AI-KIDO scheduler.
 2. Discover the live authenticated `task-service/1` descriptor and current
    project/session scope from the host. Proceed only when commands and
    scheduling are enabled and `core-agent` is explicitly advertised as an
-   enabled Core target. Copilot Cloud remains disabled; other providers,
-   AI Hubs and Kimono MCP are not substitutes.
-3. If no real authenticated host command adapter is exposed, stop before
+   enabled Core target. A disabled target is never replaced by another provider,
+   AI Hub or Kimono MCP.
+3. If a real authenticated host command adapter is unavailable, stop before
    mutation and report scheduling unavailable. Do not invent a tool name or
    claim that the local Task Store CLI can schedule remote work.
 4. Store prompt and schedule inputs in private files outside the checkout, not
    argv. `aikido task host-command prepare-create` emits a typed create command
    envelope; invoke it through the discovered authenticated host adapter and
+   after a preview of title, workflow, date and timezone confirmed by the user;
    retain its actual matching `task-command-result/1` acknowledgement. Then
    run `aikido task host-command prepare-schedule` with that result (or a fresh
    authenticated `task-snapshot/1` after a definite rejection) to prepare the

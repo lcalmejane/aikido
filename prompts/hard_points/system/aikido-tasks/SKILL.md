@@ -31,7 +31,9 @@ which needs an execution host. `--local` forces local operation.
 | Move waiting local cards to the Core Agent | `task sync --confirm` |
 
 Keep prompts in private files outside the checkout. Launching requires an explicit
-user request. Confirm with the user before `delete` and `sync`.
+user request. Before any change (`launch`, `schedule`, `stop`, `resume`, `delete`, `sync`),
+show a preview (`task show <id>`, `task list`) and get the user's confirmation.
+If the `aikido` CLI and the installed `task.mjs` (Node 24+) are both unavailable, stop and report it; do not edit card files by hand.
 
 ## Workflows
 

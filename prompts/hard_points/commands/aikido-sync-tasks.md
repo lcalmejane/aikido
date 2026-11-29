@@ -1,7 +1,10 @@
 ---
 description: Move waiting local cards to the Core Agent. Do NOT use for launching work or syncing running cards.
+hosts: all
 ---
 
 # /aikido-sync-tasks
 
-Run `aikido task host status`, then ask the user to confirm and run `aikido task sync --confirm`. Waiting local cards are created on the Core Agent and cancelled locally. Running the command twice creates no duplicate.
+Apply the [aikido-tasks skill](../system/aikido-tasks/SKILL.md).
+
+Run `aikido task host status` and preview the waiting cards with `aikido task list --state waiting`, then ask the user to confirm and run `aikido task sync --confirm`. Waiting local cards are created on the Core Agent and cancelled locally. Running the command twice creates no duplicate. If the `aikido` CLI and the installed `task.mjs` (Node 24+) are both unavailable, stop and report it; do not edit card files by hand.

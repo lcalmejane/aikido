@@ -1,10 +1,13 @@
 ---
 description: Create and register an immutable declarative AI-KIDO workflow version. Do NOT use for workflow/2 drafts edited by hand; use /workflow-new.
+hosts: all
 ---
 
 # /aikido-create-workflow
 
 ## Fiche
+
+Apply the [aikido-workflow skill](../system/aikido-workflow/SKILL.md).
 
 1. Define a `workflow/2` definition (a `.workflow.md` file or its JSON block) with a
    stable `id`, semantic `version`, an `entry` state and reachable states ending on a
@@ -18,8 +21,9 @@ description: Create and register an immutable declarative AI-KIDO workflow versi
    is present and the knowledge base otherwise:
    `aikido task workflow save --file <draft-json>`. Check the route with
    `aikido task host status`.
-4. Show the resulting `id`, version and SHA-256 snapshot. A published version
+4. Before saving, show a preview (diagram and `test` report) and ask the user to confirm. Show the resulting `id`, version and SHA-256 snapshot. A published version
    is immutable; changes require a new version.
 5. Do not execute workflow hooks unless a host has registered and authorized
    the referenced module. Hook commands are bounded typed requests, not direct
    file writes.
+6. If the `aikido` CLI and the Core Agent workflow tools are both unavailable, stop and report it.
