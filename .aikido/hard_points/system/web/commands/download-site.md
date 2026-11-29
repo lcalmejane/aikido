@@ -2,6 +2,7 @@
 name: download-site
 description: Downloads a website and converts its content to Markdown Do NOT use for searching the Web or downloading outside the requested prefix.
 category: web
+hosts: all
 ---
 
 # Command: /download-site

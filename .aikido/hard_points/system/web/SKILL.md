@@ -10,7 +10,7 @@ The AI-KIDO **Web Skill** manages interactions with the Web: site downloading, r
 
 ## Metadata
 - **Name**: Web
-- **Version**: 1.5.5
+- **Version**: 1.6.0
 - **Author**: AI-KIDO Team
 - **Category**: system / web
 - **Metadata tokens** ≈ 100

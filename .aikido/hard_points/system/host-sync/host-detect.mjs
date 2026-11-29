@@ -20,6 +20,8 @@ export const HOST_SIGNALS = Object.freeze({
   'roo-code-legacy': { extensions: [/^rooveterinaryinc\.roo-cline-\d/i] },
   'copilot-vscode': { extensions: [/^github\.copilot(?:-chat)?-\d/i] },
 });
+// claude-cowork and copilot-cowork are account or cloud hosts: nothing on this machine proves them,
+// so they are chosen explicitly (catalog.json) and never detected.
 
 // Directories that only one host creates: their presence in the workspace is evidence for that host.
 // Shared ones (.roo, .agents, .github/*) stay hints because they cannot tell the hosts apart.

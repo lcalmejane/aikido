@@ -8,7 +8,7 @@ import {
   agentProfile, agentWrapper, canonicalCommandWrapper, closeSharedModules, nativeCommandWrapper, packageSkillImports,
   PLAN_VALIDATION_MODULES, portableSkill, rebaseMarkdownLinks, rooModes,
 } from '../scripts/build.mjs';
-import { loadCatalog } from './catalog.mjs';
+import { appliesToHost, loadCatalog } from './catalog.mjs';
 import { detectFeatures as detectHostFeatures, planFeatureFlags, toolInventoryEnvironment } from './features.mjs';
 import { inspectNodeRuntime } from './node-runtime.mjs';
 import { LOCK_PATH, MODES, isSafeRelativePath } from './lock.mjs';
@@ -417,7 +417,7 @@ function buildExpected(root, host, catalog, skills, unsupported, lock) {
     }
   };
 
-  for (const command of catalog.commands ?? []) {
+  for (const command of (catalog.commands ?? []).filter((item) => appliesToHost(item, host.id))) {
     try {
       const { text } = canonicalText(command.source);
       const surface = workspace.commands;

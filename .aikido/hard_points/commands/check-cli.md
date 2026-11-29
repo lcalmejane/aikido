@@ -1,7 +1,7 @@
 ---
 name: check-cli
 description: "Audit and safely register all AI-KIDO distribution interfaces for the calling CLI. Do NOT use for installing packages or guessing the host from directories alone."
-hosts: all
+hosts: all !copilot-cowork
 ---
 
 # /check-cli

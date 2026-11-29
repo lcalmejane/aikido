@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { agentProfile, buildDistribution, validateCatalog } from '../scripts/build.mjs';
+import { appliesToHost } from '../lib/catalog.mjs';
 import { validatePackage } from '../lib/package.mjs';
 import { readEntries } from '../../.aikido/hard_points/system/structure/scripts/generate-index-by-path.mjs';
 
@@ -131,7 +132,7 @@ test('catalog lists every canonical command, system skill and agent', () => {
 });
 
 test('a command has exactly one delivery per host and unverified targets stay disabled', () => {
-  const nativeAndFallback = ['native-command', 'native-prompt', 'native-plugin-prompt', 'native-skill-command', 'fallback-skill'];
+  const nativeAndFallback = ['native-command', 'native-prompt', 'native-plugin-prompt', 'native-skill-command', 'fallback-skill', 'bundled-skill'];
   for (const [hostId, host] of Object.entries(catalog.hosts)) {
     if (!host.enabled) {
       assert.ok(['unverified'].includes(host.commandDelivery), hostId);
@@ -144,7 +145,7 @@ test('a command has exactly one delivery per host and unverified targets stay di
     }
   }
   const invalid = structuredClone(catalog);
-  invalid.hosts['copilot-cowork'].enabled = true;
+  Object.assign(invalid.hosts['copilot-cowork'], { commandDelivery: 'unverified', packaging: undefined });
   assert.ok(validateCatalog(invalid).some((error) => error.includes('unverified delivery cannot be enabled')));
 });
 
@@ -191,7 +192,7 @@ test('generated command files follow exactly one declared route per enabled host
   try {
     buildDistribution({ outDir: join(root, 'dist'), catalog, sourceRevision: 'a'.repeat(40) });
     for (const [hostId, host] of Object.entries(catalog.hosts)) {
-      if (!host.enabled) continue;
+      if (!host.enabled || host.packaging === 'bundles') continue;
       const manifestPath = join(root, 'dist', hostId, 'package-manifest.json');
       const packageManifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
       const commandPaths = packageManifest.files.map((entry) => entry.path).filter((path) => {
@@ -205,7 +206,7 @@ test('generated command files follow exactly one declared route per enabled host
           path === `${host.commandTarget}/${command.name}/SKILL.md`
         ));
       });
-      assert.equal(commandPaths.length, catalog.commands.length, `${hostId} should emit one route per command`);
+      assert.equal(commandPaths.length, catalog.commands.filter((command) => appliesToHost(command, hostId)).length, `${hostId} should emit one route per command`);
       assert.equal(new Set(commandPaths).size, commandPaths.length, `${hostId} duplicate command route`);
       assert.equal(packageManifest.commandDelivery, host.commandDelivery);
     }
@@ -385,6 +386,7 @@ test('every enabled host package generates a native wrapper for every agent', ()
       ]) {
         assert.ok(!manifest.payloadFiles.some((entry) => entry.target === removed), `${hostId}: removed ${removed}`);
       }
+      if (!host.agentFormat) continue;
       if (host.agentFormat === 'roomodes') {
         const modes = readFileSync(join(packageRoot, '.roomodes'), 'utf8');
         assert.equal(modes.match(/^  - slug: /gm).length, catalog.agents.length);

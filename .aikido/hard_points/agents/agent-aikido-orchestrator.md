@@ -8,7 +8,7 @@ hosts: all
 
 # AI-KIDO Orchestrator
 
-> **Version**: 1.5.5 | **Date**: 2026-10-09 | **Status**: Active | **Truth Source**: User specification + runtime capabilities + [JSON contract](../system/orchestrator/contract.schema.json)
+> **Version**: 1.6.0 | **Date**: 2026-10-09 | **Status**: Active | **Truth Source**: User specification + runtime capabilities + [JSON contract](../system/orchestrator/contract.schema.json)
 
 ## Fiche
 

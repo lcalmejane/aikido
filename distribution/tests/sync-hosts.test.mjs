@@ -66,7 +66,7 @@ test('explicit hosts override detection and are validated', posixOnly, () => {
   assert.equal(existsSync(join(workspace, '.claude')), false);
   assert.throws(() => syncHosts({ root: workspace, hosts: ['nope'], env: environment, home: sandbox }), /known host ids/);
   assert.throws(() => syncHosts({ root: workspace, hosts: ['claude-cowork'], env: environment, home: sandbox }), /no project-level integration/);
-  assert.throws(() => syncHosts({ root: workspace, hosts: ['copilot-cowork'], env: environment, home: sandbox }), /disabled/);
+  assert.throws(() => syncHosts({ root: workspace, hosts: ['copilot-cowork'], env: environment, home: sandbox }), /no project-level integration/);
 });
 
 test('dry-run and check never write wrappers or state', posixOnly, () => {

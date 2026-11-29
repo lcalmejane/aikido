@@ -8,10 +8,11 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { buildDistribution } from '../scripts/build.mjs';
-import { loadCatalog, renderCatalogEntries } from '../lib/catalog.mjs';
+import { appliesToHost, loadCatalog, renderCatalogEntries } from '../lib/catalog.mjs';
 import { validatePackage } from '../lib/package.mjs';
 
 const catalog = loadCatalog();
+const hostCommands = catalog.commands.filter((command) => appliesToHost(command, 'codex'));
 const validator = '.codex/agents/agent-aikido-validator.toml';
 const command = '.agents/skills/list-command/SKILL.md';
 let workspace;
@@ -80,8 +81,8 @@ test('Codex extracted package exposes discoverable Skills and inherited-permissi
   assert.equal(validatePackage(basePackage).valid, true);
   const manifest = json(basePackage, 'package-manifest.json');
   assert.equal(manifest.files.filter((entry) => entry.role === 'agent').length, catalog.agents.length);
-  assert.equal(manifest.files.filter((entry) => entry.role === 'command').length, catalog.commands.length);
-  const skills = [...catalog.commands, ...catalog.systemSkills];
+  assert.equal(manifest.files.filter((entry) => entry.role === 'command').length, hostCommands.length);
+  const skills = [...hostCommands, ...catalog.systemSkills];
   for (const skill of skills) {
     const text = read(basePackage, `.agents/skills/${skill.name}/SKILL.md`);
     assert.ok(text.startsWith(`---\nname: ${skill.name}\ndescription: "`), skill.name);

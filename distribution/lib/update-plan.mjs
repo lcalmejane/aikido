@@ -60,7 +60,7 @@ function candidateFromArtifact(packageRoot, artifact, trust = 'verified') {
 function candidatesFromPackage(root, packageRoot, pkg, { mode, hosts, catalog, featureFlags, trust }) {
   const candidates = [];
   for (const artifact of [
-    ...pkg.payloadFiles,
+    ...pkg.payloadFiles.filter((entry) => !entry.modes || entry.modes.includes(mode)),
     ...pkg.projectFiles.filter((entry) => !entry.feature || featureFlags?.[entry.feature] === 'ON'),
   ]) {
     candidates.push(candidateFromArtifact(packageRoot, artifact, trust));

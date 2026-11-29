@@ -6,7 +6,7 @@ import {
   HOSTS, isPrivateTaskStorePath, isPrivateTaskStorePathWithin,
   isPrivateTaskStoreRoot, isSafeRelativePath,
 } from './lock.mjs';
-import { loadCatalog, renderCatalogEntries } from './catalog.mjs';
+import { appliesToHost, loadCatalog, renderCatalogEntries } from './catalog.mjs';
 import { loadManifest, readTemplate, render, selectTemplates, validateManifest } from './templates.mjs';
 
 const DISTRIBUTION_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -248,10 +248,36 @@ export function validatePackage(packageRoot, { catalog = loadCatalog(), trust = 
       error(exception.message);
     }
   }
+  if (catalog.hosts?.[pkg.host]?.packaging === 'bundles') {
+    const budget = catalog.hosts[pkg.host].maxFilesPerSkill ?? Infinity;
+    try {
+      const manifest = readJson(packageFile(root, 'manifest.json'), 'bundle manifest');
+      if (manifest.name !== 'aikido' || manifest.version !== pkg.version || manifest.host !== pkg.host) {
+        error('bundle manifest name, version and host must match the package');
+      }
+      const perSkill = new Map();
+      for (const path of ledger.keys()) {
+        const match = /^skills\/([^/]+)\//.exec(path);
+        if (match) perSkill.set(match[1], (perSkill.get(match[1]) ?? 0) + 1);
+      }
+      for (const skill of manifest.skills ?? []) {
+        if (perSkill.get(skill.name) !== skill.files) error(`bundle Skill file count differs from manifest: ${skill.name}`);
+        if (skill.files > budget) error(`bundle Skill exceeds ${budget} files: ${skill.name}`);
+        if (!ledger.has(`skills/${skill.name}/SKILL.md`)) error(`bundle Skill is missing SKILL.md: ${skill.name}`);
+      }
+      if (perSkill.size !== (manifest.skills ?? []).length) error('bundle manifest must list every packaged Skill');
+      const map = readFileSync(packageFile(root, 'command-map.md'), 'utf8');
+      for (const command of catalog.commands.filter((item) => appliesToHost(item, pkg.host))) {
+        if (!map.includes(`| ${command.name} | `)) error(`command map does not serve: ${command.name}`);
+      }
+    } catch (exception) {
+      error(exception.message);
+    }
+  }
   if (pkg.host === 'claude-cowork') {
     if (readdirSync(root).includes('bin')) error('Cowork plugins must not contain a top-level bin entry');
     const wrappers = [
-      ...catalog.commands.map((item) => ({ ...item, path: `commands/${item.name}.md`, role: 'command' })),
+      ...catalog.commands.filter((item) => appliesToHost(item, pkg.host)).map((item) => ({ ...item, path: `commands/${item.name}.md`, role: 'command' })),
       ...catalog.systemSkills.map((item) => ({
         ...item, source: `${item.source}/SKILL.md`, path: `skills/${item.name}/SKILL.md`, role: 'system-skill',
       })),
@@ -272,7 +298,7 @@ export function validatePackage(packageRoot, { catalog = loadCatalog(), trust = 
         error(`Cowork wrapper metadata, canonical source or execution boundary is missing: ${wrapper.path}`);
       }
     }
-    for (const command of catalog.commands) {
+    for (const command of catalog.commands.filter((item) => appliesToHost(item, pkg.host))) {
       if (ledger.has(`skills/${command.name}/SKILL.md`)) {
         error(`Cowork command must not also be delivered as a fallback Skill: ${command.name}`);
       }
@@ -290,7 +316,7 @@ export function validatePackage(packageRoot, { catalog = loadCatalog(), trust = 
       error(exception.message);
     }
     const host = catalog.hosts['copilot-vscode'];
-    for (const command of catalog.commands) {
+    for (const command of catalog.commands.filter((item) => appliesToHost(item, pkg.host))) {
       const path = `${host.commandTarget}/${command.name}${host.commandSuffix}`;
       const entry = ledger.get(path);
       if (entry?.role !== 'command') error(`VS Code plugin command is missing: ${path}`);
@@ -417,7 +443,7 @@ export function validatePackage(packageRoot, { catalog = loadCatalog(), trust = 
     if (pkg.host === 'antigravity' && !ledger.has('README.md')) error('Antigravity workspace adapter instructions are missing: README.md');
     const projectTargets = new Set(pkg.projectFiles.map((file) => file.target));
     const skillNames = [
-      ...catalog.commands.map((command) => ({ name: command.name, source: command.source, role: 'command' })),
+      ...catalog.commands.filter((item) => appliesToHost(item, pkg.host)).map((command) => ({ name: command.name, source: command.source, role: 'command' })),
       ...catalog.systemSkills.map((skill) => ({ name: skill.name, role: 'system-skill' })),
     ];
     for (const skill of skillNames) {

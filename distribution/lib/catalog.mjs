@@ -21,7 +21,22 @@ const HOST_LABELS = {
   'copilot-cowork': 'Copilot Cowork',
 };
 
+// K1: a command header declares `hosts: all`, `hosts: all !<host> ...` or `hosts: <host>, <host>`.
+// The catalog mirrors it as an optional `hosts` array (absent = all), checked against the header by the build.
+export function parseHostsField(value) {
+  const tokens = String(value ?? '').split(/[\s,]+/).filter(Boolean);
+  if (!tokens.length) throw new Error('hosts: must name at least one host or all');
+  return tokens;
+}
+
+export function appliesToHost(item, hostId) {
+  const tokens = item?.hosts ?? ['all'];
+  if (tokens.includes(`!${hostId}`)) return false;
+  return tokens.includes('all') || tokens.includes(hostId);
+}
+
 function commandInvocation(name, hostId, delivery) {
+  if (delivery === 'bundled-skill') return `ask for \`${name}\` in plain words (bundled Skill)`;
   if (hostId === 'copilot-github') return `ask Copilot to use the \`${name}\` Skill`;
   if (hostId === 'codex') return `\`$${name}\` (Skill; also available in \`/skills\`)`;
   if (hostId === 'kiro-cli') return `\`/${name}\` (Skill)`;
@@ -42,13 +57,17 @@ export function renderCatalogEntries(kind, { hosts = [], catalog = loadCatalog()
       : catalog.systemSkills;
   if (!Array.isArray(items)) throw new Error(`Catalog is missing ${kind}`);
 
-  const rows = items.map((item) => {
+  const visible = kind === 'commands' && hosts.length
+    ? items.filter((item) => hosts.some((hostId) => appliesToHost(item, hostId)))
+    : items;
+  const rows = visible.map((item) => {
     if (!item || typeof item.name !== 'string' || typeof item.source !== 'string') {
       throw new Error(`Invalid ${kind} catalog entry`);
     }
     const detail = kind === 'commands'
       ? hosts
-        .filter((hostId) => catalog.hosts[hostId]?.enabled && catalog.hosts[hostId].commandDelivery !== 'unverified')
+        .filter((hostId) => catalog.hosts[hostId]?.enabled && catalog.hosts[hostId].commandDelivery !== 'unverified'
+          && appliesToHost(item, hostId))
         .map((hostId) => `${HOST_LABELS[hostId] ?? hostId}: ${commandInvocation(item.name, hostId, catalog.hosts[hostId].commandDelivery)}`)
         .join('; ') || 'Invocation depends on the selected host adapter'
       : kind === 'agents'

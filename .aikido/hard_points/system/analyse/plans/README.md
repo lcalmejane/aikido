@@ -1,6 +1,6 @@
 # Analysis Plans — Index
 
-> **Version**: 1.5.5 | **Date**: 2025-12-10 | **Purpose**: Hierarchical Analysis Plan System
+> **Version**: 1.6.0 | **Date**: 2025-12-10 | **Purpose**: Hierarchical Analysis Plan System
 
 ## 📋 Overview
 

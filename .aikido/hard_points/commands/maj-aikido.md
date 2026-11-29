@@ -6,7 +6,7 @@ hosts: all
 
 # /maj-aikido
 
-> **Version**: 1.5.5 | **Architecture**: Modular Plans V2.0 | **Role**: Orchestrator
+> **Version**: 1.6.0 | **Architecture**: Modular Plans V2.0 | **Role**: Orchestrator
 
 ## Fiche
 

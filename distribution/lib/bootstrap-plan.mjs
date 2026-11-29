@@ -277,7 +277,7 @@ export function planBootstrap({
   if (pkg) {
     const seen = new Set(files.map((file) => file.target));
     const artifacts = [
-      ...pkg.payloadFiles,
+      ...pkg.payloadFiles.filter((entry) => !entry.modes || entry.modes.includes(mode)),
       ...pkg.projectFiles.filter((artifact) => !artifact.feature || featureFlags[artifact.feature] === 'ON'),
     ];
     for (const artifact of artifacts) {

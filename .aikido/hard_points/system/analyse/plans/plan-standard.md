@@ -1,6 +1,6 @@
 # Generic Analysis Plan - Standard (Depth 2)
 
-> **Version**: 1.5.5 | **Date**: 2025-12-10 | **Type**: Analysis Plan | **Nature**: Generic | **Depth**: 2 - Standard
+> **Version**: 1.6.0 | **Date**: 2025-12-10 | **Type**: Analysis Plan | **Nature**: Generic | **Depth**: 2 - Standard
 
 ## 📋 Overview
 

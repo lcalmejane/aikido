@@ -41,7 +41,7 @@ function prepare(publish) {
   const revision = publish ? process.env.GITHUB_SHA
     : execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
   if (!/^[a-f0-9]{40}$/.test(revision ?? '')) throw new Error('A full source revision is required');
-  const releaseVersion = publish ? version() : `1.5.0-ci.${process.env.GITHUB_RUN_NUMBER}`;
+  const releaseVersion = publish ? version() : `1.6.0-ci.${process.env.GITHUB_RUN_NUMBER}`;
   if (!publish && !/^\d+$/.test(process.env.GITHUB_RUN_NUMBER ?? '')) throw new Error('GITHUB_RUN_NUMBER is required');
   execute(process.execPath, ['distribution/scripts/prepare-release.mjs', '--out', out, '--revision', revision, '--version', releaseVersion]);
   execute(process.execPath, ['distribution/scripts/prepare-release.mjs', '--verify', out]);

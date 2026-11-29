@@ -1,7 +1,7 @@
 ---
 name: skill-manage
 description: "Search and manage installed skills through an explicitly approved human action. Do NOT use to create a skill or install an MCP server."
-hosts: all
+hosts: all !copilot-cowork
 ---
 
 # /skill-manage

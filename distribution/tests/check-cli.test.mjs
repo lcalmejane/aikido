@@ -7,7 +7,7 @@ import {
 } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { loadCatalog } from '../lib/catalog.mjs';
+import { appliesToHost, loadCatalog } from '../lib/catalog.mjs';
 import { auditCli, parseCheckCliArgs, resolveHost } from '../lib/check-cli.mjs';
 import { blockHash, findBlock } from '../lib/managed-blocks.mjs';
 import { validatePackage } from '../lib/package.mjs';
@@ -67,7 +67,7 @@ function expectedWrapperCount(hostId) {
   const host = catalog.hosts[hostId];
   if (!host.workspace) return 0;
   const local = 1 + commandNames.length + agentNames.length;
-  const commandCount = catalog.commands.length;
+  const commandCount = catalog.commands.filter((command) => appliesToHost(command, hostId)).length;
   const skillCount = host.workspace.skills?.target ? catalog.systemSkills.length : 0;
   const agentCount = host.workspace.agents?.layout === 'modes' ? 1 : catalog.agents.length;
   const instructionCount = hostId === 'claude-code' ? 2 : 1;
@@ -95,7 +95,6 @@ test('host selection requires the actual caller and rejects ambiguous or conflic
   );
   assert.equal(resolveHost({ hostId: 'copilot-vscode', env: {}, catalog }).source, 'override');
   assert.equal(resolveHost({ env: { AIKIDO_HOST: 'zoo-code' }, catalog }).source, 'AIKIDO_HOST');
-  assert.throws(() => resolveHost({ hostId: 'copilot-cowork', env: {}, catalog }), /disabled/);
 });
 
 test('CLI emits structured JSON and refuses to guess its host', () => {
@@ -146,11 +145,11 @@ test('Copilot dry-run plans core distribution and installed skill wrappers witho
     '.github/skills/local-designer/SKILL.md',
   ]);
   assert.ok(result.created.some(({ path }) => path === '.github/prompts/check-cli.prompt.md'));
-  assert.ok(result.created.some(({ path }) => path === '.github/prompts/check-claude.prompt.md'));
+  assert.ok(!result.created.some(({ path }) => path === '.github/prompts/check-claude.prompt.md'));
   assert.ok(result.created.some(({ path }) => path === '.github/agents/agent-aikido-orchestrator.agent.md'));
   assert.ok(result.created.some(({ path }) => path === '.github/skills/orchestrator/SKILL.md'));
   assert.ok(result.created.some(({ path }) => path === 'AGENTS.md'));
-  for (const command of catalog.commands) {
+  for (const command of catalog.commands.filter((item) => appliesToHost(item, "copilot-vscode"))) {
     assert.ok(result.created.some(({ path }) => path === `.github/prompts/${command.name}.prompt.md`), command.name);
   }
   for (const agent of catalog.agents) {
@@ -447,7 +446,9 @@ test('optimization RTK detection reports execution errors instead of persisting 
 
 test('command creation and optimization share the portable RTK gate', () => {
   for (const name of ['create-command', 'optimize-command-with-aikido-agents']) {
-    const command = readFileSync(new URL(`../../.aikido/hard_points/commands/${name}.md`, import.meta.url), 'utf8');
+    const reference = new URL('../../.aikido/hard_points/commands/references/optimize-command-agents.md', import.meta.url);
+    const command = readFileSync(new URL(`../../.aikido/hard_points/commands/${name}.md`, import.meta.url), 'utf8')
+      + (name === 'create-command' ? '' : readFileSync(reference, 'utf8'));
     assert.match(command, /check-cli\.md#rtk-detection-for-command-optimization/);
     assert.match(command, /--check --detect-features --dry-run/);
     assert.match(command, /featureFlags\.rtk/);

@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "comment": "K2/D2: command and system Skill grouping for hosts whose packaging is \"bundles\" (copilot-cowork). Distribution data only: the core keeps one file per command. A bundle with systemSkill reuses that Skill's description; other bundles state their own.",
+  "entry": {
+    "name": "aikido-memory-bank",
+    "category": "productivity",
+    "icon": "BookOpen",
+    "description": "Entry point for the AI-KIDO method in a project that holds an AI-KIDO Memory Bank (AGENTS.md plus a .aikido/ tree). Use when the user asks to \"use AI-KIDO\", \"read the Memory Bank\", \"apply the AI-KIDO hard points\", which aikido skill serves an AI-KIDO command, or which agent persona fits a task. Sets the core rules: read learned.md and ai-kido.md first, enter through .aikido/index.md, hierarchy Hard Points > Truth Tables > personal specs. Do NOT use for projects without an AI-KIDO Memory Bank or for general questions unrelated to AI-KIDO."
+  },
+  "bundles": [
+    { "name": "aikido-analyse", "systemSkill": "analyse", "category": "analysis", "icon": "Brain",
+      "commands": ["create-analyse-plan", "validate-analyse-plan"] },
+    { "name": "aikido-deps", "systemSkill": "aikido-deps", "category": "analysis", "icon": "Box",
+      "commands": ["aikido-deps-check"] },
+    { "name": "aikido-maj", "systemSkill": "maj", "category": "automation", "icon": "ArrowSync",
+      "commands": ["maj-aikido"] },
+    { "name": "aikido-optimize", "systemSkill": "optimize", "category": "productivity", "icon": "Gauge",
+      "commands": ["optimize-command-with-aikido-agents"] },
+    { "name": "aikido-orchestrator", "systemSkill": "orchestrator", "category": "automation", "icon": "Flowchart",
+      "commands": [] },
+    { "name": "aikido-refactoring", "systemSkill": "refactoring", "category": "productivity", "icon": "Wrench",
+      "commands": [] },
+    { "name": "aikido-search", "systemSkill": "search", "category": "research", "icon": "Search",
+      "commands": ["create-search-plan", "validate-search-plan"] },
+    { "name": "aikido-structure", "systemSkill": "structure", "category": "productivity", "icon": "Folder",
+      "commands": ["reindex-projet", "clean-index"] },
+    { "name": "aikido-task-store", "systemSkill": "task-store", "category": "productivity", "icon": "Database",
+      "commands": ["aikido-import-plan"] },
+    { "name": "aikido-tasks", "systemSkill": "aikido-tasks", "category": "productivity", "icon": "TaskListLtr",
+      "commands": ["aikido-show-tasks", "aikido-launch-task", "aikido-schedule-task", "aikido-stop-task",
+        "aikido-resume-task", "aikido-delete-task", "aikido-sync-tasks", "aikido-core-agent-config"] },
+    { "name": "aikido-web", "systemSkill": "web", "category": "research", "icon": "Globe",
+      "commands": ["download-site"] },
+    { "name": "aikido-workflow", "systemSkill": "aikido-workflow", "category": "automation", "icon": "Flow",
+      "commands": ["aikido-show-workflow", "aikido-create-workflow", "workflow-new", "workflow-edit",
+        "workflow-test", "workflow-score", "workflow-publish"] },
+    { "name": "aikido-projet", "category": "productivity", "icon": "BookOpen",
+      "description": "Run the AI-KIDO project and Memory Bank commands: init-aikido, init-glossaire, init-raci-aikido, learn, check-truth, analyse-project, analyse-aikido, show-plan and aikido-plan-task. Use when the user says \"init aikido\", \"initialise le glossaire\", \"init RACI\", \"retiens ça\" or \"learn\", \"vérifie la vérité de la Memory Bank\", \"analyse le projet\", \"montre le plan\" or \"planifie la tâche\". Do NOT use for method updates (use aikido-maj), one search (use aikido-search) or task cards (use aikido-tasks).",
+      "commands": ["init-aikido", "init-glossaire", "init-raci-aikido", "learn", "check-truth", "analyse-project",
+        "analyse-aikido", "show-plan", "aikido-plan-task"] },
+    { "name": "aikido-createur", "category": "productivity", "icon": "Wrench",
+      "description": "Create AI-KIDO building blocks: personas and agent-aikido-* technical agents, commands, skills, agents compiled from a use, and the list of AI-KIDO commands with the aikido-* skill serving each. Use when the user asks to \"create an AI-KIDO persona\", \"create an AI-KIDO command\", \"create a skill\", \"compile an agent from this use case\" or \"list the AI-KIDO commands\". Do NOT use for editing workflow definitions (use aikido-workflow) or optimizing commands (use aikido-optimize).",
+      "commands": ["create-persona", "create-command", "create-skill", "compile-agent-from-use", "list-command"] }
+  ],
+  "notApplicable": {
+    "aikido-review": "Not converted: the host's native code review covers an evidence-based diff review (D10).",
+    "check-claude": "Claude Code only.",
+    "check-cli": "No CLI registration in this host.",
+    "skill-manage": "Replaced by the host's own skills mechanism."
+  }
+}

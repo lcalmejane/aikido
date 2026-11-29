@@ -1,5 +1,5 @@
 # AI-KIDO Log Management
-> Version: 1.5.5 | Date: 2025-11-06 | Status: Active
+> Version: 1.6.0 | Date: 2025-11-06 | Status: Active
 
 ## Overview
 Strict rules for log management in the AI-KIDO ecosystem, including location, format, and test procedures.

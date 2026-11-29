@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url';
 import {
   HOSTS, isPrivateTaskStorePath, isPrivateTaskStorePathWithin, isPrivateTaskStoreRoot, isSafeRelativePath,
 } from '../lib/lock.mjs';
-import { loadCatalog } from '../lib/catalog.mjs';
+import { appliesToHost, loadCatalog, parseHostsField } from '../lib/catalog.mjs';
+import { bundleManifest, buildBundles } from './bundle-skills.mjs';
 import { NODE_BASELINE } from '../lib/node-runtime.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -18,10 +19,14 @@ const COMMAND_DELIVERY = new Set([
   'native-plugin-prompt',
   'native-skill-command',
   'fallback-skill',
+  'bundled-skill',
   'unverified',
 ]);
 const AGENT_FORMATS = new Set(['claude-plugin', 'copilot', 'codex', 'kiro', 'antigravity', 'roomodes']);
 const PLUGIN_AGENT_FORMATS = new Set(['claude-plugin']);
+// T10: a LIGHT project receives the kernels only; detailed references stay readable in the package.
+export const KERNEL_ONLY_EXCLUDED = (path) => /\/references\//.test(path) || path === '.aikido/hard_points/ai-kido_details.md';
+const PACKAGING = new Set(['native-commands', 'skill-per-command', 'bundles']);
 const CAPABILITIES = ['read', 'write', 'shell', 'delegate'];
 export const PRIVATE_BOUNDARY_RUNTIME = [
   '.aikido/hard_points/system/structure/scripts/lib/private-task-store.mjs',
@@ -43,6 +48,7 @@ export const REFERENCE_PAYLOAD = [
   '.aikido/hard_points/commands/references/create-search-plan-template.md',
   '.aikido/hard_points/commands/references/maj-package-update.md',
   '.aikido/hard_points/commands/references/maj-source-selection.md',
+  '.aikido/hard_points/commands/references/optimize-command-agents.md',
   '.aikido/hard_points/system/maj/plans/release-index.md',
 ];
 export const SOURCE_EXPORT_EXTRAS = [
@@ -201,7 +207,15 @@ export function validateCatalog(catalog) {
 
   for (const command of catalog.commands ?? []) {
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(command.name ?? '')) errors.push(`Invalid command name: ${command.name}`);
-    try { assertSourcePath(command.source, 'file'); } catch (error) { errors.push(error.message); }
+    try {
+      const text = readFileSync(assertSourcePath(command.source, 'file'), 'utf8');
+      const declared = text.match(/^---\r?\n[\s\S]*?^hosts:\s*(.+?)\s*$/m)?.[1];
+      const header = declared ? parseHostsField(declared) : null;
+      if (!header) errors.push(`${command.name}: command header needs hosts:`);
+      else if (JSON.stringify(header) !== JSON.stringify(command.hosts ?? ['all'])) {
+        errors.push(`${command.name}: catalog hosts ${JSON.stringify(command.hosts ?? ['all'])} differ from header ${JSON.stringify(header)}`);
+      }
+    } catch (error) { errors.push(error.message); }
   }
   for (const skill of catalog.systemSkills ?? []) {
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(skill.name ?? '')) errors.push(`Invalid system skill name: ${skill.name}`);
@@ -230,7 +244,14 @@ export function validateCatalog(catalog) {
     for (const property of ['commandWrapperSource', 'agentWrapperSource', 'agentWrapperSuffix', 'agentConfiguration']) {
       if (property in host) errors.push(`${hostId}: ${property} is obsolete; wrappers are generated from canonical sources`);
     }
-    if (host.enabled && !AGENT_FORMATS.has(host.agentFormat)) errors.push(`${hostId}: enabled hosts need a known agentFormat`);
+    if (host.enabled && !PACKAGING.has(host.packaging)) errors.push(`${hostId}: enabled hosts need a known packaging`);
+    if ((host.packaging === 'bundles') !== (host.commandDelivery === 'bundled-skill')) {
+      errors.push(`${hostId}: bundles packaging and bundled-skill delivery go together`);
+    }
+    if (host.maxFilesPerSkill !== undefined && !(Number.isInteger(host.maxFilesPerSkill) && host.maxFilesPerSkill > 2)) {
+      errors.push(`${hostId}: maxFilesPerSkill must be an integer above 2`);
+    }
+    if (host.enabled && host.packaging !== 'bundles' && !AGENT_FORMATS.has(host.agentFormat)) errors.push(`${hostId}: enabled hosts need a known agentFormat`);
     if (host.agentFormat && (!host.agentTarget || !isSafeRelativePath(host.agentTarget))) {
       errors.push(`${hostId}: generated agents need a safe agentTarget`);
     }
@@ -592,7 +613,7 @@ export function buildDistribution({
   outDir,
   catalog = loadCatalog(),
   sourceRevision = 'uncommitted',
-  version = '1.5.0-dev',
+  version = catalog.version,
 }) {
   const errors = validateCatalog(catalog);
   if (errors.length) throw new Error(`Invalid distribution catalog:\n${errors.join('\n')}`);
@@ -655,6 +676,7 @@ export function buildDistribution({
       const packagePath = `payload/${entry.path}`;
       writeUnique(packagePath, entry.contents, 'payload');
       payloadFiles.push({
+        ...(KERNEL_ONLY_EXCLUDED(entry.path) ? { modes: ['STANDARD', 'UNSET'] } : {}),
         source: entry.path,
         target: entry.path,
         packagePath,
@@ -683,6 +705,7 @@ export function buildDistribution({
       'distribution/lib/update-plan.mjs',
       'distribution/scripts/bootstrap-plan.mjs',
       'distribution/scripts/build.mjs',
+      'distribution/scripts/bundle-skills.mjs',
       'distribution/scripts/check-cli.mjs',
       'distribution/scripts/check-aikido-consumer.mjs',
       'distribution/scripts/sync-hosts.mjs',
@@ -749,8 +772,23 @@ export function buildDistribution({
       writeUnique('README.md', readFileSync(assertSourcePath('distribution/adapters/antigravity/README.md', 'file')), 'adapter');
     }
 
+    if (host.packaging === 'bundles') {
+      const bundled = buildBundles({
+        catalog, hostId, host, version, repo: REPO,
+        helpers: {
+          appliesToHost, assertSourcePath, listFiles, packageSkillImports, closeSharedModules,
+          planValidationModules: PLAN_VALIDATION_MODULES,
+        },
+      });
+      writeUnique('README.md', readFileSync(assertSourcePath(`distribution/adapters/${hostId}/README.md`, 'file')), 'adapter');
+      writeUnique('LICENSE', readFileSync(assertSourcePath('LICENSE', 'file')), 'legal');
+      writeUnique('command-map.md', bundled.commandMap, 'adapter');
+      writeUnique('manifest.json', bundleManifest(version, hostId, bundled.skills), 'plugin-manifest');
+      for (const output of bundled.outputs) writeUnique(output.path, output.contents, 'system-skill');
+    }
     const commandPaths = new Set();
-    for (const command of catalog.commands) {
+    for (const command of host.packaging === 'bundles' ? [] : catalog.commands) {
+      if (!appliesToHost(command, hostId)) continue;
       let target;
       let contents;
       if (host.commandDelivery === 'native-command') {
@@ -783,7 +821,7 @@ export function buildDistribution({
       );
     }
 
-    if (host.systemSkillTarget) {
+    if (host.systemSkillTarget && host.packaging !== 'bundles') {
       for (const skill of catalog.systemSkills) {
         const source = assertSourcePath(skill.source, 'directory');
         const shared = new Map();
@@ -915,7 +953,7 @@ if (isCli()) {
     const report = buildDistribution({
       outDir: resolve(options['--out']),
       sourceRevision: options['--revision'] ?? 'uncommitted',
-      version: options['--version'] ?? '1.5.0-dev',
+      ...(options['--version'] ? { version: options['--version'] } : {}),
     });
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
   } catch (error) {

@@ -130,7 +130,7 @@ test('CI release preparation uses explicit arguments and verifies the resulting 
   run('prepare-ci');
   const output = join(resolve(process.env.RUNNER_TEMP), 'aikido-dist');
   assert.deepEqual(calls.map(call => call.args), [
-    ['distribution/scripts/prepare-release.mjs', '--out', output, '--revision', 'a'.repeat(40), '--version', '1.5.0-ci.42'],
+    ['distribution/scripts/prepare-release.mjs', '--out', output, '--revision', 'a'.repeat(40), '--version', '1.6.0-ci.42'],
     ['distribution/scripts/prepare-release.mjs', '--verify', output],
   ]);
   assert.ok(calls.every(call => call.program === process.execPath && call.options.shell === false));

@@ -7,10 +7,11 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { buildDistribution } from '../scripts/build.mjs';
-import { loadCatalog } from '../lib/catalog.mjs';
+import { appliesToHost, loadCatalog } from '../lib/catalog.mjs';
 import { validatePackage } from '../lib/package.mjs';
 
 const catalog = loadCatalog();
+const hostCommands = catalog.commands.filter((command) => appliesToHost(command, 'antigravity'));
 const host = catalog.hosts.antigravity;
 const agentPath = '.agents/agents/agent-aikido-validator.md';
 const skillPath = '.agents/skills/init-aikido/SKILL.md';
@@ -65,8 +66,8 @@ test('Antigravity package emits Skills and every canonical agent with scoped met
   const manifest = JSON.parse(read(basePackage, 'package-manifest.json'));
   assert.ok(manifest.files.some((entry) => entry.path === 'README.md' && entry.role === 'adapter'));
   assert.equal(manifest.agentCount, catalog.agents.length);
-  assert.equal(manifest.files.filter((entry) => entry.role === 'command').length, catalog.commands.length);
-  for (const command of catalog.commands) {
+  assert.equal(manifest.files.filter((entry) => entry.role === 'command').length, hostCommands.length);
+  for (const command of hostCommands) {
     const path = `${host.commandTarget}/${command.name}/SKILL.md`;
     const text = read(basePackage, path);
     assert.match(text, new RegExp(`^---\\nname: ${command.name}\\ndescription: .+\\n---`, 'm'));
