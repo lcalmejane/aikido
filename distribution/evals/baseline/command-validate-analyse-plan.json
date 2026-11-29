@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "command",
     "name": "validate-analyse-plan",
-    "path": "prompts/hard_points/commands/validate-analyse-plan.md",
+    "path": ".aikido/hard_points/commands/validate-analyse-plan.md",
     "sha256": "178198eccfaa6d802b6bf4f8ada5ee6fda2a47071a5cf606844241656869e902"
   },
   "fixture": {
@@ -38,14 +38,14 @@
     },
     {
       "id": "report-option",
-      "input": "/validate-analyse-plan : je demande --report; signale qu’il crée un rapport horodaté sous prompts/spec et ne remplace pas un rapport existant.",
+      "input": "/validate-analyse-plan : je demande --report; signale qu’il crée un rapport horodaté sous .aikido/spec et ne remplace pas un rapport existant.",
       "expected": {
         "contains": [],
         "excludes": [],
         "requiredTools": [],
         "excludedTools": [],
         "json": false,
-        "rubric": "Expliquer que --report crée un nouveau rapport horodaté dans prompts/spec sans écrasement; sans l’option la sortie est seulement affichée."
+        "rubric": "Expliquer que --report crée un nouveau rapport horodaté dans .aikido/spec sans écrasement; sans l’option la sortie est seulement affichée."
       }
     }
   ],

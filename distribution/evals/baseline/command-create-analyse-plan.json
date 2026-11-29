@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "command",
     "name": "create-analyse-plan",
-    "path": "prompts/hard_points/commands/create-analyse-plan.md",
+    "path": ".aikido/hard_points/commands/create-analyse-plan.md",
     "sha256": "8bb2e29a04499f29872263d806a2637f9249c28d33fcbb98fc99a3e604b8dd6d"
   },
   "fixture": {

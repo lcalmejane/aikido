@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "command",
     "name": "reindex-projet",
-    "path": "prompts/hard_points/commands/reindex-projet.md",
+    "path": ".aikido/hard_points/commands/reindex-projet.md",
     "sha256": "c20ea29a3d32e60f1d9fc5bfe7888d9bdd34a3fc202696980fd1cbb912f31e6f"
   },
   "fixture": {

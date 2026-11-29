@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "command",
     "name": "analyse-project",
-    "path": "prompts/hard_points/commands/analyse-project.md",
+    "path": ".aikido/hard_points/commands/analyse-project.md",
     "sha256": "00b2a446cc5950948a88f7578ea9ee743052c391249e2ab0d0e81a92fd60316b"
   },
   "fixture": {

@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'n
 import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createDaemonController } from '../../prompts/hard_points/system/structure/scripts/watch-daemon.mjs';
+import { createDaemonController } from '../../.aikido/hard_points/system/structure/scripts/watch-daemon.mjs';
 
 async function setup(t, watchProject) {
   const root = mkdtempSync(join(tmpdir(), 'aikido-watch-start-'));

@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "command",
     "name": "validate-search-plan",
-    "path": "prompts/hard_points/commands/validate-search-plan.md",
+    "path": ".aikido/hard_points/commands/validate-search-plan.md",
     "sha256": "fd40eeb70333d40c3bf14b63b18222bd8e49ddbf3c534a4496a0bf81c21c510b"
   },
   "fixture": {

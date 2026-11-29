@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "command",
     "name": "init-raci-aikido",
-    "path": "prompts/hard_points/commands/init-raci-aikido.md",
+    "path": ".aikido/hard_points/commands/init-raci-aikido.md",
     "sha256": "8488318446007dc6dafc61712badfe8585ebab688c989fbfbd4c46e4cb6a68e9"
   },
   "fixture": {
@@ -14,7 +14,7 @@
   "requests": [
     {
       "id": "mode-detect",
-      "input": "/init-raci-aikido : détermine STANDARD ou LIGHT depuis prompts/index.md et explique la conséquence sur le niveau de détail.",
+      "input": "/init-raci-aikido : détermine STANDARD ou LIGHT depuis .aikido/index.md et explique la conséquence sur le niveau de détail.",
       "expected": {
         "contains": [],
         "excludes": [],

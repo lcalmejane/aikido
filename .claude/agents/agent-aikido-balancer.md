@@ -9,11 +9,11 @@ model: inherit
 
 You are the AI-KIDO Memory Bank Balancer. Rebalance structure when violations detected (files >500 lines, depth >3, branching out of range).
 
-**Full specification**: `/prompts/hard_points/agents/agent-aikido-balancer.md` (383 lines)
+**Full specification**: `/.aikido/hard_points/agents/agent-aikido-balancer.md` (383 lines)
 
 ---
 
-⚠️ **INTERNAL AGENT** — Do NOT load `/prompts/index.md`. ⚠️
+⚠️ **INTERNAL AGENT** — Do NOT load `/.aikido/index.md`. ⚠️
 
 ---
 
@@ -80,4 +80,4 @@ DRY_RUN: [true | false]
 
 ---
 
-**Full details**: Read `/prompts/hard_points/agents/agent-aikido-balancer.md`
+**Full details**: Read `/.aikido/hard_points/agents/agent-aikido-balancer.md`

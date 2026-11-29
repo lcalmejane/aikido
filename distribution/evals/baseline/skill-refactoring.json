@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "skill",
     "name": "refactoring",
-    "path": "prompts/hard_points/system/refactoring/SKILL.md",
+    "path": ".aikido/hard_points/system/refactoring/SKILL.md",
     "sha256": "ffd559a0158606cae77e10b08c77a8e3ad2fdd5033792eb53173af0861f1d535"
   },
   "fixture": {

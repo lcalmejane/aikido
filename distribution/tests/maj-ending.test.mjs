@@ -5,11 +5,11 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpath
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { writeComparison } from '../../prompts/hard_points/system/maj/scripts/ending-1-compare-structures.mjs';
-import { beginReport, readReport, statistics } from '../../prompts/hard_points/system/maj/scripts/ending-1-report-state.mjs';
-import { captureContent, saveSnapshot } from '../../prompts/hard_points/system/maj/scripts/ending-1-content.mjs';
+import { writeComparison } from '../../.aikido/hard_points/system/maj/scripts/ending-1-compare-structures.mjs';
+import { beginReport, readReport, statistics } from '../../.aikido/hard_points/system/maj/scripts/ending-1-report-state.mjs';
+import { captureContent, saveSnapshot } from '../../.aikido/hard_points/system/maj/scripts/ending-1-content.mjs';
 
-const scripts = fileURLToPath(new URL('../../prompts/hard_points/system/maj/scripts/', import.meta.url));
+const scripts = fileURLToPath(new URL('../../.aikido/hard_points/system/maj/scripts/', import.meta.url));
 function fixture(t) {
   const directory = mkdtempSync(join(realpathSync(tmpdir()), 'aikido-ending-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
@@ -378,7 +378,7 @@ test('after capture ignores the index generator, handles relative SOURCE and inv
   { skip: process.platform === 'win32' }, (t) => {
     const f = fixture(t);
     const source = join(f.directory, 'source with spaces');
-    const structure = join(source, 'prompts/hard_points/system/structure');
+    const structure = join(source, '.aikido/hard_points/system/structure');
     mkdirSync(join(structure, 'scripts'), { recursive: true });
     const generator = join(structure, 'scripts/generate-all-indexes-v3.1.mjs');
     const invoke = (relative) => spawnSync(process.execPath, [
@@ -396,14 +396,14 @@ test('after capture ignores the index generator, handles relative SOURCE and inv
     assert.equal(invoke('source with spaces').status, 0);
     const after = JSON.parse(readFileSync(join(f.directory, 'maj_after.json'), 'utf8'));
     assert.equal(after.format, 'aikido-maj-content-v1');
-    assert.ok(!Object.hasOwn(after.files, 'prompts/hard_points/system/structure/index.json'));
-    assert.ok(Object.hasOwn(after.files, 'prompts/hard_points/system/structure/scripts/generate-all-indexes-v3.1.mjs'));
+    assert.ok(!Object.hasOwn(after.files, '.aikido/hard_points/system/structure/index.json'));
+    assert.ok(Object.hasOwn(after.files, '.aikido/hard_points/system/structure/scripts/generate-all-indexes-v3.1.mjs'));
     assert.equal(invoke('missing source').status, 1);
     assert.ok(existsSync(join(f.directory, 'maj_diff.json')));
   });
 
 test('active plans and scripts have no legacy JSON-tool dependency', () => {
-  const plans = new URL('../../prompts/hard_points/system/maj/plans/', import.meta.url);
+  const plans = new URL('../../.aikido/hard_points/system/maj/plans/', import.meta.url);
   for (const name of ['plan-ending-1.md', 'plan-ending-2.md']) {
     assert.doesNotMatch(readFileSync(new URL(name, plans), 'utf8'), /\bjq\b/);
   }
@@ -414,7 +414,7 @@ test('active plans and scripts have no legacy JSON-tool dependency', () => {
 
 test('ending-2 publishes backup detection and a host-provided summary in the chosen work directory', (t) => {
   const f = fixture(t);
-  const plan = readFileSync(new URL('../../prompts/hard_points/system/maj/plans/plan-ending-2.md', import.meta.url), 'utf8');
+  const plan = readFileSync(new URL('../../.aikido/hard_points/system/maj/plans/plan-ending-2.md', import.meta.url), 'utf8');
   assert.doesNotMatch(plan, /```(?:bash|sh|shell|zsh)/);
   assert.match(plan, /stdin[\s\S]*host's process API/);
   const source = join(f.directory, 'source');

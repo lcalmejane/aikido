@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "command",
     "name": "aikido-plan-task",
-    "path": "prompts/hard_points/commands/aikido-plan-task.md",
+    "path": ".aikido/hard_points/commands/aikido-plan-task.md",
     "sha256": "c782775600f7583c657a19e3646972ad1e449397510ffabc8b427cf91b384b74"
   },
   "fixture": {

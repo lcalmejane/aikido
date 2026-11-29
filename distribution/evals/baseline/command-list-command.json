@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "command",
     "name": "list-command",
-    "path": "prompts/hard_points/commands/list-command.md",
+    "path": ".aikido/hard_points/commands/list-command.md",
     "sha256": "4706c9ed6475498dbe6b56bfb45ab4e6e97c755c1e0b2a191fa2b983769b5b68"
   },
   "fixture": {

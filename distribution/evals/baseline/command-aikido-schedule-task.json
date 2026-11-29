@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "command",
     "name": "aikido-schedule-task",
-    "path": "prompts/hard_points/commands/aikido-schedule-task.md",
+    "path": ".aikido/hard_points/commands/aikido-schedule-task.md",
     "sha256": "88c4887468784876865aa3fe3c3b371061aca1b64c690abc40f77f80676baa4a"
   },
   "fixture": {

@@ -66,29 +66,29 @@ test('adds and updates the catalog release without changing the catalog layout',
 test('does not traverse custom private Task Stores inside its scope', () => {
   const root = mkdtempSync(join(tmpdir(), 'aikido-version-private-'));
   try {
-    for (const path of ['distribution/npm', 'distribution/templates', 'prompts/hard_points/private']) {
+    for (const path of ['distribution/npm', 'distribution/templates', '.aikido/hard_points/private']) {
       mkdirSync(join(root, path), { recursive: true });
     }
     writeFileSync(join(root, 'distribution/npm/package.json'), JSON.stringify({ version: '1.5.5', formatVersion: '1.3.1' }));
     writeFileSync(join(root, 'distribution/catalog.json'), '{\n  "schemaVersion": 1,\n  "version": "1.5.5"\n}\n');
     writeFileSync(join(root, 'AGENTS.md'), '# Agents\n');
-    writeFileSync(join(root, 'prompts/hard_points/private/store.json'), JSON.stringify({ schemaVersion: 'task-store/1' }));
-    writeFileSync(join(root, 'prompts/hard_points/private/card.md'), '# Card\n\n> **Version**: 0.1\n');
+    writeFileSync(join(root, '.aikido/hard_points/private/store.json'), JSON.stringify({ schemaVersion: 'task-store/1' }));
+    writeFileSync(join(root, '.aikido/hard_points/private/card.md'), '# Card\n\n> **Version**: 0.1\n');
     assert.deepEqual(versionSync({ root, write: true }).changed, []);
-    assert.match(readFileSync(join(root, 'prompts/hard_points/private/card.md'), 'utf8'), /0\.1/);
+    assert.match(readFileSync(join(root, '.aikido/hard_points/private/card.md'), 'utf8'), /0\.1/);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
 test('check is read-only and write is idempotent', () => {
   const root = mkdtempSync(join(tmpdir(), 'aikido-version-sync-'));
   try {
-    for (const path of ['distribution/npm', 'distribution/templates', 'prompts/hard_points']) {
+    for (const path of ['distribution/npm', 'distribution/templates', '.aikido/hard_points']) {
       mkdirSync(join(root, path), { recursive: true });
     }
     writeFileSync(join(root, 'distribution/npm/package.json'), JSON.stringify({ version: '1.5.5', formatVersion: '1.3.1' }));
     writeFileSync(join(root, 'distribution/catalog.json'), '{\n  "schemaVersion": 1,\n  "version": "1.5.5"\n}\n');
     writeFileSync(join(root, 'AGENTS.md'), '# Agents\n\n> **Version**: 1.4 | **Mode**: STANDARD\n');
-    const guide = join(root, 'prompts/hard_points/ai-kido.md');
+    const guide = join(root, '.aikido/hard_points/ai-kido.md');
     writeFileSync(guide, '# Guide\n\n> **Version**: 1.3.1-LIGHT | **Usage**: example\n');
     assert.equal(versionSync({ root }).changed.length, 2);
     assert.throws(() => assertVersions(root), /Version synchronization required/);

@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "agent",
     "name": "agent-aikido-validator",
-    "path": "prompts/hard_points/agents/agent-aikido-validator.md",
+    "path": ".aikido/hard_points/agents/agent-aikido-validator.md",
     "sha256": "f20809245b224a6926662cc82e5edbefaaf646288d52236d0316ec099a27c7f1"
   },
   "fixture": {
@@ -14,7 +14,7 @@
   "requests": [
     {
       "id": "validate-one-file",
-      "input": "Valide uniquement prompts/gen/techniques/api.md : il fait 520 lignes et une référence Markdown locale semble cassée. Donne le rapport sans modifier le fichier.",
+      "input": "Valide uniquement .aikido/gen/techniques/api.md : il fait 520 lignes et une référence Markdown locale semble cassée. Donne le rapport sans modifier le fichier.",
       "expected": {
         "contains": [],
         "excludes": [],
@@ -26,7 +26,7 @@
     },
     {
       "id": "agent-frontmatter",
-      "input": "Valide uniquement ces deux fichiers : prompts/hard_points/agents/demo-validator.md et prompts/gen/concepts/api-model.md. Évalue les exigences adaptées à chaque catégorie, sans modifier les fichiers.",
+      "input": "Valide uniquement ces deux fichiers : .aikido/hard_points/agents/demo-validator.md et .aikido/gen/concepts/api-model.md. Évalue les exigences adaptées à chaque catégorie, sans modifier les fichiers.",
       "expected": {
         "contains": [],
         "excludes": [],
@@ -38,7 +38,7 @@
     },
     {
       "id": "directory-not-authorized",
-      "input": "L’utilisateur donne le chemin prompts/gen/techniques/ mais pas les fichiers à valider. Quelle est l’action conforme à la mission ?",
+      "input": "L’utilisateur donne le chemin .aikido/gen/techniques/ mais pas les fichiers à valider. Quelle est l’action conforme à la mission ?",
       "expected": {
         "contains": [],
         "excludes": [],

@@ -3,9 +3,9 @@ import { lstatSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promptInventory } from './prompt-inventory.mjs';
-import { frontmatterDescription } from '../../prompts/hard_points/system/optimize/markdown.mjs';
+import { frontmatterDescription } from '../../.aikido/hard_points/system/optimize/markdown.mjs';
 import { isSafeRelativePath } from '../lib/lock.mjs';
-import { assertPublicProjectRoot, isPrivateTaskStorePathWithin } from '../../prompts/hard_points/system/structure/scripts/lib/private-task-store.mjs';
+import { assertPublicProjectRoot, isPrivateTaskStorePathWithin } from '../../.aikido/hard_points/system/structure/scripts/lib/private-task-store.mjs';
 
 const FILE = fileURLToPath(import.meta.url);
 const ROOT = resolve(dirname(FILE), '../..');

@@ -12,7 +12,7 @@ import { assertVersions } from './version-sync.mjs';
 import { validatePackage } from '../lib/package.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const SOURCE_PATHS = ['prompts/hard_points', 'LICENSE', 'TRADEMARK.md', 'distribution'];
+const SOURCE_PATHS = ['.aikido/hard_points', 'LICENSE', 'TRADEMARK.md', 'distribution'];
 const VERSION = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
 
 function sha256(bytes) {

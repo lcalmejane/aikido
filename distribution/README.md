@@ -42,7 +42,7 @@ checks a consumer against a validated build package. The mapping is a
 using the source path from the package's `payloadFiles`, maintained separately
 from the consumer's provenance. The provenance records `source.repository`,
 `source.package`, `source.version`, `source.commit` and each target's `path`
-and `sha256`. The check rejects a root `prompts/`, missing or extra provenance
+and `sha256`. The check rejects a root `.aikido/`, missing or extra provenance
 entries, changed copies, and mismatches with the package. A matching build proves
 consistency with that build, not independent authenticity of its claimed commit.
 Consumer CI adoption remains a separate migration step.

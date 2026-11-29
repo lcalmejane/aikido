@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "agent",
     "name": "agent-aikido-helper",
-    "path": "prompts/hard_points/agents/agent-aikido-helper.md",
+    "path": ".aikido/hard_points/agents/agent-aikido-helper.md",
     "sha256": "540ff863d9509cb6fd444b9f5ccd8b9aeb09109eefd162fea08acc13e75234ec"
   },
   "fixture": {

@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "agent",
     "name": "agent-aikido-update-controller",
-    "path": "prompts/hard_points/agents/agent-aikido-update-controller.md",
+    "path": ".aikido/hard_points/agents/agent-aikido-update-controller.md",
     "sha256": "072f0346cf7550732ba395a6f9f0172538ddd035332216427db6ede2b530eacb"
   },
   "fixture": {

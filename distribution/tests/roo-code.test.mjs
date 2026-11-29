@@ -86,7 +86,7 @@ for (const host of hosts) {
     assert.ok(blocked.conflicts.some((item) => item.target === '.roomodes'));
     assert.equal(readFileSync(join(conflicting, '.roomodes'), 'utf8'), 'customModes:\n  - slug: user-mode\n');
     assert.equal(readFileSync(join(conflicting, '.roo/commands/init-aikido.md'), 'utf8'), 'User-owned command.\n');
-    assert.equal(existsSync(join(conflicting, 'prompts/hard_points')), false);
+    assert.equal(existsSync(join(conflicting, '.aikido/hard_points')), false);
 
     const project = join(workspace, `${host} clean project`);
     mkdirSync(project);

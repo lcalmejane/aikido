@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "command",
     "name": "workflow-score",
-    "path": "prompts/hard_points/commands/workflow-score.md",
+    "path": ".aikido/hard_points/commands/workflow-score.md",
     "sha256": "7af2b27dc7cc402d21a851419ca51d23ef712a362af2dd1d07048bbdfe6f200f"
   },
   "fixture": {

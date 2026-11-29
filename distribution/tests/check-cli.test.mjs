@@ -40,24 +40,24 @@ function createWorkspace() {
   mkdirSync(ROOT, { recursive: true });
   writeFileSync(join(ROOT, '.check-cli-test-fixture'), 'owned by check-cli.test.mjs\n');
   write(
-    'prompts/hard_points/system/local-designer/SKILL.md',
+    '.aikido/hard_points/system/local-designer/SKILL.md',
     `---\nname: local-designer\ndescription: Design and maintain project visuals.\n---\n\n`
       + `Use [art direction](agents/agent-aikido-art-director.md) and `
       + `[image review](agents/agent-aikido-image-analyst.md).\n`
       + commandNames.map((name) => `- [${name}](commands/${name}.md)`).join('\n'),
   );
   write(
-    'prompts/hard_points/system/local-designer/agents/agent-aikido-art-director.md',
+    '.aikido/hard_points/system/local-designer/agents/agent-aikido-art-director.md',
     '---\nname: agent-aikido-art-director\ndescription: Art direction for local assets.\n---\n\nChoose a consistent visual direction.\n',
   );
   write(
-    'prompts/hard_points/system/local-designer/agents/agent-aikido-image-analyst.md',
+    '.aikido/hard_points/system/local-designer/agents/agent-aikido-image-analyst.md',
     '---\nname: agent-aikido-image-analyst\ndescription: Analyze local image outputs.\n---\n\nInspect image evidence.\n',
   );
   for (const name of commandNames) {
     const agent = name === 'aikido-design-render' ? agentNames[1] : agentNames[0];
     write(
-      `prompts/hard_points/system/local-designer/commands/${name}.md`,
+      `.aikido/hard_points/system/local-designer/commands/${name}.md`,
       `---\ndescription: Execute ${name}.\n---\n\n# ${name}\nDelegate to \`${agent}\` and follow this command.\n`,
     );
   }
@@ -115,10 +115,10 @@ test('CLI emits structured JSON and refuses to guess its host', () => {
 });
 
 test('installed skill inventory ignores engine state and accepts links to real directories', () => {
-  write('prompts/hard_points/system/.backups/old/SKILL.md', 'backed-up skill');
-  write('prompts/hard_points/system/.local-designer.tmp-123/SKILL.md', 'staging skill');
-  write('prompts/hard_points/system/Not-a-skill/note.md', 'not a skill');
-  const skillPath = 'prompts/hard_points/system/local-designer/SKILL.md';
+  write('.aikido/hard_points/system/.backups/old/SKILL.md', 'backed-up skill');
+  write('.aikido/hard_points/system/.local-designer.tmp-123/SKILL.md', 'staging skill');
+  write('.aikido/hard_points/system/Not-a-skill/note.md', 'not a skill');
+  const skillPath = '.aikido/hard_points/system/local-designer/SKILL.md';
   write(skillPath, `${readFileSync(join(ROOT, skillPath), 'utf8')}\n[Commands](commands/)\n[Agents](agents/)\n`);
   const result = auditCli({ root: ROOT, hostId: 'copilot-vscode', dryRun: true, repair: true, catalog });
   assert.equal(result.status, 'ok', JSON.stringify(result.conflicts));
@@ -126,8 +126,8 @@ test('installed skill inventory ignores engine state and accepts links to real d
 });
 
 test('/check-claude forwards to the Claude Code distribution audit and skill lifecycle invokes the gate', () => {
-  const checkClaude = readFileSync(new URL('../../prompts/hard_points/commands/check-claude.md', import.meta.url), 'utf8');
-  const skillManage = readFileSync(new URL('../../prompts/hard_points/commands/skill-manage.md', import.meta.url), 'utf8');
+  const checkClaude = readFileSync(new URL('../../.aikido/hard_points/commands/check-claude.md', import.meta.url), 'utf8');
+  const skillManage = readFileSync(new URL('../../.aikido/hard_points/commands/skill-manage.md', import.meta.url), 'utf8');
   assert.match(checkClaude, /\/check-cli/);
   assert.match(checkClaude, /claude-code/);
   assert.match(skillManage, /After `installed`, `up_to_date`, or `uninstalled`/);
@@ -171,7 +171,7 @@ test('repair is idempotent and keeps user content outside managed blocks', () =>
   let agent = readFileSync(agentPath, 'utf8');
   assert.match(agent, /^---\nname: agent-aikido-art-director\n/m);
   assert.match(agent, /tools: \["read","search"\]/);
-  assert.match(agent, /prompts\/hard_points\/system\/local-designer\/agents\/agent-aikido-art-director\.md/);
+  assert.match(agent, /\.aikido\/hard_points\/system\/local-designer\/agents\/agent-aikido-art-director\.md/);
   assert.match(agent, /aikido:begin id=check-cli:local-designer\/agent\/agent-aikido-art-director/);
   writeFileSync(agentPath, `${agent}\nUser-maintained note.\n`);
 
@@ -188,9 +188,9 @@ test('core wrapper and instruction corruption conflicts safely during repair', (
   const agentPath = '.github/agents/agent-aikido-helper.agent.md';
   const instructionsPath = 'AGENTS.md';
   const before = new Map([
-    [commandPath, readFileSync(join(ROOT, commandPath), 'utf8').replace('prompts/hard_points/commands/check-cli.md', 'custom/command.md')],
-    [agentPath, readFileSync(join(ROOT, agentPath), 'utf8').replace('prompts/hard_points/agents/agent-aikido-helper.md', 'custom/agent.md')],
-    [instructionsPath, readFileSync(join(ROOT, instructionsPath), 'utf8').replace('prompts/gen/learned.md', 'custom/learned.md')],
+    [commandPath, readFileSync(join(ROOT, commandPath), 'utf8').replace('.aikido/hard_points/commands/check-cli.md', 'custom/command.md')],
+    [agentPath, readFileSync(join(ROOT, agentPath), 'utf8').replace('.aikido/hard_points/agents/agent-aikido-helper.md', 'custom/agent.md')],
+    [instructionsPath, readFileSync(join(ROOT, instructionsPath), 'utf8').replace('.aikido/gen/learned.md', 'custom/learned.md')],
   ]);
   for (const [path, contents] of before) write(path, contents);
 
@@ -222,10 +222,10 @@ test('correct unmarked legacy distribution wrappers are recognized without repla
 test('compliant legacy AGENTS and Claude instruction files are recognized as host surfaces', () => {
   write(
     'AGENTS.md',
-    'Read prompts/index.md, prompts/gen/learned.md, prompts/hard_points/ai-kido.md, '
-      + 'and prompts/hard_points/agents/agent-aikido-orchestrator.md.\n',
+    'Read .aikido/index.md, .aikido/gen/learned.md, .aikido/hard_points/ai-kido.md, '
+      + 'and .aikido/hard_points/agents/agent-aikido-orchestrator.md.\n',
   );
-  write('CLAUDE.md', '@AGENTS.md\n@prompts/gen/learned.md\n');
+  write('CLAUDE.md', '@AGENTS.md\n@.aikido/gen/learned.md\n');
   const result = auditCli({ root: ROOT, hostId: 'claude-code', catalog });
   assert.ok(result.unchanged.some(({ path }) => path === 'AGENTS.md'));
   assert.ok(result.unchanged.some(({ path }) => path === 'CLAUDE.md'));
@@ -243,7 +243,7 @@ test('workspace adapters reconcile every bundled system-skill file, including ne
   for (const target of targets) assert.ok(existsSync(join(ROOT, target)), target);
   assert.equal(
     readFileSync(join(ROOT, '.github/skills/orchestrator/contract.schema.json'), 'utf8'),
-    readFileSync(join(process.cwd(), 'prompts/hard_points/system/orchestrator/contract.schema.json'), 'utf8'),
+    readFileSync(join(process.cwd(), '.aikido/hard_points/system/orchestrator/contract.schema.json'), 'utf8'),
   );
   const second = auditCli({ root: ROOT, hostId: 'copilot-github', repair: true, catalog });
   assert.equal(second.created.length, 0);
@@ -278,7 +278,7 @@ test('edited managed wrappers and unmarked user files conflict without being ove
   const managedPath = join(ROOT, '.github/agents/agent-aikido-art-director.agent.md');
   const before = readFileSync(managedPath, 'utf8');
   const customized = before.replace(
-    'prompts/hard_points/system/local-designer/agents/agent-aikido-art-director.md',
+    '.aikido/hard_points/system/local-designer/agents/agent-aikido-art-director.md',
     'custom/agent.md',
   );
   writeFileSync(managedPath, customized);
@@ -298,7 +298,7 @@ test('uninstall cleanup removes verified generated wrappers but preserves custom
   auditCli({ root: ROOT, hostId: 'copilot-vscode', repair: true, catalog });
   const customPath = join(ROOT, '.github/prompts/aikido-design-brief.prompt.md');
   writeFileSync(customPath, `${readFileSync(customPath, 'utf8')}\nLocal customization outside the managed block.\n`);
-  rmSync(join(ROOT, 'prompts/hard_points/system/local-designer'), { recursive: true, force: true });
+  rmSync(join(ROOT, '.aikido/hard_points/system/local-designer'), { recursive: true, force: true });
   const result = auditCli({ root: ROOT, hostId: 'copilot-vscode', repair: true, catalog });
   assert.ok(result.removed.length >= 9);
   assert.ok(result.conflicts.some(({ path }) => path === '.github/prompts/aikido-design-brief.prompt.md'));
@@ -317,7 +317,7 @@ test('all enabled host adapters render or explicitly report their declared works
     if (host.workspace) {
       assert.ok(result.created.length + result.unsupported.length > 0, hostId);
       for (const entry of result.created) {
-        assert.ok(entry.path.startsWith('.') || entry.path.startsWith('prompts/') || ['AGENTS.md', 'CLAUDE.md'].includes(entry.path), `${hostId}: ${entry.path}`);
+        assert.ok(entry.path.startsWith('.') || entry.path.startsWith('.aikido/') || ['AGENTS.md', 'CLAUDE.md'].includes(entry.path), `${hostId}: ${entry.path}`);
       }
       if (hostId === 'claude-code') {
         assert.ok(result.created.some(({ path }) => path === 'CLAUDE.md'));
@@ -336,7 +336,7 @@ test('Zoo Code mode merge preserves custom modes and removes orphaned managed ag
   writeFileSync(modesPath, `${readFileSync(modesPath, 'utf8')}\n# User mode note\n`);
   const second = auditCli({ root: ROOT, hostId: 'zoo-code', repair: true, catalog });
   assert.ok(second.unchanged.some(({ path }) => path === '.roomodes'));
-  rmSync(join(ROOT, 'prompts/hard_points/system/local-designer'), { recursive: true, force: true });
+  rmSync(join(ROOT, '.aikido/hard_points/system/local-designer'), { recursive: true, force: true });
   const removal = auditCli({ root: ROOT, hostId: 'zoo-code', repair: true, catalog });
   assert.ok(removal.updated.some(({ path }) => path === '.roomodes'));
   assert.match(readFileSync(modesPath, 'utf8'), /User mode note/);
@@ -447,7 +447,7 @@ test('optimization RTK detection reports execution errors instead of persisting 
 
 test('command creation and optimization share the portable RTK gate', () => {
   for (const name of ['create-command', 'optimize-command-with-aikido-agents']) {
-    const command = readFileSync(new URL(`../../prompts/hard_points/commands/${name}.md`, import.meta.url), 'utf8');
+    const command = readFileSync(new URL(`../../.aikido/hard_points/commands/${name}.md`, import.meta.url), 'utf8');
     assert.match(command, /check-cli\.md#rtk-detection-for-command-optimization/);
     assert.match(command, /--check --detect-features --dry-run/);
     assert.match(command, /featureFlags\.rtk/);
@@ -513,7 +513,7 @@ test('generated distributions package the runtime and canonical check-cli prompt
       assert.match(readFileSync(join(packageRoot, entry.path), 'utf8'), /native search/, `${host}: ${entry.path}`);
     }
     assert.match(
-      readFileSync(join(packageRoot, 'payload/prompts/hard_points/system/search/SKILL.md'), 'utf8'),
+      readFileSync(join(packageRoot, 'payload/.aikido/hard_points/system/search/SKILL.md'), 'utf8'),
       /Kimono Capability Gate/,
       `${host}: shared search policy`,
     );

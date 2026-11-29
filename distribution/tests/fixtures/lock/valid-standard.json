@@ -16,13 +16,13 @@
   "installedAt": "2026-10-24T18:00:00Z",
   "files": [
     {
-      "path": "prompts/hard_points/ai-kido.md",
+      "path": ".aikido/hard_points/ai-kido.md",
       "sha256": "5b7e6bf2dc4a32a6aa4770cd5639c2c7af890fc86c273b5c8567fe5382086bf3",
       "origin": "payload",
       "policy": "three-way"
     },
     {
-      "path": "prompts/index.md",
+      "path": ".aikido/index.md",
       "sha256": "1bc04b5291c26a46d918139138b992d2de976d6851d0893b0476b85bfbdfc6e6",
       "origin": "template",
       "policy": "create-only"

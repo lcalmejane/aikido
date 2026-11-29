@@ -5,9 +5,9 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createLog } from '../../prompts/hard_points/system/maj/scripts/create-log.mjs';
+import { createLog } from '../../.aikido/hard_points/system/maj/scripts/create-log.mjs';
 
-const engine = fileURLToPath(new URL('../../prompts/hard_points/system/maj/scripts/create-log.mjs', import.meta.url));
+const engine = fileURLToPath(new URL('../../.aikido/hard_points/system/maj/scripts/create-log.mjs', import.meta.url));
 
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'aikido-log-'));

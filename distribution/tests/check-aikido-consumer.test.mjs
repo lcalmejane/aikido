@@ -49,9 +49,9 @@ test('checks a consumer against a validated build and an independent mapping', t
   writeFileSync(join(root, 'copies/LICENSE'), 'modified');
   assert.throws(() => checkConsumer(options), /does not match package/);
   cpSync(join(packageRoot, source.packagePath), join(root, 'copies/LICENSE'));
-  mkdirSync(join(root, 'prompts'));
-  assert.throws(() => checkConsumer(options), /Legacy prompts/);
-  rmSync(join(root, 'prompts'), { recursive: true });
+  mkdirSync(join(root, '.aikido'));
+  assert.throws(() => checkConsumer(options), /Legacy .aikido/);
+  rmSync(join(root, '.aikido'), { recursive: true });
   symlinkSync(join(root, 'copies/LICENSE'), join(root, 'link'));
   mapping.files = { link: 'LICENSE' };
   provenance.files = { link: { path: 'LICENSE', sha256: source.sha256 } };

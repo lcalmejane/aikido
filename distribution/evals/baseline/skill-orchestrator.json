@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "skill",
     "name": "orchestrator",
-    "path": "prompts/hard_points/system/orchestrator/SKILL.md",
+    "path": ".aikido/hard_points/system/orchestrator/SKILL.md",
     "sha256": "cad1b64417f53238ffcaba919488f06643ca9d9e5eba618e9c7973ba8440dccf"
   },
   "fixture": {

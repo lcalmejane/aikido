@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "command",
     "name": "show-plan",
-    "path": "prompts/hard_points/commands/show-plan.md",
+    "path": ".aikido/hard_points/commands/show-plan.md",
     "sha256": "c5a9f1485fc2e1a30fd96681b006a1de797a946819cff2922581b2b216ad22d8"
   },
   "fixture": {

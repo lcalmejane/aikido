@@ -12,7 +12,7 @@ function fixture() {
   const input = 'Search within the concepts directory';
   const request = { schemaVersion: 'aikido-eval-host-request/1', host: 'local', kind: 'request',
     sourceRoot: realpathSync('.'), evaluationId: 'agent-agent-aikido-explore-bank',
-    caseId: 'no-result', promptPath: 'prompts/agent.md', prompt, input };
+    caseId: 'no-result', promptPath: '.aikido/agent.md', prompt, input };
   const evaluation = { id: request.evaluationId, status: 'ready', prompt: { path: request.promptPath, sha256: hash(prompt) },
     requests: [{ id: request.caseId, input }], comprehensionQuestions: [] };
   const toolTrace = [{ name: 'workspace_search', status: 'ok', input: { query: 'x' }, output: '{"matches":[]}' }];

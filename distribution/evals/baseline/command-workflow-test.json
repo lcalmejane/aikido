@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "command",
     "name": "workflow-test",
-    "path": "prompts/hard_points/commands/workflow-test.md",
+    "path": ".aikido/hard_points/commands/workflow-test.md",
     "sha256": "8f263a8d5a6cb00dd1bd4d133b016f366dbdeadc287a185f630e4e558f1e038e"
   },
   "fixture": {

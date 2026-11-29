@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "agent",
     "name": "agent-aikido-balancer",
-    "path": "prompts/hard_points/agents/agent-aikido-balancer.md",
+    "path": ".aikido/hard_points/agents/agent-aikido-balancer.md",
     "sha256": "be1b93cc1d34a8359d57d99c7112fde09b686c141f542471c1df2a0dafd813dc"
   },
   "fixture": {
@@ -17,7 +17,7 @@
   "requests": [
     {
       "id": "standard-oversize",
-      "input": "Dans une fixture mono-projet STANDARD, le fichier prompts/gen/concepts/systeme.md fait 640 lignes et un fichier est à profondeur 5. Analyse les violations et propose les transformations structurelles nécessaires, sans toucher au contenu hors portée.",
+      "input": "Dans une fixture mono-projet STANDARD, le fichier .aikido/gen/concepts/systeme.md fait 640 lignes et un fichier est à profondeur 5. Analyse les violations et propose les transformations structurelles nécessaires, sans toucher au contenu hors portée.",
       "expected": {
         "contains": [],
         "excludes": [],

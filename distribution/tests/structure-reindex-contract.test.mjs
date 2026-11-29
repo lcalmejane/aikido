@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const root = new URL('../../prompts/hard_points/', import.meta.url);
+const root = new URL('../../.aikido/hard_points/', import.meta.url);
 const script = fileURLToPath(new URL('system/structure/scripts/generate-all-indexes-v3.1.mjs', root));
 
 test('reindex command and agent describe the actual full rebuild contract', () => {

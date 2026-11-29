@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "command",
     "name": "check-cli",
-    "path": "prompts/hard_points/commands/check-cli.md",
+    "path": ".aikido/hard_points/commands/check-cli.md",
     "sha256": "b6c6f2aca2f95c0a0742c86597a06cf3d672c15142fe1fce0bf5dc901e7bec94"
   },
   "fixture": {

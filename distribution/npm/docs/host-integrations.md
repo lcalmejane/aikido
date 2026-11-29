@@ -56,7 +56,7 @@ npx @aikido-method/cli sync            # pick up a CLI installed later
 without `--yes`. After each run the package runtime is kept in
 `.aikido/state/cli-runtime/<host>/` (ignored by Git). `/skill-manage`,
 `/create-skill`, `/create-command`, `/create-persona` and `/maj-aikido` then call
-`prompts/hard_points/system/host-sync/host-sync.mjs`, so a new or updated Skill,
+`.aikido/hard_points/system/host-sync/host-sync.mjs`, so a new or updated Skill,
 agent or command is available to every installed CLI immediately. The package
 is built by `distribution/npm/scripts/prepack.mjs` from the tagged sources.
 

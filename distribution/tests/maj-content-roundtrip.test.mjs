@@ -5,21 +5,21 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readReport, statistics } from '../../prompts/hard_points/system/maj/scripts/ending-1-report-state.mjs';
-import { captureContent, saveSnapshot } from '../../prompts/hard_points/system/maj/scripts/ending-1-content.mjs';
+import { readReport, statistics } from '../../.aikido/hard_points/system/maj/scripts/ending-1-report-state.mjs';
+import { captureContent, saveSnapshot } from '../../.aikido/hard_points/system/maj/scripts/ending-1-content.mjs';
 
-const scripts = fileURLToPath(new URL('../../prompts/hard_points/system/maj/scripts/', import.meta.url));
+const scripts = fileURLToPath(new URL('../../.aikido/hard_points/system/maj/scripts/', import.meta.url));
 function fixture(t) {
   const root = mkdtempSync(join(realpathSync(tmpdir()), 'aikido-content-fixture-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const source = join(root, 'source'), target = join(root, 'target'), work = join(root, 'work');
-  for (const path of [source, target]) mkdirSync(join(path, 'prompts/hard_points'), { recursive: true });
+  for (const path of [source, target]) mkdirSync(join(path, '.aikido/hard_points'), { recursive: true });
   mkdirSync(work);
   const put = (path, value) => {
     mkdirSync(dirname(join(source, path)), { recursive: true });
     writeFileSync(join(source, path), value);
   };
-  writeFileSync(join(target, 'prompts/hard_points/method.md'), 'update');
+  writeFileSync(join(target, '.aikido/hard_points/method.md'), 'update');
   const cli = (script, ...args) => spawnSync(process.execPath, [join(scripts, script), ...args, '--dir', work], { encoding: 'utf8' });
   const beginning = () => cli('beginning-generate-structure.mjs', source, target);
   const after = () => cli('ending-1-workflow.mjs', 'generate-after', source);
@@ -36,28 +36,28 @@ function linkOrSkip(t, target, path) {
 
 test('beginning → after → comparison → ending-2 reports paths, same-size content changes, additions and removals', t => {
   const f = fixture(t);
-  f.put('prompts/hard_points/same.md', 'AAAA');
-  f.put('prompts/gen/project.md', 'context');
-  f.put('prompts/gen/remove.md', 'gone');
-  for (const path of ['prompts/spec/private.md', 'prompts/gen/backups/archive.md',
-    'prompts/gen/backup.bak.123', 'prompts/hard_points/system/structure/index.json',
-    'prompts/hard_points/system/structure/indices/by-id/index.json']) f.put(path, 'ignored');
+  f.put('.aikido/hard_points/same.md', 'AAAA');
+  f.put('.aikido/gen/project.md', 'context');
+  f.put('.aikido/gen/remove.md', 'gone');
+  for (const path of ['.aikido/spec/private.md', '.aikido/gen/backups/archive.md',
+    '.aikido/gen/backup.bak.123', '.aikido/hard_points/system/structure/index.json',
+    '.aikido/hard_points/system/structure/indices/by-id/index.json']) f.put(path, 'ignored');
   assert.equal(f.beginning().status, 0);
   const before = JSON.parse(readFileSync(join(f.work, 'maj_before.json')));
-  assert.deepEqual(Object.keys(before.files), ['prompts/gen/project.md', 'prompts/gen/remove.md', 'prompts/hard_points/same.md']);
-  f.put('prompts/hard_points/same.md', 'BBBB');
-  f.put('prompts/gen/new.bin', Buffer.from([0, 255]));
-  rmSync(join(f.source, 'prompts/gen/remove.md'));
-  f.put('prompts/spec/private.md', 'different');
+  assert.deepEqual(Object.keys(before.files), ['.aikido/gen/project.md', '.aikido/gen/remove.md', '.aikido/hard_points/same.md']);
+  f.put('.aikido/hard_points/same.md', 'BBBB');
+  f.put('.aikido/gen/new.bin', Buffer.from([0, 255]));
+  rmSync(join(f.source, '.aikido/gen/remove.md'));
+  f.put('.aikido/spec/private.md', 'different');
   assert.equal(f.after().status, 0);
   const compared = f.compare();
   assert.equal(compared.status, 0, compared.stderr);
   const result = readReport(f.work);
   assert.equal(result.status, 'complete');
   assert.deepEqual(statistics(result.report).counts, [3, 1, 1, 1]);
-  assert.equal(result.report['prompts/gen/remove.md'].after, null);
-  assert.equal(result.report['prompts/gen/new.bin'].before, null);
-  assert.notEqual(result.report['prompts/hard_points/same.md'].before.sha256, result.report['prompts/hard_points/same.md'].after.sha256);
+  assert.equal(result.report['.aikido/gen/remove.md'].after, null);
+  assert.equal(result.report['.aikido/gen/new.bin'].before, null);
+  assert.notEqual(result.report['.aikido/hard_points/same.md'].before.sha256, result.report['.aikido/hard_points/same.md'].after.sha256);
   assert.equal(f.cli('ending-2-report.mjs', 'validate').stdout, 'VALID\n');
   assert.match(f.cli('ending-2-report.mjs', 'analyze', '--list').stdout, /3 1 1 1\n$/);
   {
@@ -79,9 +79,9 @@ test('beginning → after → comparison → ending-2 reports paths, same-size c
 
 test('ending-1 and ending-2 plans use direct Node engines and host-provided summary input', t => {
   const f = fixture(t);
-  f.put('prompts/gen/item.md', 'before');
+  f.put('.aikido/gen/item.md', 'before');
   assert.equal(f.beginning().status, 0);
-  f.put('prompts/gen/item.md', 'after!');
+  f.put('.aikido/gen/item.md', 'after!');
   assert.equal(f.after().status, 0);
   assert.equal(f.compare().status, 0);
   const analysis = f.cli('ending-2-report.mjs', 'analyze');
@@ -95,7 +95,7 @@ test('ending-1 and ending-2 plans use direct Node engines and host-provided summ
     join(scripts, 'ending-2-report.mjs'), 'summary', '--dir', f.work,
   ], { input: summaryText, encoding: 'utf8' });
   assert.equal(summary.status, 0, summary.stderr);
-  const plans = new URL('../../prompts/hard_points/system/maj/plans/', import.meta.url);
+  const plans = new URL('../../.aikido/hard_points/system/maj/plans/', import.meta.url);
   for (const name of ['plan-ending-1.md', 'plan-ending-2.md']) {
     const text = readFileSync(new URL(name, plans), 'utf8');
     assert.doesNotMatch(text, /```(?:bash|sh|shell|zsh)/);
@@ -107,7 +107,7 @@ test('ending-1 and ending-2 plans use direct Node engines and host-provided summ
 
 test('new beginning invalidates old receipt and rejects an after snapshot belonging to another run', t => {
   const f = fixture(t);
-  f.put('prompts/gen/file.md', 'old');
+  f.put('.aikido/gen/file.md', 'old');
   assert.equal(f.beginning().status, 0);
   assert.equal(f.after().status, 0);
   assert.equal(f.compare().status, 0);
@@ -128,21 +128,21 @@ test('new beginning invalidates old receipt and rejects an after snapshot belong
 
 test('capture rejects symlinks, control characters, non-UTF-8 names and mismatched roots', t => {
   const f = fixture(t);
-  f.put('prompts/gen/file.md', 'old');
+  f.put('.aikido/gen/file.md', 'old');
   assert.equal(f.beginning().status, 0);
   assert.equal(f.after().status, 0);
   assert.equal(f.compare().status, 0);
-  if (!linkOrSkip(t, join(f.source, 'prompts/gen/file.md'), join(f.source, 'prompts/hard_points/link.md'))) return;
+  if (!linkOrSkip(t, join(f.source, '.aikido/gen/file.md'), join(f.source, '.aikido/hard_points/link.md'))) return;
   assert.equal(f.after().status, 1);
   assert.equal(readReport(f.work).status, 'stale');
-  rmSync(join(f.source, 'prompts/hard_points/link.md'));
+  rmSync(join(f.source, '.aikido/hard_points/link.md'));
   if (process.platform !== 'win32') {
-    f.put('prompts/gen/new\nline.md', 'unsafe');
+    f.put('.aikido/gen/new\nline.md', 'unsafe');
     assert.equal(f.after().status, 1);
-    rmSync(join(f.source, 'prompts/gen/new\nline.md'));
+    rmSync(join(f.source, '.aikido/gen/new\nline.md'));
   }
   if (process.platform === 'linux') {
-    const path = Buffer.concat([Buffer.from(`${f.source}/prompts/gen/`), Buffer.from([255])]);
+    const path = Buffer.concat([Buffer.from(`${f.source}/.aikido/gen/`), Buffer.from([255])]);
     writeFileSync(path, 'unsafe');
     assert.equal(f.after().status, 1);
     rmSync(path);
@@ -152,7 +152,7 @@ test('capture rejects symlinks, control characters, non-UTF-8 names and mismatch
 
 test('unsafe report destinations and tampered paths fail without modifying the outside file', t => {
   const f = fixture(t);
-  f.put('prompts/gen/file.md', 'old');
+  f.put('.aikido/gen/file.md', 'old');
   assert.equal(f.beginning().status, 0);
   const outside = join(f.root, 'outside.json');
   writeFileSync(outside, 'untouched');
@@ -162,7 +162,7 @@ test('unsafe report destinations and tampered paths fail without modifying the o
   rmSync(join(f.work, 'maj_after.json'));
   assert.equal(f.after().status, 0);
   const before = JSON.parse(readFileSync(join(f.work, 'maj_before.json')));
-  before.files['prompts/gen/../../outside.json'] = before.files['prompts/gen/file.md'];
+  before.files['.aikido/gen/../../outside.json'] = before.files['.aikido/gen/file.md'];
   writeFileSync(join(f.work, 'maj_before.json'), JSON.stringify(before));
   assert.equal(f.compare().status, 1);
 });

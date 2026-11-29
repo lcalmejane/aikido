@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "agent",
     "name": "agent-aikido-bank-populate",
-    "path": "prompts/hard_points/agents/agent-aikido-bank-populate.md",
+    "path": ".aikido/hard_points/agents/agent-aikido-bank-populate.md",
     "sha256": "0fbd91259a9e0bc74f572cf14f6a0235a7a334693823257c871987b2124c72d1"
   },
   "fixture": {

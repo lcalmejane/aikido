@@ -48,7 +48,7 @@ links, wrong host, unreadable manifest) always block, whatever the origin.
 
 After `init`/`update`/`sync` the package runtime is kept in `.aikido/state/cli-runtime/` (ignored by Git).
 Inside the project, `/skill-manage --sync-hosts`, `/create-skill`, `/create-command`, `/create-persona` and
-`/maj-aikido` use it through `prompts/hard_points/system/host-sync/host-sync.mjs`, so a new or updated Skill,
+`/maj-aikido` use it through `.aikido/hard_points/system/host-sync/host-sync.mjs`, so a new or updated Skill,
 agent or command is immediately available to every installed CLI.
 
 Requires Node.js 24 or later. No dependency, no network access at run time, no shell.

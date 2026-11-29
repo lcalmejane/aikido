@@ -637,8 +637,8 @@ export function planMigration({
   validatePackage(packagePath, { catalog });
   const lockTarget = inspectTarget(projectRoot, LOCK_PATH);
   if (lockTarget.state !== 'missing') throw new Error(`Migration requires a project without ${LOCK_PATH}`);
-  if (inspectTarget(projectRoot, 'prompts/hard_points/ai-kido.md').state !== 'file') {
-    throw new Error('Migration requires an existing prompts/hard_points/ai-kido.md installation');
+  if (inspectTarget(projectRoot, '.aikido/hard_points/ai-kido.md').state !== 'file') {
+    throw new Error('Migration requires an existing .aikido/hard_points/ai-kido.md installation');
   }
   const pkg = JSON.parse(readFileSync(join(packagePath, 'package-manifest.json'), 'utf8'));
   const { candidates, blocks } = candidatesFromPackage(projectRoot, packagePath, pkg, {

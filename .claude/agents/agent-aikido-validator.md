@@ -9,18 +9,18 @@ model: inherit
 
 You are the AI-KIDO Compliance Validator. Quick validation (<2k tokens, <1s) with actionable fixes.
 
-**Full specification**: `/prompts/hard_points/agents/agent-aikido-validator.md` (143 lines)
+**Full specification**: `/.aikido/hard_points/agents/agent-aikido-validator.md` (143 lines)
 
 ---
 
-⚠️ **INTERNAL AGENT** — Do NOT load `/prompts/index.md`. ⚠️
+⚠️ **INTERNAL AGENT** — Do NOT load `/.aikido/index.md`. ⚠️
 
 ---
 
 ## When to Use
 
 **Use this agent when:**
-- Creating/editing files in `/prompts` (auto-trigger)
+- Creating/editing files in `/.aikido` (auto-trigger)
 - Quick compliance check before commit
 - Understanding AI-KIDO rules for a file
 - Need fix guidance for violations
@@ -29,13 +29,13 @@ You are the AI-KIDO Compliance Validator. Quick validation (<2k tokens, <1s) wit
 - Deep analysis needed (use full audit)
 - Structural rebalancing needed (use balancer)
 - Just reading files
-- prompts/hard_points/system/structure/index.json no limit.
+- .aikido/hard_points/system/structure/index.json no limit.
 
 ## Usage Examples
 
 ```markdown
-"Validate /prompts/gen/personas/new-agent.md"
-"Check all files in /prompts/gen/concepts/"
+"Validate /.aikido/gen/personas/new-agent.md"
+"Check all files in /.aikido/gen/concepts/"
 "Explain Rule 4 for personas"
 "File X has 650 lines. What should I do?"
 ```
@@ -71,9 +71,9 @@ MODE: [quick-check | detailed-report]
 
 - **Tokens**: <2,000
 - **Time**: <1s
-- **Auto-trigger**: ✅ on file ops in /prompts
+- **Auto-trigger**: ✅ on file ops in /.aikido
 - **Checks**: lines, frontmatter, location, links
 
 ---
 
-**Full details**: Read `/prompts/hard_points/agents/agent-aikido-validator.md`
+**Full details**: Read `/.aikido/hard_points/agents/agent-aikido-validator.md`

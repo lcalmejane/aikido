@@ -24,33 +24,33 @@ const AGENT_FORMATS = new Set(['claude-plugin', 'copilot', 'codex', 'kiro', 'ant
 const PLUGIN_AGENT_FORMATS = new Set(['claude-plugin']);
 const CAPABILITIES = ['read', 'write', 'shell', 'delegate'];
 export const PRIVATE_BOUNDARY_RUNTIME = [
-  'prompts/hard_points/system/structure/scripts/lib/private-task-store.mjs',
+  '.aikido/hard_points/system/structure/scripts/lib/private-task-store.mjs',
 ];
 export const REFERENCE_PAYLOAD = [
-  'prompts/hard_points/system/optimize/eval-run.mjs',
-  'prompts/hard_points/agents/references/agent-aikido-balancer-reporting.md',
-  'prompts/hard_points/agents/references/agent-aikido-balancer-strategy.md',
-  'prompts/hard_points/agents/references/agent-aikido-bank-populate-integration.md',
-  'prompts/hard_points/agents/references/agent-aikido-bank-populate-workflow.md',
-  'prompts/hard_points/agents/references/agent-aikido-doc-header-operations.md',
-  'prompts/hard_points/agents/references/agent-aikido-doc-header-reporting.md',
-  'prompts/hard_points/agents/references/agent-aikido-fusion-merge.md',
-  'prompts/hard_points/agents/references/agent-aikido-maj-md-index-reporting.md',
-  'prompts/hard_points/agents/references/agent-aikido-maj-md-index-strategy.md',
-  'prompts/hard_points/agents/references/agent-aikido-raci-delegator-classification.md',
-  'prompts/hard_points/agents/references/explore-bank-legacy.md',
-  'prompts/hard_points/commands/references/create-analyse-plan-template.md',
-  'prompts/hard_points/commands/references/create-search-plan-template.md',
-  'prompts/hard_points/commands/references/maj-package-update.md',
-  'prompts/hard_points/commands/references/maj-source-selection.md',
-  'prompts/hard_points/system/maj/plans/release-index.md',
+  '.aikido/hard_points/system/optimize/eval-run.mjs',
+  '.aikido/hard_points/agents/references/agent-aikido-balancer-reporting.md',
+  '.aikido/hard_points/agents/references/agent-aikido-balancer-strategy.md',
+  '.aikido/hard_points/agents/references/agent-aikido-bank-populate-integration.md',
+  '.aikido/hard_points/agents/references/agent-aikido-bank-populate-workflow.md',
+  '.aikido/hard_points/agents/references/agent-aikido-doc-header-operations.md',
+  '.aikido/hard_points/agents/references/agent-aikido-doc-header-reporting.md',
+  '.aikido/hard_points/agents/references/agent-aikido-fusion-merge.md',
+  '.aikido/hard_points/agents/references/agent-aikido-maj-md-index-reporting.md',
+  '.aikido/hard_points/agents/references/agent-aikido-maj-md-index-strategy.md',
+  '.aikido/hard_points/agents/references/agent-aikido-raci-delegator-classification.md',
+  '.aikido/hard_points/agents/references/explore-bank-legacy.md',
+  '.aikido/hard_points/commands/references/create-analyse-plan-template.md',
+  '.aikido/hard_points/commands/references/create-search-plan-template.md',
+  '.aikido/hard_points/commands/references/maj-package-update.md',
+  '.aikido/hard_points/commands/references/maj-source-selection.md',
+  '.aikido/hard_points/system/maj/plans/release-index.md',
 ];
 export const SOURCE_EXPORT_EXTRAS = [
-  'prompts/hard_points/system/optimize/eval-run.test.mjs',
+  '.aikido/hard_points/system/optimize/eval-run.test.mjs',
 ];
 // OP6/C1/O1: a skill import that leaves its directory (`../<other>/...`) is packaged once under the
 // skill's `_shared/`, mirroring the system layout so shared modules keep their own relative imports.
-const SYSTEM_SOURCE = 'prompts/hard_points/system';
+const SYSTEM_SOURCE = '.aikido/hard_points/system';
 const RELATIVE_IMPORT = /(\bfrom\s+|\bimport\s*\(\s*)(['"])(\.{1,2}\/[^'"]+)\2/g;
 
 function sharedSource(dependency, exists) {
@@ -83,10 +83,10 @@ export function closeSharedModules(shared, read = readRepoSource) {
 }
 
 export const PLAN_VALIDATION_MODULES = [
-  ['_shared/plan-validation/validate.mjs', 'prompts/hard_points/system/plan-validation/validate.mjs'],
-  ['_shared/structure/scripts/git-ignore.mjs', 'prompts/hard_points/system/structure/scripts/git-ignore.mjs'],
+  ['_shared/plan-validation/validate.mjs', '.aikido/hard_points/system/plan-validation/validate.mjs'],
+  ['_shared/structure/scripts/git-ignore.mjs', '.aikido/hard_points/system/structure/scripts/git-ignore.mjs'],
   ['_shared/structure/scripts/lib/private-task-store.mjs',
-    'prompts/hard_points/system/structure/scripts/lib/private-task-store.mjs'],
+    '.aikido/hard_points/system/structure/scripts/lib/private-task-store.mjs'],
 ];
 
 export function packageSkillImports(contents, suffix, shared, exists = (source) => existsSync(join(REPO, source))) {
@@ -160,7 +160,7 @@ function trackedPayload(catalog) {
   if (manifest.schemaVersion !== 1 || !Array.isArray(manifest.files)
       || manifest.files.some((path) => typeof path !== 'string' || !isSafeRelativePath(path)
         || isPrivateTaskStorePath(path)
-        || (!path.startsWith('prompts/hard_points/') && path !== 'LICENSE' && path !== 'TRADEMARK.md'))
+        || (!path.startsWith('.aikido/hard_points/') && path !== 'LICENSE' && path !== 'TRADEMARK.md'))
       || new Set(manifest.files).size !== manifest.files.length
       || manifest.files.some((path, index) => index > 0 && manifest.files[index - 1] >= path)) {
     throw new Error('Invalid distribution payload file manifest');
@@ -169,9 +169,9 @@ function trackedPayload(catalog) {
   const tracked = manifest.files.filter((path) => !path.endsWith('.test.mjs'));
   const commandSources = catalog.commands.map((command) => command.source);
   const paths = [...new Set([...tracked, ...commandSources, ...PRIVATE_BOUNDARY_RUNTIME, ...REFERENCE_PAYLOAD])].sort();
-  const hardPoints = paths.filter((path) => path.startsWith('prompts/hard_points/'));
+  const hardPoints = paths.filter((path) => path.startsWith('.aikido/hard_points/'));
   // Include new catalog sources and explicit runtime references before Git tracking.
-  const legal = paths.filter((path) => !path.startsWith('prompts/hard_points/'));
+  const legal = paths.filter((path) => !path.startsWith('.aikido/hard_points/'));
   if (hardPoints.length === 0 || legal.length !== 2 || !paths.includes('LICENSE') || !paths.includes('TRADEMARK.md')) {
     throw new Error(`Unexpected tracked payload closure: ${hardPoints.length} hard points and ${legal.length} other files`);
   }
@@ -304,7 +304,7 @@ function commandDescription(source, name) {
   return (description ?? `Run the AI-KIDO ${name} command`).replaceAll('\\', '\\\\').replaceAll('"', '\\"');
 }
 
-const SEARCH_POLICY = 'Before searching, apply `prompts/hard_points/system/search/SKILL.md#kimono-capability-gate`: '
+const SEARCH_POLICY = 'Before searching, apply `.aikido/hard_points/system/search/SKILL.md#kimono-capability-gate`: '
   + 'prefer Kimono only when its tools are actually exposed to this executor; keep native search for verification or explicit fallback. '
   + 'Never assume parent MCP tools are inherited or widen tool permissions.\n';
 
@@ -312,14 +312,14 @@ export function canonicalCommandWrapper(command, sourceText, invocation = `/${co
   return `---\nname: ${command.name}\ndescription: "${commandDescription(sourceText, command.name)}"\n---\n\n`
     + `# ${invocation}\n\n`
     + `Read and execute \`${command.source}\` from the initialized project's AI-KIDO Memory Bank.`
-    + `\n\nRun the AI-KIDO bootstrap first if this project has no \`prompts/hard_points/\` directory.\n\n${SEARCH_POLICY}`;
+    + `\n\nRun the AI-KIDO bootstrap first if this project has no \`.aikido/hard_points/\` directory.\n\n${SEARCH_POLICY}`;
 }
 
 export function nativeCommandWrapper(command, sourceText) {
   return `---\ndescription: "${commandDescription(sourceText, command.name)}"\n---\n\n`
     + `# /${command.name}\n\n`
     + `Read and execute \`${command.source}\` from the initialized project's AI-KIDO Memory Bank.`
-    + `\n\nRun the AI-KIDO bootstrap first if this project has no \`prompts/hard_points/\` directory.\n\n${SEARCH_POLICY}`;
+    + `\n\nRun the AI-KIDO bootstrap first if this project has no \`.aikido/hard_points/\` directory.\n\n${SEARCH_POLICY}`;
 }
 
 export function agentProfile(agent, sourceRoot = REPO) {
@@ -359,20 +359,20 @@ function hostTools(format, profile) {
 
 function agentInstructions(profile, format) {
   const collaborationSource = format === 'claude-plugin' && !profile.projectSource
-    ? 'When using the bundled role, read `${CLAUDE_PLUGIN_ROOT}/payload/prompts/hard_points/system/orchestrator/swarm.md`; '
-      + 'for a project-pinned role use `prompts/hard_points/system/orchestrator/swarm.md`.'
-    : 'Read `prompts/hard_points/system/orchestrator/swarm.md` when delegating or receiving a collaboration brief.';
+    ? 'When using the bundled role, read `${CLAUDE_PLUGIN_ROOT}/payload/.aikido/hard_points/system/orchestrator/swarm.md`; '
+      + 'for a project-pinned role use `.aikido/hard_points/system/orchestrator/swarm.md`.'
+    : 'Read `.aikido/hard_points/system/orchestrator/swarm.md` when delegating or receiving a collaboration brief.';
   const collaboration = `${collaborationSource} Consider useful Swarm parallelism and peer/relay communication `
     + 'only with verified executor tools. Retain context for permitted same-task follow-ups; clean reuse requires '
     + 'a real verified host reset, otherwise use a fresh worker. Never widen this role\'s permissions.\n';
   const source = format === 'claude-plugin'
     ? profile.projectSource
       ? `Read \`${profile.source}\` from this project's AI-KIDO Memory Bank. Run the AI-KIDO bootstrap first if this `
-        + 'project has no `prompts/hard_points/` directory.'
+        + 'project has no `.aikido/hard_points/` directory.'
       : `When the project has \`.aikido/lock.json\`, read \`${profile.source}\` from the project. Otherwise read the bundled `
         + `\`\${CLAUDE_PLUGIN_ROOT}/payload/${profile.source}\`. Never write into the plugin cache.`
     : `Read \`${profile.source}\` from this project's AI-KIDO Memory Bank. Run the AI-KIDO bootstrap first if this `
-      + 'project has no `prompts/hard_points/` directory.';
+      + 'project has no `.aikido/hard_points/` directory.';
   const scope = format === 'codex'
     ? `\n\nStay within these capabilities: ${profile.capabilities.join(', ')}.`
       + `${profile.capabilities.includes('write') ? '' : ' Do not edit files.'}`
@@ -549,7 +549,7 @@ function claudePluginReadme(version) {
 function claudePluginSkill(skill, contents) {
   const filename = `${skill.source}/SKILL.md`;
   const guidance = `When the project has \`.aikido/lock.json\`, prefer its installed `
-    + `\`prompts/hard_points/\` source. Otherwise read the bundled source at `
+    + `\`.aikido/hard_points/\` source. Otherwise read the bundled source at `
     + `\`\${CLAUDE_PLUGIN_ROOT}/payload/${filename}\`. Never write into the plugin cache.\n\n`;
   const frontmatter = contents.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n/);
   if (frontmatter) return `${frontmatter[0]}${guidance}${contents.slice(frontmatter[0].length)}`;
@@ -674,6 +674,7 @@ export function buildDistribution({
       'distribution/lib/features.mjs',
       'distribution/lib/sync-hosts.mjs',
       'distribution/lib/lock.mjs',
+      'distribution/lib/paths.mjs',
       'distribution/lib/managed-blocks.mjs',
       'distribution/lib/node-runtime.mjs',
       'distribution/lib/package.mjs',
@@ -694,12 +695,12 @@ export function buildDistribution({
       writeUnique(packagePath, readFileSync(assertSourcePath(path, 'file')), 'runtime');
     }
     for (const file of ['index.mjs', 'index.d.ts', 'cli.mjs', 'private-plan-import.mjs', 'hosted-cli.mjs', 'module-link.mjs', 'workflow-library.mjs', 'workflow.mjs']) {
-      const source = `prompts/hard_points/system/task-store/${file}`;
+      const source = `.aikido/hard_points/system/task-store/${file}`;
       writeUnique(`lib/task-store/${file}`, readFileSync(assertSourcePath(source, 'file')), 'runtime');
     }
-    writeUnique('lib/deps-check.mjs', readFileSync(assertSourcePath('prompts/hard_points/system/aikido-deps/deps-check.mjs', 'file')), 'runtime');
-    // One detection implementation, shared with the project (prompts/.../system/host-sync/).
-    writeUnique('lib/host-detect.mjs', readFileSync(assertSourcePath('prompts/hard_points/system/host-sync/host-detect.mjs', 'file')), 'runtime');
+    writeUnique('lib/deps-check.mjs', readFileSync(assertSourcePath('.aikido/hard_points/system/aikido-deps/deps-check.mjs', 'file')), 'runtime');
+    // One detection implementation, shared with the project (.aikido/.../system/host-sync/).
+    writeUnique('lib/host-detect.mjs', readFileSync(assertSourcePath('.aikido/hard_points/system/host-sync/host-detect.mjs', 'file')), 'runtime');
     writeUnique('catalog.json', readFileSync(assertSourcePath('distribution/catalog.json', 'file')), 'runtime');
     writeUnique('RUNTIME.md', `# Runtime requirements\n\n`
       + `The shared project runtime uses stable Node.js ${NODE_BASELINE}+ and a command tool with access `

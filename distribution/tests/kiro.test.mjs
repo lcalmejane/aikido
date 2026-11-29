@@ -136,7 +136,7 @@ for (const mode of ['STANDARD', 'LIGHT', 'UNSET']) {
     assert.equal(read(root, '.kiro/settings.json'), '{"custom":true}\n');
     assert.equal(read(root, '.kiro/agents/local-agent.md'), 'name: local-agent\n');
     assert.match(read(root, 'AGENTS.md'), /Keep these rules\.[\s\S]*AI-KIDO Memory Bank/);
-    assert.ok(read(root, agentPath).includes(`file://./prompts/hard_points/agents/agent-aikido-validator.md`));
+    assert.ok(read(root, agentPath).includes(`file://./.aikido/hard_points/agents/agent-aikido-validator.md`));
     assert.equal(cli('bootstrap-plan.mjs', [...args, '--apply', '--confirm', plan]).status, 'already-installed');
   });
 }
@@ -147,7 +147,7 @@ test('Kiro packaged runtime preserves edited adapters on uninstall and keeps pro
   bootstrap(root, 'STANDARD');
   const customizedSkill = `${read(root, skillPath)}\nProject-specific guidance.\n`;
   write(root, skillPath, customizedSkill);
-  write(root, 'prompts/gen/project-facts.md', '# Project facts\n');
+  write(root, '.aikido/gen/project-facts.md', '# Project facts\n');
   const plan = cli('update-plan.mjs', ['--root', root, '--uninstall']);
   assert.equal(plan.ready, true, JSON.stringify(plan.conflicts));
   const result = cli('update-plan.mjs', [
@@ -156,5 +156,5 @@ test('Kiro packaged runtime preserves edited adapters on uninstall and keeps pro
   assert.equal(result.status, 'uninstalled');
   assert.equal(read(root, skillPath), customizedSkill);
   assert.equal(existsSync(join(root, agentPath)), false);
-  assert.equal(read(root, 'prompts/gen/project-facts.md'), '# Project facts\n');
+  assert.equal(read(root, '.aikido/gen/project-facts.md'), '# Project facts\n');
 });

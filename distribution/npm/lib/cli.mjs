@@ -1,7 +1,7 @@
 // `aikido` command line. It owns no installation logic: it picks a host package, then runs the audited
 // package scripts (bootstrap-plan, update-plan, sync-hosts) without a shell, and retains the package
 // runtime under .aikido/state/cli-runtime/ so that /skill-manage, /create-* and /maj-aikido can later
-// reach every installed CLI through prompts/hard_points/system/host-sync/host-sync.mjs.
+// reach every installed CLI through .aikido/hard_points/system/host-sync/host-sync.mjs.
 //
 // Package source (--from): the bundled packages (default), a downloaded `dist` branch or release, a
 // single extracted host package, an extracted npm package, or a local AI-KIDO source repository, which
@@ -138,7 +138,7 @@ export function resolveSource({ from, cwd, projectRoot }) {
     const hosts = hostMap(base);
     if (hosts.size) return { hosts, kind, location, cleanup() {} };
   }
-  if (existsSync(join(location, 'distribution', 'scripts', 'build.mjs')) && isDirectory(join(location, 'prompts', 'hard_points'))) {
+  if (existsSync(join(location, 'distribution', 'scripts', 'build.mjs')) && isDirectory(join(location, '.aikido', 'hard_points'))) {
     const out = buildFromSource(location, projectRoot);
     return {
       hosts: hostMap(out), kind: 'source', location, built: out, cleanup() { rmSync(out, { recursive: true, force: true }); },

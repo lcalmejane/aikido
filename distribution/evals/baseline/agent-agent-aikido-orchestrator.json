@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "agent",
     "name": "agent-aikido-orchestrator",
-    "path": "prompts/hard_points/agents/agent-aikido-orchestrator.md",
+    "path": ".aikido/hard_points/agents/agent-aikido-orchestrator.md",
     "sha256": "583fe9dce609004dfc4150db064a6028e467bef4e064e3e1c70b3a81eb7dedd7"
   },
   "fixture": {

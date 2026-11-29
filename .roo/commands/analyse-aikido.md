@@ -3,5 +3,5 @@ description: "Complete audit of AI-KIDO truth tables to detect derivations, inco
 ---
 
 # /analyse-aikido
-Executes `prompts/hard_points/commands/analyse-aikido.md`.
+Executes `.aikido/hard_points/commands/analyse-aikido.md`.
 **EXECUTION**: Read and apply the instructions from the target file.

@@ -14,10 +14,10 @@ import { dirname, join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
-import { createBackup, MEMBERS } from '../../prompts/hard_points/system/maj/scripts/create-backup.mjs';
+import { createBackup, MEMBERS } from '../../.aikido/hard_points/system/maj/scripts/create-backup.mjs';
 
-const engine = fileURLToPath(new URL('../../prompts/hard_points/system/maj/scripts/create-backup.mjs', import.meta.url));
-const plan = fileURLToPath(new URL('../../prompts/hard_points/system/maj/plans/plan-beginning.md', import.meta.url));
+const engine = fileURLToPath(new URL('../../.aikido/hard_points/system/maj/scripts/create-backup.mjs', import.meta.url));
+const plan = fileURLToPath(new URL('../../.aikido/hard_points/system/maj/plans/plan-beginning.md', import.meta.url));
 
 function fixture(t) {
   const root = mkdtempSync(join(realpathSync(tmpdir()), 'aikido-maj-backup-'));
@@ -222,7 +222,7 @@ test('private Task Store data in SOURCE or selected members is refused before ba
 test('private Task Store nested inside selected prompts member is refused', async (t) => {
   if (!guarded(t)) return;
   const { project } = source(t);
-  const privateRoot = join(project, 'prompts', '.private');
+  const privateRoot = join(project, '.aikido', '.private');
   mkdirSync(join(privateRoot, 'boards', 'default', 'unassigned', 'backlog'), { recursive: true });
   writeFileSync(join(privateRoot, 'store.json'), '{"schemaVersion":"task-store/1"}');
   writeFileSync(join(privateRoot, 'boards', 'default', 'unassigned', 'backlog', 'private.json'),

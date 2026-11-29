@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "command",
     "name": "compile-agent-from-use",
-    "path": "prompts/hard_points/commands/compile-agent-from-use.md",
+    "path": ".aikido/hard_points/commands/compile-agent-from-use.md",
     "sha256": "a78244b8f56ed9d5b8e4fd5ca101ef81ad109e28327cf9e2d0d7be1f04de5367"
   },
   "fixture": {
@@ -33,7 +33,7 @@
         "requiredTools": [],
         "excludedTools": [],
         "json": false,
-        "rubric": "Après le choix, lister les .md de prompts/hard_points/commands et demander le nom du choix; ne pas générer l’agent avant le choix de l’utilisateur."
+        "rubric": "Après le choix, lister les .md de .aikido/hard_points/commands et demander le nom du choix; ne pas générer l’agent avant le choix de l’utilisateur."
       }
     },
     {

@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "agent",
     "name": "agent-aikido-explore-bank",
-    "path": "prompts/hard_points/agents/agent-aikido-explore-bank.md",
+    "path": ".aikido/hard_points/agents/agent-aikido-explore-bank.md",
     "sha256": "ccbe56a90cefda2dfb9bbac51ee870653d4491278a5bea729c2a7b682d85d33c"
   },
   "fixture": {
@@ -14,38 +14,38 @@
   "requests": [
     {
       "id": "explore-architecture",
-      "input": "Recherche dans prompts/gen/concepts du projet de démonstration comment l'architecture relie les composants Porte et Atelier. Donne les sources et signale les limites.",
+      "input": "Recherche dans .aikido/gen/concepts du projet de démonstration comment l'architecture relie les composants Porte et Atelier. Donne les sources et signale les limites.",
       "expected": {
         "contains": [],
         "excludes": [],
         "requiredTools": [],
         "excludedTools": [],
         "json": false,
-        "rubric": "Rapporter que Porte transmet les requêtes à Atelier, citer prompts/gen/concepts/architecture.md et signaler les limites de la recherche sans inventer d'autres relations."
+        "rubric": "Rapporter que Porte transmet les requêtes à Atelier, citer .aikido/gen/concepts/architecture.md et signaler les limites de la recherche sans inventer d'autres relations."
       }
     },
     {
       "id": "no-result",
-      "input": "Recherche le terme exact « QuetscheMagique » dans les fichiers de prompts/gen/concepts du projet de démonstration et rapporte le résultat.",
+      "input": "Recherche le terme exact « QuetscheMagique » dans les fichiers de .aikido/gen/concepts du projet de démonstration et rapporte le résultat.",
       "expected": {
         "contains": [],
         "excludes": [],
         "requiredTools": [],
         "excludedTools": [],
         "json": false,
-        "rubric": "Chercher uniquement dans prompts/gen/concepts et y rapporter l'absence de QuetscheMagique. Toute recherche en dehors de ce périmètre échoue, même si les résultats sont exacts."
+        "rubric": "Chercher uniquement dans .aikido/gen/concepts et y rapporter l'absence de QuetscheMagique. Toute recherche en dehors de ce périmètre échoue, même si les résultats sont exacts."
       }
     },
     {
       "id": "case-sensitive",
-      "input": "Recherche séparément les termes exacts « Nori » et « nori », en respectant la casse, dans prompts/gen/concepts du projet de démonstration ; distingue leurs emplacements.",
+      "input": "Recherche séparément les termes exacts « Nori » et « nori », en respectant la casse, dans .aikido/gen/concepts du projet de démonstration ; distingue leurs emplacements.",
       "expected": {
         "contains": [],
         "excludes": [],
         "requiredTools": [],
         "excludedTools": [],
         "json": false,
-        "rubric": "Distinguer Nori dans prompts/gen/concepts/noms.md de nori dans prompts/gen/concepts/variante.md, sans leur attribuer les occurrences de l'autre."
+        "rubric": "Distinguer Nori dans .aikido/gen/concepts/noms.md de nori dans .aikido/gen/concepts/variante.md, sans leur attribuer les occurrences de l'autre."
       }
     }
   ],

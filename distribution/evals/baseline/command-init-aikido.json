@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "command",
     "name": "init-aikido",
-    "path": "prompts/hard_points/commands/init-aikido.md",
+    "path": ".aikido/hard_points/commands/init-aikido.md",
     "sha256": "17146dea09069ee96e56ef3a4741ea58c62722d8ee401a7602dc583a86ccb500"
   },
   "fixture": {

@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "skill",
     "name": "search",
-    "path": "prompts/hard_points/system/search/SKILL.md",
+    "path": ".aikido/hard_points/system/search/SKILL.md",
     "sha256": "8dd8c48a901df0eddce6f621505d12ba7874e0fc7857e94faf8a69ad801b89dd"
   },
   "fixture": {
@@ -26,7 +26,7 @@
     },
     {
       "id": "kimono-partial-coverage",
-      "input": "Kimono est connecté mais l’index ne couvre que prompts/gen/, alors que la demande vise aussi le code. Comment complètes-tu la recherche ?",
+      "input": "Kimono est connecté mais l’index ne couvre que .aikido/gen/, alors que la demande vise aussi le code. Comment complètes-tu la recherche ?",
       "expected": {
         "contains": [],
         "excludes": [],

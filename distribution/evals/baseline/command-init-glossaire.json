@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "command",
     "name": "init-glossaire",
-    "path": "prompts/hard_points/commands/init-glossaire.md",
+    "path": ".aikido/hard_points/commands/init-glossaire.md",
     "sha256": "df64a4592d80276d4a7303b875bda5053a67f3fa62a4e429d079bdfd3a8d015c"
   },
   "fixture": {

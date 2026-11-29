@@ -2,10 +2,10 @@
   "version": "3.1",
   "generatedAt": "2026-10-01T08:00:00Z",
   "files": {
-    "prompts/gen/techniques/sessions.md": {
+    ".aikido/gen/techniques/sessions.md": {
       "lines": 6
     },
-    "prompts/gen/techniques/retries.md": {
+    ".aikido/gen/techniques/retries.md": {
       "lines": 5
     }
   }

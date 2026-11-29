@@ -115,7 +115,7 @@ test('the project entry point reaches the retained runtime after init', posixOnl
   const root = project();
   const env = machine('codex', 'claude');
   call(['init', '--host', 'codex', '--yes'], root, env);
-  const entry = join(root, 'prompts/hard_points/system/host-sync/host-sync.mjs');
+  const entry = join(root, '.aikido/hard_points/system/host-sync/host-sync.mjs');
   assert.ok(existsSync(entry), 'the project ships its own entry point');
   rmSync(join(root, '.claude'), { recursive: true, force: true });
   const child = spawnSync(process.execPath, [entry], { cwd: root, env, encoding: 'utf8' });

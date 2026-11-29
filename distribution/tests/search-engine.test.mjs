@@ -22,7 +22,7 @@ import {
   resolveGenericImport,
   resolveTerraformModuleSource,
   search,
-} from '../../prompts/hard_points/system/search/search-engine.mjs';
+} from '../../.aikido/hard_points/system/search/search-engine.mjs';
 
 const portablePaths = paths => paths.map(path => path.replaceAll('\\', '/'));
 

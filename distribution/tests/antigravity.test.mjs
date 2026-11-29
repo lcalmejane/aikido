@@ -122,7 +122,7 @@ test('Antigravity uninstall preserves edited wrappers and project knowledge', ()
   const customizedAgent = `${read(root, agentPath)}\nProject-specific guidance.\n`;
   write(root, agentPath, customizedAgent);
   write(root, '.agents/skills/local-skill/SKILL.md', '# Local Skill\n');
-  write(root, 'prompts/gen/project-facts.md', '# Project facts\n');
+  write(root, '.aikido/gen/project-facts.md', '# Project facts\n');
   const plan = cli('update-plan.mjs', ['--root', root, '--uninstall']);
   assert.equal(plan.ready, true, JSON.stringify(plan.conflicts));
   const result = cli('update-plan.mjs', [
@@ -132,5 +132,5 @@ test('Antigravity uninstall preserves edited wrappers and project knowledge', ()
   assert.equal(read(root, agentPath), customizedAgent);
   assert.equal(existsSync(join(root, skillPath)), false);
   assert.equal(read(root, '.agents/skills/local-skill/SKILL.md'), '# Local Skill\n');
-  assert.equal(read(root, 'prompts/gen/project-facts.md'), '# Project facts\n');
+  assert.equal(read(root, '.aikido/gen/project-facts.md'), '# Project facts\n');
 });

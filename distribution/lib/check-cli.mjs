@@ -268,7 +268,7 @@ function putExpected(expected, path, item) {
 }
 
 function readSkillInventory(root, catalog) {
-  const base = 'prompts/hard_points/system';
+  const base = '.aikido/hard_points/system';
   const bundled = new Set((catalog.systemSkills ?? []).map(({ name }) => name));
   const absoluteBase = safeAbsolute(root, base);
   const skills = [];
@@ -638,13 +638,13 @@ function legacyModeContents(text, name) {
 
 function validLegacyInstruction(current, item) {
   if (item.path === 'CLAUDE.md') {
-    return current.includes('@AGENTS.md') && current.includes('@prompts/gen/learned.md');
+    return current.includes('@AGENTS.md') && current.includes('@.aikido/gen/learned.md');
   }
   return [
-    'prompts/index.md',
-    'prompts/gen/learned.md',
-    'prompts/hard_points/ai-kido.md',
-    'prompts/hard_points/agents/agent-aikido-orchestrator.md',
+    '.aikido/index.md',
+    '.aikido/gen/learned.md',
+    '.aikido/hard_points/ai-kido.md',
+    '.aikido/hard_points/agents/agent-aikido-orchestrator.md',
   ].every((reference) => current.includes(reference));
 }
 

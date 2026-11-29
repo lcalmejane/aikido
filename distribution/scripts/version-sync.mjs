@@ -129,7 +129,7 @@ export function versionSync({ root = ROOT, write = false } = {}) {
   }
   const files = [
     join(root, 'AGENTS.md'),
-    ...markdownFiles(root, join(root, 'prompts/hard_points')),
+    ...markdownFiles(root, join(root, '.aikido/hard_points')),
     ...markdownFiles(root, join(root, 'distribution/templates')),
   ];
   const changes = [];

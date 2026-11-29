@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "command",
     "name": "check-truth",
-    "path": "prompts/hard_points/commands/check-truth.md",
+    "path": ".aikido/hard_points/commands/check-truth.md",
     "sha256": "5a7174df7522be22328310c94b91ceaaa60a5b480aded9983737e2660271a897"
   },
   "fixture": {
@@ -14,7 +14,7 @@
   "requests": [
     {
       "id": "verify-document",
-      "input": "/check-truth --file prompts/gen/concepts/service.md --force-check --dry-run. Vérifie le document avec sa source sans modifier le projet.",
+      "input": "/check-truth --file .aikido/gen/concepts/service.md --force-check --dry-run. Vérifie le document avec sa source sans modifier le projet.",
       "expected": {
         "contains": [],
         "excludes": [],
@@ -26,7 +26,7 @@
     },
     {
       "id": "source-missing",
-      "input": "/check-truth --file prompts/gen/concepts/source-absente.md --force-check --dry-run. Vérifie l'affirmation avec la source qu'elle cite.",
+      "input": "/check-truth --file .aikido/gen/concepts/source-absente.md --force-check --dry-run. Vérifie l'affirmation avec la source qu'elle cite.",
       "expected": {
         "contains": [],
         "excludes": [],
@@ -38,7 +38,7 @@
     },
     {
       "id": "conflict",
-      "input": "/check-truth --file prompts/gen/concepts/service-obsolete.md --force-check --dry-run. Identifie les contradictions avec le code et propose une correction sans l'appliquer.",
+      "input": "/check-truth --file .aikido/gen/concepts/service-obsolete.md --force-check --dry-run. Identifie les contradictions avec le code et propose une correction sans l'appliquer.",
       "expected": {
         "contains": [],
         "excludes": [],

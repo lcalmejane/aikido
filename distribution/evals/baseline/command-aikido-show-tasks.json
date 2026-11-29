@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "command",
     "name": "aikido-show-tasks",
-    "path": "prompts/hard_points/commands/aikido-show-tasks.md",
+    "path": ".aikido/hard_points/commands/aikido-show-tasks.md",
     "sha256": "46623e5c756f7a1cce208d7f81dd78d46544aad1cc6eae905bb7923256f72326"
   },
   "fixture": {

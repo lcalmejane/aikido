@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { lstat, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { createHostActions } from '../../prompts/hard_points/system/host-actions.mjs';
+import { createHostActions } from '../../.aikido/hard_points/system/host-actions.mjs';
 
 async function createFixture(t) {
   const root = path.join(process.cwd(), `.host-actions-test-${randomUUID()}`);

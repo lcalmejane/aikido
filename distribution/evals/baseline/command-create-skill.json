@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "command",
     "name": "create-skill",
-    "path": "prompts/hard_points/commands/create-skill.md",
+    "path": ".aikido/hard_points/commands/create-skill.md",
     "sha256": "c3498e4dd0081efc283754056a4fbf61aad9bd29131fda3df8e78f259025b942"
   },
   "fixture": {

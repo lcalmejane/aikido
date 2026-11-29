@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { agentProfile, agentWrapper, rooModes } from '../scripts/build.mjs';
-import { validateRequest, validateResult } from '../../prompts/hard_points/system/orchestrator/runtime.mjs';
+import { validateRequest, validateResult } from '../../.aikido/hard_points/system/orchestrator/runtime.mjs';
 
 const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 const catalog = JSON.parse(read('distribution/catalog.json'));
-const policyPath = 'prompts/hard_points/system/orchestrator/swarm.md';
+const policyPath = '.aikido/hard_points/system/orchestrator/swarm.md';
 
 test('all generated agent formats reference the shared Swarm and lifecycle policy without widening tools', () => {
   const profiles = catalog.agents.map(agent => agentProfile(agent));
@@ -57,21 +57,21 @@ test('existing request and result contracts carry a bounded collaboration brief 
 
 test('Swarm policy reaches installed instructions, creators and orchestrator with bounded disclosure', () => {
   for (const path of [
-    'AGENTS.md', 'prompts/hard_points/ai-kido.md', 'prompts/hard_points/ai-kido-light.md',
+    'AGENTS.md', '.aikido/hard_points/ai-kido.md', '.aikido/hard_points/ai-kido-light.md',
     'distribution/templates/instructions/agents-block.md',
-    'prompts/hard_points/commands/create-persona.md',
-    'prompts/hard_points/commands/compile-agent-from-use.md',
-    'prompts/hard_points/agents/agent-aikido-orchestrator.md',
-    'prompts/hard_points/system/orchestrator/SKILL.md',
+    '.aikido/hard_points/commands/create-persona.md',
+    '.aikido/hard_points/commands/compile-agent-from-use.md',
+    '.aikido/hard_points/agents/agent-aikido-orchestrator.md',
+    '.aikido/hard_points/system/orchestrator/SKILL.md',
   ]) assert.ok(read(path).includes('swarm.md'), path);
   assert.ok(read('AGENTS.md').trimEnd().split('\n').length <= 100);
-  assert.ok(read('prompts/hard_points/ai-kido.md').trimEnd().split('\n').length <= 100);
+  assert.ok(read('.aikido/hard_points/ai-kido.md').trimEnd().split('\n').length <= 100);
   assert.ok(read(policyPath).trimEnd().split('\n').length <= 500);
   assert.match(read(policyPath), /One-shot workers do not acquire follow-up support/);
   assert.match(read(policyPath), /peer message is not a final completion event/);
   assert.match(read(policyPath), /Do not request reset if the host restricts follow-ups to the same task/);
   assert.match(read(policyPath), /does not create workers/);
-  const creator = read('prompts/hard_points/commands/create-persona.md');
+  const creator = read('.aikido/hard_points/commands/create-persona.md');
   const templates = [...creator.matchAll(/```markdown\n([\s\S]*?)\n```/g)].map(match => match[1]);
   for (const section of ['## Agent Identity', '## Core Responsibilities', '**Full specification**']) {
     const template = templates.find(text => text.includes(section));
@@ -79,7 +79,7 @@ test('Swarm policy reaches installed instructions, creators and orchestrator wit
     assert.ok(template.includes('verified host reset'), section);
     assert.ok(template.includes('fresh context'), section);
   }
-  const compiler = read('prompts/hard_points/commands/compile-agent-from-use.md');
+  const compiler = read('.aikido/hard_points/commands/compile-agent-from-use.md');
   assert.ok(compiler.includes('swarm.md'));
   assert.match(compiler, /from the agent and its mapping/);
   assert.match(compiler, /retain same-task\s+context/);

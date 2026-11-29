@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "command",
     "name": "skill-manage",
-    "path": "prompts/hard_points/commands/skill-manage.md",
+    "path": ".aikido/hard_points/commands/skill-manage.md",
     "sha256": "c865fd10ad7dd02567e71186d4979406a5b1e82e7cf839a91d3405d3e875adae"
   },
   "fixture": {

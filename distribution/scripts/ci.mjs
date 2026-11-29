@@ -112,7 +112,7 @@ function reportBudgets() {
     }
     execute(process.execPath, ['distribution/scripts/description-overlap.mjs',
       '--packages', packages, '--summary']);
-    execute(process.execPath, ['prompts/hard_points/system/optimize/token-budget.mjs',
+    execute(process.execPath, ['.aikido/hard_points/system/optimize/token-budget.mjs',
       '--packages', packages, '--projects', projects, '--summary', '--check']);
   } finally {
     rmSync(temporary, { recursive: true, force: true });
@@ -124,9 +124,9 @@ export function run(stage) {
     assertVersions();
     execute(process.execPath, ['distribution/scripts/payload-manifest.mjs', '--check']);
     execute(process.execPath, ['--test', ...tests([
-      'distribution/tests', 'prompts/hard_points/system/orchestrator',
-      'prompts/hard_points/system/skill-manage', 'prompts/hard_points/system/refactoring/scripts',
-      'prompts/hard_points/system/optimize', 'prompts/hard_points/system/analyse',
+      'distribution/tests', '.aikido/hard_points/system/orchestrator',
+      '.aikido/hard_points/system/skill-manage', '.aikido/hard_points/system/refactoring/scripts',
+      '.aikido/hard_points/system/optimize', '.aikido/hard_points/system/analyse',
     ])]);
     reportBudgets();
   } else if (stage === 'compatibility') {

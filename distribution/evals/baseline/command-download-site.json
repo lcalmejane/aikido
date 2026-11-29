@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "command",
     "name": "download-site",
-    "path": "prompts/hard_points/system/web/commands/download-site.md",
+    "path": ".aikido/hard_points/system/web/commands/download-site.md",
     "sha256": "777c10cef57f44512491304f3b77801803fd205539efb89aeeba09767867dbce"
   },
   "fixture": {

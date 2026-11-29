@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "agent",
     "name": "agent-aikido-raci-delegator",
-    "path": "prompts/hard_points/agents/agent-aikido-raci-delegator.md",
+    "path": ".aikido/hard_points/agents/agent-aikido-raci-delegator.md",
     "sha256": "dd9bc2f7320004f0a3b4c27fdb185c724056b07ec52df637e9b5c97e00cc682d"
   },
   "fixture": {

@@ -3,14 +3,14 @@ import { createHash } from 'node:crypto';
 import { lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { automationScore } from '../../prompts/hard_points/system/optimize/automation-score.mjs';
-import { scorePrompt } from '../../prompts/hard_points/system/optimize/prompt-score.mjs';
-import { frontmatterDescription } from '../../prompts/hard_points/system/optimize/markdown.mjs';
-import { assertPublicProjectRoot, isPrivateTaskStorePathWithin } from '../../prompts/hard_points/system/structure/scripts/lib/private-task-store.mjs';
+import { automationScore } from '../../.aikido/hard_points/system/optimize/automation-score.mjs';
+import { scorePrompt } from '../../.aikido/hard_points/system/optimize/prompt-score.mjs';
+import { frontmatterDescription } from '../../.aikido/hard_points/system/optimize/markdown.mjs';
+import { assertPublicProjectRoot, isPrivateTaskStorePathWithin } from '../../.aikido/hard_points/system/structure/scripts/lib/private-task-store.mjs';
 
 const FILE = fileURLToPath(import.meta.url);
 const ROOT = resolve(dirname(FILE), '../..');
-const SCOPES = ['prompts/hard_points', 'prompts/gen/personas', 'distribution/templates'];
+const SCOPES = ['.aikido/hard_points', '.aikido/gen/personas', 'distribution/templates'];
 const portable = path => path.split(sep).join('/');
 const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 
@@ -67,7 +67,7 @@ export function promptInventory(inputRoot = ROOT) {
     const text = bytes.toString('utf8');
     const { description, status: descriptionStatus } = frontmatterDescription(text);
     const role = types.get(rel) ?? { kind: rel.startsWith('distribution/templates/') ? 'template'
-      : rel.startsWith('prompts/gen/personas/') ? 'persona' : 'hard-point', name: null };
+      : rel.startsWith('.aikido/gen/personas/') ? 'persona' : 'hard-point', name: null };
     const automation = automationScore(text);
     return { path: rel, ...role, description, descriptionStatus, bytes: bytes.length, estimatedTokens: Math.ceil(bytes.length / 4),
       sha256: createHash('sha256').update(bytes).digest('hex'),

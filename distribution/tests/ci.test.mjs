@@ -46,17 +46,17 @@ test('full CI covers all test families and propagates process failure', t => {
   syncBuiltinESMExports();
   assert.throws(() => run('tests'), /failed \(7\)/);
   const tests = calls.find(call => call.args.includes('--test'));
-  assert.ok(tests.args.includes('prompts/hard_points/system/orchestrator/runtime.test.mjs'));
-  assert.ok(tests.args.includes('prompts/hard_points/system/skill-manage/skill-manage.test.mjs'));
-  assert.ok(tests.args.includes('prompts/hard_points/system/optimize/automation-score.test.mjs'));
-  assert.ok(tests.args.includes('prompts/hard_points/system/optimize/compile.test.mjs'));
+  assert.ok(tests.args.includes('.aikido/hard_points/system/orchestrator/runtime.test.mjs'));
+  assert.ok(tests.args.includes('.aikido/hard_points/system/skill-manage/skill-manage.test.mjs'));
+  assert.ok(tests.args.includes('.aikido/hard_points/system/optimize/automation-score.test.mjs'));
+  assert.ok(tests.args.includes('.aikido/hard_points/system/optimize/compile.test.mjs'));
   assert.throws(() => run('unknown'), /Unknown CI stage/);
 });
 
 test('full CI enforces budgets and reports description candidates after tests', t => {
   const calls = intercept(t);
   run('tests');
-  assert.ok(calls.some(call => call.args.includes('prompts/hard_points/system/optimize/token-budget.mjs')
+  assert.ok(calls.some(call => call.args.includes('.aikido/hard_points/system/optimize/token-budget.mjs')
     && call.args.includes('--summary') && call.args.includes('--check')));
   assert.ok(calls.some(call => call.args.includes('distribution/scripts/description-overlap.mjs')
     && call.args.includes('--summary')));
@@ -66,7 +66,7 @@ test('full CI fails when the budget check fails', t => {
   const calls = intercept(t);
   childProcess.spawnSync = (program, args, options) => {
     calls.push({ program, args, options });
-    return { status: args.includes('prompts/hard_points/system/optimize/token-budget.mjs') ? 1 : 0 };
+    return { status: args.includes('.aikido/hard_points/system/optimize/token-budget.mjs') ? 1 : 0 };
   };
   syncBuiltinESMExports();
   assert.throws(() => run('tests'), /failed \(1\)/);

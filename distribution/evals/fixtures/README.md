@@ -11,6 +11,6 @@ Store cards and plans), `cmd-workflows/` (workflow/2 files), `cmd-method/`
 `managed-update` is built outside this repository by the probe.
 
 Use a fresh copy for every case, separate from the prompt source; the probe
-installs `prompts/hard_points` from the reference copy. Suite limitations
+installs `.aikido/hard_points` from the reference copy. Suite limitations
 (no network, Kimono or remote host during the measure) are recorded in each
 suite's `draftNotes.limitations`. These files alone are not behavioral results.

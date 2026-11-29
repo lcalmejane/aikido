@@ -11,12 +11,12 @@ const target = join(root, 'distribution/payload-files.json');
 
 export function payloadManifest() {
   const tracked = execFileSync('git', [
-    'ls-files', '-z', '--', 'prompts/hard_points', 'LICENSE', 'TRADEMARK.md',
+    'ls-files', '-z', '--', '.aikido/hard_points', 'LICENSE', 'TRADEMARK.md',
   ], { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean);
   const files = [...new Set([...tracked, ...PRIVATE_BOUNDARY_RUNTIME, ...REFERENCE_PAYLOAD, ...SOURCE_EXPORT_EXTRAS])]
     .filter((path) => !isPrivateTaskStorePath(path)).sort();
   if (files.some((path) => !isSafeRelativePath(path)
-      || (!path.startsWith('prompts/hard_points/') && path !== 'LICENSE' && path !== 'TRADEMARK.md'))) {
+      || (!path.startsWith('.aikido/hard_points/') && path !== 'LICENSE' && path !== 'TRADEMARK.md'))) {
     throw new Error('Unsafe path in distribution payload manifest');
   }
   const missing = files.find((path) => !existsSync(join(root, path)));

@@ -1,1 +1,1 @@
-export * from '../../../../prompts/hard_points/system/task-store/private-plan-import.mjs';
+export * from '../../../../.aikido/hard_points/system/task-store/private-plan-import.mjs';

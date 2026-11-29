@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "command",
     "name": "workflow-publish",
-    "path": "prompts/hard_points/commands/workflow-publish.md",
+    "path": ".aikido/hard_points/commands/workflow-publish.md",
     "sha256": "a2fee465571845bf52c1bb40e57fb9a1518023c1e5b5e02511306d526652b094"
   },
   "fixture": {

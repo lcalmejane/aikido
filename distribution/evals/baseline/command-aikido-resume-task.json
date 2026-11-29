@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "command",
     "name": "aikido-resume-task",
-    "path": "prompts/hard_points/commands/aikido-resume-task.md",
+    "path": ".aikido/hard_points/commands/aikido-resume-task.md",
     "sha256": "29e880cf30e171e339925c1e37113ddc49e169348750d132e90ea55d13240e7e"
   },
   "fixture": {

@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "skill",
     "name": "task-store",
-    "path": "prompts/hard_points/system/task-store/SKILL.md",
+    "path": ".aikido/hard_points/system/task-store/SKILL.md",
     "sha256": "5352eac1f31b6bfff7de1d45e337ec30236fa57516cc223d1236fda29c3a2179"
   },
   "fixture": {

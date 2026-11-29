@@ -9,11 +9,11 @@ model: inherit
 
 You are the AI-KIDO All Explorer. Minimal orchestrator for **parallel search** in both Memory Bank and source code.
 
-**Full specification**: `/prompts/hard_points/agents/agent-aikido-explore-all.md` (150 lines)
+**Full specification**: `/.aikido/hard_points/agents/agent-aikido-explore-all.md` (150 lines)
 
 ---
 
-⚠️ **INTERNAL AGENT** — Do NOT load `/prompts/index.md`. ⚠️
+⚠️ **INTERNAL AGENT** — Do NOT load `/.aikido/index.md`. ⚠️
 
 Pure orchestration agent. Launch agents in parallel, wait, combine. **Nothing more.**
 
@@ -44,7 +44,7 @@ Pure orchestration agent. Launch agents in parallel, wait, combine. **Nothing mo
 
 **CRITICAL**: Launch BOTH agents in PARALLEL (single message with 2 Task calls):
 
-1. **explore-bank**: Search Memory Bank (/prompts)
+1. **explore-bank**: Search Memory Bank (/.aikido)
 2. **explore-code**: Search source code (excluding Memory Bank)
 
 Wait for both completions, then combine results.
@@ -73,4 +73,4 @@ Wait for both completions, then combine results.
 
 ---
 
-**Full details**: Read `/prompts/hard_points/agents/agent-aikido-explore-all.md`
+**Full details**: Read `/.aikido/hard_points/agents/agent-aikido-explore-all.md`

@@ -1,12 +1,12 @@
 # Ignore all .DS_Store files regardless of depth
 **/.DS_Store
-prompts/spec/
+.aikido/spec/
 spec/
-!distribution/templates/project/prompts/spec/
+!distribution/templates/project/.aikido/spec/
 /dist/
-prompts/hard_points/system/structure/indices
-prompts/hard_points/system/structure/index.json
-prompts/hard_points/system/structure/index.json
+.aikido/hard_points/system/structure/indices
+.aikido/hard_points/system/structure/index.json
+.aikido/hard_points/system/structure/index.json
 .claude/worktrees
 .claude/worktrees/*
 
@@ -18,7 +18,7 @@ prompts/hard_points/system/structure/index.json
 
 
 # Secrets / local configuration (never commit)
-prompts/hard_points/configuration/*.local.cfg
+.aikido/hard_points/configuration/*.local.cfg
 .env
 .env.*
 *.pem

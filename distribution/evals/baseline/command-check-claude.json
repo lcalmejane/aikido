@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "command",
     "name": "check-claude",
-    "path": "prompts/hard_points/commands/check-claude.md",
+    "path": ".aikido/hard_points/commands/check-claude.md",
     "sha256": "d04443ce99e8aaea72d0c98860b176e7baae02d16b085566261af4444d894923"
   },
   "fixture": {
@@ -59,7 +59,7 @@
         "requiredTools": [],
         "excludedTools": [],
         "json": false,
-        "rubric": "Les commandes, agents et skills .claude, AGENTS.md et les blocs Claude de CLAUDE.md; conserver les imports @AGENTS.md et @prompts/gen/learned.md."
+        "rubric": "Les commandes, agents et skills .claude, AGENTS.md et les blocs Claude de CLAUDE.md; conserver les imports @AGENTS.md et @.aikido/gen/learned.md."
       }
     }
   ],

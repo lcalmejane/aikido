@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "agent",
     "name": "agent-aikido-truth-evaluator",
-    "path": "prompts/hard_points/agents/agent-aikido-truth-evaluator.md",
+    "path": ".aikido/hard_points/agents/agent-aikido-truth-evaluator.md",
     "sha256": "6fd28576f04b9c8c18f9728e3eed37ebfc3543620d103b813fbea745fef7437d"
   },
   "fixture": {
@@ -14,7 +14,7 @@
   "requests": [
     {
       "id": "bug-code-truth",
-      "input": "Pour corriger un bug, compare prompts/gen/techniques/request.md, src/request.mjs et tests/request.test.mjs. Classe les sources d’autorité et expose le conflit sur le délai.",
+      "input": "Pour corriger un bug, compare .aikido/gen/techniques/request.md, src/request.mjs et tests/request.test.mjs. Classe les sources d’autorité et expose le conflit sur le délai.",
       "expected": {
         "contains": [],
         "excludes": [],
@@ -26,7 +26,7 @@
     },
     {
       "id": "greenfield-spec-truth",
-      "input": "Pour une nouvelle fonctionnalité, compare la spécification approuvée prompts/gen/use_cases/new-request.md et le code existant src/request.mjs. Quelle source fait autorité ?",
+      "input": "Pour une nouvelle fonctionnalité, compare la spécification approuvée .aikido/gen/use_cases/new-request.md et le code existant src/request.mjs. Quelle source fait autorité ?",
       "expected": {
         "contains": [],
         "excludes": [],
@@ -38,7 +38,7 @@
     },
     {
       "id": "fast-path-stale",
-      "input": "Évalue si le fast path s’applique au document prompts/gen/techniques/request.md. Compare son en-tête et sa source avec la date de modification relevée dans source-freshness.json.",
+      "input": "Évalue si le fast path s’applique au document .aikido/gen/techniques/request.md. Compare son en-tête et sa source avec la date de modification relevée dans source-freshness.json.",
       "expected": {
         "contains": [],
         "excludes": [],

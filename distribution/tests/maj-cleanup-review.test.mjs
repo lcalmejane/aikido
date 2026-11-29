@@ -5,10 +5,10 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { inspectTemp, reviewBackups } from '../../prompts/hard_points/system/maj/scripts/ending-5-review.mjs';
+import { inspectTemp, reviewBackups } from '../../.aikido/hard_points/system/maj/scripts/ending-5-review.mjs';
 
-const scripts = fileURLToPath(new URL('../../prompts/hard_points/system/maj/scripts/', import.meta.url));
-const plan = fileURLToPath(new URL('../../prompts/hard_points/system/maj/plans/plan-ending-5.md', import.meta.url));
+const scripts = fileURLToPath(new URL('../../.aikido/hard_points/system/maj/scripts/', import.meta.url));
+const plan = fileURLToPath(new URL('../../.aikido/hard_points/system/maj/plans/plan-ending-5.md', import.meta.url));
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'aikido-review-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -66,7 +66,7 @@ test('ending-5 plan keeps failed review unknown and never deletes unverified fil
 test('ending-5 plan invokes real Node engines from SOURCE outside the working directory', t => {
   const root = fixture(t);
   const source = join(root, 'project');
-  const destination = join(source, 'prompts/hard_points/system/maj/scripts');
+  const destination = join(source, '.aikido/hard_points/system/maj/scripts');
   mkdirSync(destination, { recursive: true });
   for (const name of ['ending-5-review.mjs', 'ending-1-report-state.mjs', 'create-log.mjs']) {
     copyFileSync(join(scripts, name), join(destination, name));
@@ -84,11 +84,11 @@ test('ending-5 plan invokes real Node engines from SOURCE outside the working di
   assert.equal(cleanup.stdout, 'SKIPPED\n');
   assert.equal(backups.status, 0, backups.stderr);
   assert.equal(backups.stdout, '1 1 0\n');
-  const log = cli('create-log.mjs', join(source, 'prompts/spec/logs/phase-5-test.log'),
+  const log = cli('create-log.mjs', join(source, '.aikido/spec/logs/phase-5-test.log'),
     'Plan Ending-5 : Temporary and Backup Review', 'Cleanup: SKIPPED; Backups: 1');
   assert.equal(log.status, 0, log.stderr);
   assert.equal(readFileSync(join(source, 'keep.tmp'), 'utf8'), 'user data');
-  const logs = join(source, 'prompts/spec/logs');
+  const logs = join(source, '.aikido/spec/logs');
   assert.equal(readdirSync(logs).length, 1);
   assert.match(readFileSync(join(logs, readdirSync(logs)[0]), 'utf8'), /Cleanup: SKIPPED/);
 });

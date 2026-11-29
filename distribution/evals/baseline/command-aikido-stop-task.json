@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "command",
     "name": "aikido-stop-task",
-    "path": "prompts/hard_points/commands/aikido-stop-task.md",
+    "path": ".aikido/hard_points/commands/aikido-stop-task.md",
     "sha256": "66cfa8fccd8bb2e34820814d36db233d58df286d61c95a4429edcce348f41476"
   },
   "fixture": {

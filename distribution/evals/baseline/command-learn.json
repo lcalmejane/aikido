@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "command",
     "name": "learn",
-    "path": "prompts/hard_points/commands/learn.md",
+    "path": ".aikido/hard_points/commands/learn.md",
     "sha256": "71ea34cdb15852b8b67886502fd8c4ce11405c62bee1b0db1e551029489480dd"
   },
   "fixture": {

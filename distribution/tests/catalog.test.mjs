@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { agentProfile, buildDistribution, validateCatalog } from '../scripts/build.mjs';
 import { validatePackage } from '../lib/package.mjs';
-import { readEntries } from '../../prompts/hard_points/system/structure/scripts/generate-index-by-path.mjs';
+import { readEntries } from '../../.aikido/hard_points/system/structure/scripts/generate-index-by-path.mjs';
 
 const catalog = JSON.parse(readFileSync(new URL('../../distribution/catalog.json', import.meta.url), 'utf8'));
 
@@ -32,7 +32,7 @@ test('distribution builds from its manifest without Git or a checkout', () => {
     ], { cwd: copy, env: { ...process.env, PATH: '' }, encoding: 'utf8' });
     const result = run(join(root, 'dist'));
     assert.equal(result.status, 0, result.stderr);
-    assert.ok(existsSync(join(root, 'dist/copilot-vscode/payload/prompts/hard_points/ai-kido.md')));
+    assert.ok(existsSync(join(root, 'dist/copilot-vscode/payload/.aikido/hard_points/ai-kido.md')));
     const reference = join(root, 'reference');
     const checkout = spawnSync(process.execPath, [
       join(source, 'distribution/scripts/build.mjs'), '--out', reference, '--revision', 'a'.repeat(40),
@@ -42,7 +42,7 @@ test('distribution builds from its manifest without Git or a checkout', () => {
       JSON.parse(readFileSync(join(root, 'dist/copilot-vscode/package-manifest.json'), 'utf8')),
       JSON.parse(readFileSync(join(reference, 'copilot-vscode/package-manifest.json'), 'utf8')),
     );
-    rmSync(join(copy, 'prompts/hard_points/ai-kido.md'));
+    rmSync(join(copy, '.aikido/hard_points/ai-kido.md'));
     const incomplete = run(join(root, 'incomplete'));
     assert.notEqual(incomplete.status, 0);
     assert.match(incomplete.stderr, /ai-kido\.md/);
@@ -88,9 +88,9 @@ test('packaged Node cleanup rebuilds a project with its distributed dependencies
   const root = mkdtempSync(join(tmpdir(), 'aikido-packaged-clean-'));
   try {
     buildDistribution({ outDir: join(root, 'dist'), catalog, sourceRevision: 'a'.repeat(40) });
-    const scripts = join(root, 'dist/copilot-vscode/payload/prompts/hard_points/system/structure/scripts');
+    const scripts = join(root, 'dist/copilot-vscode/payload/.aikido/hard_points/system/structure/scripts');
     const project = join(root, 'project');
-    mkdirSync(join(project, 'prompts/hard_points/system/structure'), { recursive: true });
+    mkdirSync(join(project, '.aikido/hard_points/system/structure'), { recursive: true });
     writeFileSync(join(project, 'old.txt'), 'old\n');
     const generate = spawnSync(process.execPath, [join(scripts, 'generate-all-indexes-v3.1.mjs')], {
       cwd: project, env: { ...process.env, PROJECT_ROOT: project }, encoding: 'utf8',
@@ -116,17 +116,17 @@ test('packaged Node cleanup rebuilds a project with its distributed dependencies
 
 test('catalog lists every canonical command, system skill and agent', () => {
   assert.deepEqual(validateCatalog(catalog), []);
-  const commandFiles = readdirSync(new URL('../../prompts/hard_points/commands/', import.meta.url))
-    .filter((file) => file.endsWith('.md')).map((file) => `prompts/hard_points/commands/${file}`);
-  commandFiles.push('prompts/hard_points/system/web/commands/download-site.md');
+  const commandFiles = readdirSync(new URL('../../.aikido/hard_points/commands/', import.meta.url))
+    .filter((file) => file.endsWith('.md')).map((file) => `.aikido/hard_points/commands/${file}`);
+  commandFiles.push('.aikido/hard_points/system/web/commands/download-site.md');
   assert.deepEqual(catalog.commands.map((command) => command.source).sort(), commandFiles.sort());
-  const skillDirs = readdirSync(new URL('../../prompts/hard_points/system/', import.meta.url), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && readdirSync(new URL(`../../prompts/hard_points/system/${entry.name}/`, import.meta.url)).includes('SKILL.md'))
-    .map((entry) => `prompts/hard_points/system/${entry.name}`);
+  const skillDirs = readdirSync(new URL('../../.aikido/hard_points/system/', import.meta.url), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && readdirSync(new URL(`../../.aikido/hard_points/system/${entry.name}/`, import.meta.url)).includes('SKILL.md'))
+    .map((entry) => `.aikido/hard_points/system/${entry.name}`);
   assert.deepEqual(catalog.systemSkills.map((skill) => skill.source).sort(), skillDirs.sort());
-  const agentFiles = readdirSync(new URL('../../prompts/hard_points/agents/', import.meta.url))
+  const agentFiles = readdirSync(new URL('../../.aikido/hard_points/agents/', import.meta.url))
     .filter((file) => file.startsWith('agent-aikido-') && file.endsWith('.md'))
-    .map((file) => `prompts/hard_points/agents/${file}`);
+    .map((file) => `.aikido/hard_points/agents/${file}`);
   assert.deepEqual(catalog.agents.map((agent) => agent.source).sort(), agentFiles.sort());
 });
 
@@ -229,7 +229,7 @@ test('generated command files follow exactly one declared route per enabled host
     assert.ok(![...githubTargets].some((target) => target.startsWith('.github/prompts/')));
     const githubSkill = readFileSync(join(root, 'dist/copilot-github/.github/skills/orchestrator/SKILL.md'), 'utf8');
     assert.match(githubSkill, /^---\nname: orchestrator\ndescription: "/);
-    assert.ok(githubSkill.includes('](../../../prompts/hard_points/agents/agent-aikido-orchestrator.md)'));
+    assert.ok(githubSkill.includes('](../../../.aikido/hard_points/agents/agent-aikido-orchestrator.md)'));
     assert.ok(githubSkill.includes('](../../../skills_list.md)'));
     assert.ok(!githubSkill.includes('](../../agents/'));
     assert.equal(validatePackage(join(root, 'dist/copilot-github'), { catalog }).valid, true);
@@ -265,7 +265,7 @@ test('every enabled host package generates a native wrapper for every agent', ()
       assert.equal(runtime.baseline, '24.0.0', hostId);
       const manifest = JSON.parse(readFileSync(join(packageRoot, 'package-manifest.json'), 'utf8'));
       assert.ok(manifest.payloadFiles.some(({ target }) => (
-        target === 'prompts/hard_points/system/maj/scripts/ending-1-compare-structures.mjs'
+        target === '.aikido/hard_points/system/maj/scripts/ending-1-compare-structures.mjs'
       )), `${hostId}: Node comparison script must be included in the payload`);
       for (const name of [
         'ending-1-report-state.mjs', 'ending-1-workflow.mjs', 'ending-1-content.mjs', 'ending-2-report.mjs',
@@ -285,89 +285,89 @@ test('every enabled host package generates a native wrapper for every agent', ()
         'ending-6-validation.mjs', 'ending-7-gaps.mjs',
         'maj-node-migration.mjs',
       ]) {
-        const target = `prompts/hard_points/system/maj/scripts/${name}`;
+        const target = `.aikido/hard_points/system/maj/scripts/${name}`;
         assert.ok(manifest.payloadFiles.some((entry) => entry.target === target), `${hostId}: ${name}`);
         assert.equal(readFileSync(join(packageRoot, 'payload', target), 'utf8'),
           readFileSync(new URL(`../../${target}`, import.meta.url), 'utf8'), `${hostId}: ${name} payload bytes`);
       }
       for (const target of [
-        'prompts/hard_points/system/orchestrator/swarm.md',
-        'prompts/hard_points/system/orchestrator/ai-hub.md',
-        'prompts/hard_points/system/orchestrator/ai-hub.schema.json',
-        'prompts/hard_points/system/orchestrator/exchange.mjs',
-        'prompts/hard_points/system/orchestrator/hub-profile.mjs',
-        'prompts/hard_points/system/host-actions.mjs',
-        'prompts/hard_points/system/search/scope-first.md',
-        'prompts/hard_points/system/search/config-query.mjs',
-        'prompts/hard_points/system/search/search-engine.mjs',
-        'prompts/hard_points/system/plan-validation/validate.mjs',
-        'prompts/hard_points/system/structure/scripts/clean-orphans.mjs',
-        'prompts/hard_points/system/structure/scripts/git-ignore.mjs',
-        'prompts/hard_points/system/structure/scripts/generate-project-tree.mjs',
-        'prompts/hard_points/system/structure/scripts/format-file-metadata.mjs',
-        'prompts/hard_points/system/structure/scripts/watch-changes.mjs',
-        'prompts/hard_points/system/structure/scripts/watch-daemon.mjs',
-        'prompts/hard_points/system/structure/scripts/generate-index-by-path.mjs',
-        'prompts/hard_points/system/structure/scripts/generate-index-by-id.mjs',
-        'prompts/hard_points/system/structure/scripts/generate-all-indexes-v3.1.mjs',
-        'prompts/hard_points/system/structure/scripts/update-incremental.mjs',
-        'prompts/hard_points/system/structure/scripts/generate-secondary-index.mjs',
-        'prompts/hard_points/system/structure/scripts/generate-index-master.mjs',
-        'prompts/hard_points/system/web/script/download_site.mjs',
-        'prompts/hard_points/agents/references/agent-aikido-balancer-reporting.md',
-        'prompts/hard_points/agents/references/agent-aikido-balancer-strategy.md',
-        'prompts/hard_points/agents/references/agent-aikido-bank-populate-integration.md',
-        'prompts/hard_points/agents/references/agent-aikido-bank-populate-workflow.md',
-        'prompts/hard_points/agents/references/agent-aikido-doc-header-operations.md',
-        'prompts/hard_points/agents/references/agent-aikido-doc-header-reporting.md',
-        'prompts/hard_points/agents/references/agent-aikido-fusion-merge.md',
-        'prompts/hard_points/agents/references/agent-aikido-maj-md-index-reporting.md',
-        'prompts/hard_points/agents/references/agent-aikido-maj-md-index-strategy.md',
-        'prompts/hard_points/agents/references/agent-aikido-raci-delegator-classification.md',
-        'prompts/hard_points/agents/references/explore-bank-legacy.md',
-        'prompts/hard_points/commands/references/create-analyse-plan-template.md',
-        'prompts/hard_points/commands/references/create-search-plan-template.md',
-        'prompts/hard_points/commands/references/maj-package-update.md',
-        'prompts/hard_points/commands/references/maj-source-selection.md',
-        'prompts/hard_points/system/maj/plans/release-index.md',
+        '.aikido/hard_points/system/orchestrator/swarm.md',
+        '.aikido/hard_points/system/orchestrator/ai-hub.md',
+        '.aikido/hard_points/system/orchestrator/ai-hub.schema.json',
+        '.aikido/hard_points/system/orchestrator/exchange.mjs',
+        '.aikido/hard_points/system/orchestrator/hub-profile.mjs',
+        '.aikido/hard_points/system/host-actions.mjs',
+        '.aikido/hard_points/system/search/scope-first.md',
+        '.aikido/hard_points/system/search/config-query.mjs',
+        '.aikido/hard_points/system/search/search-engine.mjs',
+        '.aikido/hard_points/system/plan-validation/validate.mjs',
+        '.aikido/hard_points/system/structure/scripts/clean-orphans.mjs',
+        '.aikido/hard_points/system/structure/scripts/git-ignore.mjs',
+        '.aikido/hard_points/system/structure/scripts/generate-project-tree.mjs',
+        '.aikido/hard_points/system/structure/scripts/format-file-metadata.mjs',
+        '.aikido/hard_points/system/structure/scripts/watch-changes.mjs',
+        '.aikido/hard_points/system/structure/scripts/watch-daemon.mjs',
+        '.aikido/hard_points/system/structure/scripts/generate-index-by-path.mjs',
+        '.aikido/hard_points/system/structure/scripts/generate-index-by-id.mjs',
+        '.aikido/hard_points/system/structure/scripts/generate-all-indexes-v3.1.mjs',
+        '.aikido/hard_points/system/structure/scripts/update-incremental.mjs',
+        '.aikido/hard_points/system/structure/scripts/generate-secondary-index.mjs',
+        '.aikido/hard_points/system/structure/scripts/generate-index-master.mjs',
+        '.aikido/hard_points/system/web/script/download_site.mjs',
+        '.aikido/hard_points/agents/references/agent-aikido-balancer-reporting.md',
+        '.aikido/hard_points/agents/references/agent-aikido-balancer-strategy.md',
+        '.aikido/hard_points/agents/references/agent-aikido-bank-populate-integration.md',
+        '.aikido/hard_points/agents/references/agent-aikido-bank-populate-workflow.md',
+        '.aikido/hard_points/agents/references/agent-aikido-doc-header-operations.md',
+        '.aikido/hard_points/agents/references/agent-aikido-doc-header-reporting.md',
+        '.aikido/hard_points/agents/references/agent-aikido-fusion-merge.md',
+        '.aikido/hard_points/agents/references/agent-aikido-maj-md-index-reporting.md',
+        '.aikido/hard_points/agents/references/agent-aikido-maj-md-index-strategy.md',
+        '.aikido/hard_points/agents/references/agent-aikido-raci-delegator-classification.md',
+        '.aikido/hard_points/agents/references/explore-bank-legacy.md',
+        '.aikido/hard_points/commands/references/create-analyse-plan-template.md',
+        '.aikido/hard_points/commands/references/create-search-plan-template.md',
+        '.aikido/hard_points/commands/references/maj-package-update.md',
+        '.aikido/hard_points/commands/references/maj-source-selection.md',
+        '.aikido/hard_points/system/maj/plans/release-index.md',
       ]) {
         assert.ok(manifest.payloadFiles.some((entry) => entry.target === target), `${hostId}: ${target}`);
         assert.deepEqual(readFileSync(join(packageRoot, 'payload', target)),
           readFileSync(new URL(`../../${target}`, import.meta.url)), `${hostId}: ${target} payload bytes`);
       }
       for (const removed of [
-        'prompts/hard_points/system/web/script/download_site.sh',
-        'prompts/hard_points/system/maj/scripts/check-file-exists.sh',
-        'prompts/hard_points/system/structure/scripts/generate-project-tree.sh',
-        'prompts/hard_points/system/structure/scripts/generate-project-tree-json.sh',
-        'prompts/hard_points/system/structure/scripts/lib/hash-utils.sh',
-        'prompts/hard_points/system/structure/scripts/clean-orphans.sh',
-        'prompts/hard_points/system/structure/scripts/format-file-metadata.sh',
-        'prompts/hard_points/system/structure/scripts/update-incremental.sh',
-        'prompts/hard_points/system/structure/scripts/generate-index-by-path.sh',
-        'prompts/hard_points/system/structure/scripts/generate-index-by-alpha.sh',
-        'prompts/hard_points/system/structure/scripts/generate-index-by-directory.sh',
-        'prompts/hard_points/system/structure/scripts/generate-index-by-type.sh',
-        'prompts/hard_points/system/structure/scripts/generate-index-master.sh',
-        'prompts/hard_points/system/structure/scripts/watch-changes.sh',
-        'prompts/hard_points/system/structure/scripts/generate-index-by-id.sh',
-        'prompts/hard_points/system/structure/scripts/generate-index-by-id-parallel.sh',
-        'prompts/hard_points/system/structure/scripts/generate-all-indexes-v3.1.sh',
-        'prompts/hard_points/system/maj/scripts/ending-0-ask-llm-capability.sh',
-        'prompts/hard_points/system/maj/scripts/ending-0-check-json-files.sh',
-        'prompts/hard_points/system/maj/scripts/ending-0-generate-diff-report.sh',
-        'prompts/hard_points/system/maj/scripts/ending-0-process-fusion.sh',
-        'prompts/hard_points/system/maj/scripts/ending-6-list-critical-files.sh',
-        'prompts/hard_points/system/maj/scripts/ending-6-invoke-validator.sh',
-        'prompts/hard_points/system/maj/scripts/ending-6-analyze-validation-report.sh',
-        'prompts/hard_points/system/maj/scripts/ending-7-detect-gaps.sh',
-        'prompts/hard_points/system/maj/scripts/ending-7-propose-populate.sh',
-        'prompts/hard_points/system/maj/scripts/ending-5-cleanup-tmp-files.sh',
-        'prompts/hard_points/system/maj/scripts/ending-5-analyze-backups.sh',
-        'prompts/hard_points/system/maj/scripts/ending-5-display-tmp-aikido.sh',
-        'prompts/hard_points/system/maj/scripts/ending-10-collect-error-context.sh',
-        'prompts/hard_points/system/maj/scripts/ending-10-diagnostic-by-plan.sh',
-        'prompts/hard_points/system/maj/scripts/ending-10-generate-error-report.sh',
+        '.aikido/hard_points/system/web/script/download_site.sh',
+        '.aikido/hard_points/system/maj/scripts/check-file-exists.sh',
+        '.aikido/hard_points/system/structure/scripts/generate-project-tree.sh',
+        '.aikido/hard_points/system/structure/scripts/generate-project-tree-json.sh',
+        '.aikido/hard_points/system/structure/scripts/lib/hash-utils.sh',
+        '.aikido/hard_points/system/structure/scripts/clean-orphans.sh',
+        '.aikido/hard_points/system/structure/scripts/format-file-metadata.sh',
+        '.aikido/hard_points/system/structure/scripts/update-incremental.sh',
+        '.aikido/hard_points/system/structure/scripts/generate-index-by-path.sh',
+        '.aikido/hard_points/system/structure/scripts/generate-index-by-alpha.sh',
+        '.aikido/hard_points/system/structure/scripts/generate-index-by-directory.sh',
+        '.aikido/hard_points/system/structure/scripts/generate-index-by-type.sh',
+        '.aikido/hard_points/system/structure/scripts/generate-index-master.sh',
+        '.aikido/hard_points/system/structure/scripts/watch-changes.sh',
+        '.aikido/hard_points/system/structure/scripts/generate-index-by-id.sh',
+        '.aikido/hard_points/system/structure/scripts/generate-index-by-id-parallel.sh',
+        '.aikido/hard_points/system/structure/scripts/generate-all-indexes-v3.1.sh',
+        '.aikido/hard_points/system/maj/scripts/ending-0-ask-llm-capability.sh',
+        '.aikido/hard_points/system/maj/scripts/ending-0-check-json-files.sh',
+        '.aikido/hard_points/system/maj/scripts/ending-0-generate-diff-report.sh',
+        '.aikido/hard_points/system/maj/scripts/ending-0-process-fusion.sh',
+        '.aikido/hard_points/system/maj/scripts/ending-6-list-critical-files.sh',
+        '.aikido/hard_points/system/maj/scripts/ending-6-invoke-validator.sh',
+        '.aikido/hard_points/system/maj/scripts/ending-6-analyze-validation-report.sh',
+        '.aikido/hard_points/system/maj/scripts/ending-7-detect-gaps.sh',
+        '.aikido/hard_points/system/maj/scripts/ending-7-propose-populate.sh',
+        '.aikido/hard_points/system/maj/scripts/ending-5-cleanup-tmp-files.sh',
+        '.aikido/hard_points/system/maj/scripts/ending-5-analyze-backups.sh',
+        '.aikido/hard_points/system/maj/scripts/ending-5-display-tmp-aikido.sh',
+        '.aikido/hard_points/system/maj/scripts/ending-10-collect-error-context.sh',
+        '.aikido/hard_points/system/maj/scripts/ending-10-diagnostic-by-plan.sh',
+        '.aikido/hard_points/system/maj/scripts/ending-10-generate-error-report.sh',
         ...[
           'ending-3-generate-mono-index.sh', 'ending-3-generate-multi-index.sh',
           'ending-3-validate-indexes.sh', 'ending-8-deploy-commands.sh',
@@ -381,7 +381,7 @@ test('every enabled host package generates a native wrapper for every agent', ()
           'validate-structure.sh', 'ending-4-diagnostic-structure.sh', 'ending-4-run-validation.sh',
           'detect-project-type.sh', 'detect-version.sh', 'beginning-detect-versions.sh',
           'beginning-generate-structure.sh',
-        ].map((name) => `prompts/hard_points/system/maj/scripts/${name}`),
+        ].map((name) => `.aikido/hard_points/system/maj/scripts/${name}`),
       ]) {
         assert.ok(!manifest.payloadFiles.some((entry) => entry.target === removed), `${hostId}: removed ${removed}`);
       }
@@ -400,7 +400,7 @@ test('every enabled host package generates a native wrapper for every agent', ()
     }
     const dist = (path) => readFileSync(join(root, 'dist', path), 'utf8');
     for (const host of ['claude-code', 'copilot-vscode', 'zoo-code']) {
-      const source = (path) => dist(`${host}/payload/prompts/hard_points/${path}`);
+      const source = (path) => dist(`${host}/payload/.aikido/hard_points/${path}`);
       const gate = source('system/search/SKILL.md');
       assert.match(gate, /aikido_snapshot.*aikido_search.*aikido_file/s);
       assert.match(gate, /If tools are restricted in a subagent, ask the coordinator/);

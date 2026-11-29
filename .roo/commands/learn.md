@@ -3,5 +3,5 @@ description: "Self-learning: analyze the current context, deduce errors, propose
 ---
 
 # /learn
-Executes `prompts/hard_points/commands/learn.md`.
+Executes `.aikido/hard_points/commands/learn.md`.
 **EXECUTION**: Read and apply the instructions from the target file.

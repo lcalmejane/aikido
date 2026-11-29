@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "command",
     "name": "aikido-deps-check",
-    "path": "prompts/hard_points/commands/aikido-deps-check.md",
+    "path": ".aikido/hard_points/commands/aikido-deps-check.md",
     "sha256": "9cac3f8e717171c799a3c543d8e3874662ca1eaa7ca1ca0662c258dc0540f9ae"
   },
   "fixture": {

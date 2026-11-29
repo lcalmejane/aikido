@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "command",
     "name": "aikido-review",
-    "path": "prompts/hard_points/commands/aikido-review.md",
+    "path": ".aikido/hard_points/commands/aikido-review.md",
     "sha256": "775d28f056341211d3bc0ae38fc55bb3973d002d6c75bd10d048af3753d9f2ee"
   },
   "fixture": {

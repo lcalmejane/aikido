@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "agent",
     "name": "agent-aikido-explore-code",
-    "path": "prompts/hard_points/agents/agent-aikido-explore-code.md",
+    "path": ".aikido/hard_points/agents/agent-aikido-explore-code.md",
     "sha256": "47c61126c2fbe46f65a5b8ed9e78178a3232877a90cc378456f9f5d259ff627b"
   },
   "fixture": {

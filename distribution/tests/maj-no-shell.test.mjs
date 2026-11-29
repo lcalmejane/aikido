@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const maj = join(root, 'prompts/hard_points/system/maj');
+const maj = join(root, '.aikido/hard_points/system/maj');
 const plans = join(maj, 'plans');
 const scripts = join(maj, 'scripts');
 const tests = join(root, 'distribution/tests');

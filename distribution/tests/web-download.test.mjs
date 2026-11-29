@@ -10,9 +10,9 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   assertSupportedPlatform, directoryAncestors, topLevelNames,
-} from '../../prompts/hard_points/system/web/script/download_site.mjs';
+} from '../../.aikido/hard_points/system/web/script/download_site.mjs';
 
-const source = fileURLToPath(new URL('../../prompts/hard_points/system/web/script/', import.meta.url));
+const source = fileURLToPath(new URL('../../.aikido/hard_points/system/web/script/', import.meta.url));
 // Executable fixtures below are POSIX shebang scripts, not native Windows .exe.
 const baseline = Number(process.versions.node.split('.')[0]) >= 24 && process.platform !== 'win32';
 
@@ -60,7 +60,7 @@ test('native Windows entry point rejects the OS before dependency or filesystem 
 }, async t => {
   const root = await mkdtemp(join(tmpdir(), 'web-windows-unsupported-'));
   t.after(() => rm(root, { recursive: true, force: true }));
-  const scriptDir = join(root, 'prompts/hard_points/system/web/script');
+  const scriptDir = join(root, '.aikido/hard_points/system/web/script');
   await mkdir(scriptDir, { recursive: true });
   const engine = join(scriptDir, 'download_site.mjs');
   await copyFile(join(source, 'download_site.mjs'), engine);
@@ -68,7 +68,7 @@ test('native Windows entry point rejects the OS before dependency or filesystem 
     cwd: root, env: { ...process.env, PATH: '', Path: '' }, encoding: 'utf8', timeout: 15000,
   });
   failure(result, /Windows is not yet supported/);
-  await assert.rejects(lstat(join(root, 'prompts/hard_points/web')), { code: 'ENOENT' });
+  await assert.rejects(lstat(join(root, '.aikido/hard_points/web')), { code: 'ENOENT' });
 });
 
 // These are real executables: the engine exercises PATH, spawn, permissions,
@@ -116,7 +116,7 @@ if (tool === 'wget') {
 async function fixture(t, config = {}) {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'web download tests ')));
   t.after(() => rm(root, { recursive: true, force: true }));
-  const scriptDir = join(root, 'prompts/hard_points/system/web/script');
+  const scriptDir = join(root, '.aikido/hard_points/system/web/script');
   const bin = join(root, 'fake bins');
   const outside = join(root, 'outside');
   await mkdir(scriptDir, { recursive: true });
@@ -135,7 +135,7 @@ async function fixture(t, config = {}) {
     FAKE_LOG: log, FAKE_OUTSIDE: outside, FAKE_READY: join(root, 'ready'),
   };
   const engine = join(scriptDir, 'download_site.mjs');
-  const output = join(root, 'prompts/hard_points/web');
+  const output = join(root, '.aikido/hard_points/web');
   return {
     root, bin, env, output, engine, outside, scriptDir,
     run(args = ['https://example.test', '2'], customEnv = env) {

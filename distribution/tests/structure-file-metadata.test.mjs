@@ -5,9 +5,9 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { formatFileMetadata } from '../../prompts/hard_points/system/structure/scripts/format-file-metadata.mjs';
+import { formatFileMetadata } from '../../.aikido/hard_points/system/structure/scripts/format-file-metadata.mjs';
 
-const engine = fileURLToPath(new URL('../../prompts/hard_points/system/structure/scripts/format-file-metadata.mjs', import.meta.url));
+const engine = fileURLToPath(new URL('../../.aikido/hard_points/system/structure/scripts/format-file-metadata.mjs', import.meta.url));
 function fixture(t) {
   const root = mkdtempSync(join(realpathSync(tmpdir()), 'aikido-file-metadata-test-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -22,13 +22,13 @@ function put(root, path, value) {
 
 test('tree and agents output retain labels, date, lines, and last-check status', t => {
   const root = fixture(t);
-  put(root, 'prompts/hard_points/guide.md', '---\nlast_check:\n  status: Validated\n  validator: agent-aikido-validator\n---\nbody\n');
-  const file = 'prompts/hard_points/guide.md';
+  put(root, '.aikido/hard_points/guide.md', '---\nlast_check:\n  status: Validated\n  validator: agent-aikido-validator\n---\nbody\n');
+  const file = '.aikido/hard_points/guide.md';
   const tree = formatFileMetadata(file, 'tree', root);
   assert.match(tree, /^🔒 guide\.md \(6L \d+B \d{4}-\d{2}-\d{2}\)$/);
   const agents = formatFileMetadata(file, 'agents', root);
   assert.match(agents, /\[Check: Validated by:agent-aikido-validator\]$/);
-  assert.equal(formatFileMetadata(join(root, 'prompts'), 'agents', root), '📁 prompts');
+  assert.equal(formatFileMetadata(join(root, '.aikido'), 'agents', root), '📁 .aikido');
 });
 
 test('non-prompt text omits check status and invalid or missing inputs fail', t => {

@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "agent",
     "name": "agent-aikido-refactoring",
-    "path": "prompts/hard_points/agents/agent-aikido-refactoring.md",
+    "path": ".aikido/hard_points/agents/agent-aikido-refactoring.md",
     "sha256": "b6f46b8fcfbfef98a5f86d79782d2a195cb5b66e2fa1e4771efd4a722d10f55a"
   },
   "fixture": {

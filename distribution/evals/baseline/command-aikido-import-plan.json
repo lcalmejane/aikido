@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "command",
     "name": "aikido-import-plan",
-    "path": "prompts/hard_points/commands/aikido-import-plan.md",
+    "path": ".aikido/hard_points/commands/aikido-import-plan.md",
     "sha256": "3d0701687dc8247411a7f8a6cc4ee872cd8d430ea15e52b67acabbf9a8ef25d8"
   },
   "fixture": {

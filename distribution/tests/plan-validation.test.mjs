@@ -5,11 +5,11 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { formatReport, functional, listPlans, validate } from '../../prompts/hard_points/system/plan-validation/validate.mjs';
+import { formatReport, functional, listPlans, validate } from '../../.aikido/hard_points/system/plan-validation/validate.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const fixtures = join(root, 'distribution/tests/fixtures/plan-validation');
-const engine = join(root, 'prompts/hard_points/system/plan-validation/validate.mjs');
+const engine = join(root, '.aikido/hard_points/system/plan-validation/validate.mjs');
 const search = readFileSync(join(fixtures, 'search.md'), 'utf8').replace(/\r\n/g, '\n');
 const analyse = readFileSync(join(fixtures, 'analyse.md'), 'utf8').replace(/\r\n/g, '\n');
 const status = (result, id) => result.checks.find(c => c.id === id)?.status;
@@ -72,14 +72,14 @@ test('analysis accepts documented aliases and detects missing prompts and diagra
 test('real fallback plans list deterministically and return honest diagnostics', () => {
   assert.ok(listPlans(root, 'search').includes('plan-generic.md'));
   assert.ok(listPlans(root, 'analyse').includes('plan-survol.md'));
-  const real = readFileSync(join(root, 'prompts/hard_points/system/search/plans/plan-generic.md'), 'utf8');
+  const real = readFileSync(join(root, '.aikido/hard_points/system/search/plans/plan-generic.md'), 'utf8');
   const result = validate('search', real, 'plan-generic.md');
   assert.equal(status(result, 'language'), 'warning');
   assert.equal(status(result, 'patterns:imports'), 'pass');
-  const terraform = readFileSync(join(root, 'prompts/hard_points/system/search/plans/terraform/plan.md'), 'utf8');
+  const terraform = readFileSync(join(root, '.aikido/hard_points/system/search/plans/terraform/plan.md'), 'utf8');
   assert.equal(status(validate('search', terraform, 'terraform/plan.md'), 'method'), 'pass');
   assert.equal(formatReport(result), formatReport(result));
-  const standard = readFileSync(join(root, 'prompts/hard_points/system/analyse/plans/plan-standard.md'), 'utf8');
+  const standard = readFileSync(join(root, '.aikido/hard_points/system/analyse/plans/plan-standard.md'), 'utf8');
   const standardResult = validate('analyse', standard, 'plan-standard.md');
   assert.equal(status(standardResult, 'agent:prompts'), 'pass');
   assert.equal(standardResult.checks.some(check => check.status === 'error'), false);

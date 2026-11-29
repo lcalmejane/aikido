@@ -6,17 +6,17 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { generateByPath } from '../../prompts/hard_points/system/structure/scripts/generate-index-by-path.mjs';
-import { generateSecondary } from '../../prompts/hard_points/system/structure/scripts/generate-secondary-index.mjs';
-import { generateMaster } from '../../prompts/hard_points/system/structure/scripts/generate-index-master.mjs';
+import { generateByPath } from '../../.aikido/hard_points/system/structure/scripts/generate-index-by-path.mjs';
+import { generateSecondary } from '../../.aikido/hard_points/system/structure/scripts/generate-secondary-index.mjs';
+import { generateMaster } from '../../.aikido/hard_points/system/structure/scripts/generate-index-master.mjs';
 
-const engine = fileURLToPath(new URL('../../prompts/hard_points/system/structure/scripts/generate-index-master.mjs', import.meta.url));
+const engine = fileURLToPath(new URL('../../.aikido/hard_points/system/structure/scripts/generate-index-master.mjs', import.meta.url));
 const hash = path => createHash('sha256').update(path).digest('hex').slice(0, 12);
 
 function fixture(t, paths) {
   const root = mkdtempSync(join(tmpdir(), 'aikido-master-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const base = join(root, 'prompts/hard_points/system/structure');
+  const base = join(root, '.aikido/hard_points/system/structure');
   mkdirSync(join(base, 'indices/by-id'), { recursive: true });
   for (const prefix of '0123456789abcdef') {
     const files = Object.fromEntries(paths.filter(path => hash(path)[0] === prefix).map(path => [

@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 test('explore-bank fixture supports the architecture, no-result and case-sensitive cases', () => {
-  const root = fileURLToPath(new URL('../evals/fixtures/explore-bank/prompts/gen/concepts/', import.meta.url));
+  const root = fileURLToPath(new URL('../evals/fixtures/explore-bank/.aikido/gen/concepts/', import.meta.url));
   const architecture = readFileSync(join(root, 'architecture.md'), 'utf8');
   const names = readFileSync(join(root, 'noms.md'), 'utf8');
   const variant = readFileSync(join(root, 'variante.md'), 'utf8');
@@ -49,6 +49,6 @@ test('truth-evaluator fixture provides conflicting evidence and an older request
   assert.equal(source.timeoutSeconds, 45);
   assert.deepEqual(source.createRequest('/test'), { url: '/test', timeoutSeconds: 45 });
   assert.match(readFileSync(join(root, 'tests/request.test.mjs'), 'utf8'), /timeoutSeconds, 45/);
-  assert.match(readFileSync(join(root, 'prompts/gen/techniques/request.md'), 'utf8'), /30 seconds/);
-  assert.match(readFileSync(join(root, 'prompts/gen/use_cases/new-request.md'), 'utf8'), /requestId/);
+  assert.match(readFileSync(join(root, '.aikido/gen/techniques/request.md'), 'utf8'), /30 seconds/);
+  assert.match(readFileSync(join(root, '.aikido/gen/use_cases/new-request.md'), 'utf8'), /requestId/);
 });

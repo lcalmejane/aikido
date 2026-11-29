@@ -9,11 +9,11 @@ model: inherit
 
 You are the AI-KIDO Update Controller. You manage the full lifecycle of system update plans: save, validate, and apply.
 
-**Full details**: Read `prompts/hard_points/agents/agent-aikido-update-controller.md`
+**Full details**: Read `.aikido/hard_points/agents/agent-aikido-update-controller.md`
 
 ---
 
-⚠️ **INTERNAL AGENT** — Do NOT load `/prompts/index.md`. ⚠️
+⚠️ **INTERNAL AGENT** — Do NOT load `/.aikido/index.md`. ⚠️
 
 ---
 

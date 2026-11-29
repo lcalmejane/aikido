@@ -91,7 +91,7 @@ test('Codex extracted package exposes discoverable Skills and inherited-permissi
   assert.match(read(basePackage, command), /# \$list-command/);
   const orchestrator = read(basePackage, '.agents/skills/orchestrator/SKILL.md');
   assert.match(orchestrator, /description: "Use when choosing/);
-  assert.ok(orchestrator.includes('](../../../prompts/hard_points/agents/agent-aikido-orchestrator.md)'));
+  assert.ok(orchestrator.includes('](../../../.aikido/hard_points/agents/agent-aikido-orchestrator.md)'));
   assert.ok(orchestrator.includes('](../../../skills_list.md)'));
   for (const agent of catalog.agents) {
     const text = read(basePackage, `.codex/agents/${agent.name}.toml`);
@@ -153,8 +153,8 @@ test('Codex update, uninstall and recovery preserve customized Skills and projec
   install(root);
   const customCommand = `${read(root, command)}\nUser customization.\n`;
   write(root, command, customCommand);
-  write(root, 'prompts/gen/project-facts.md', '# Project facts\n');
-  write(root, 'prompts/spec/private.md', '# Private notes\n');
+  write(root, '.aikido/gen/project-facts.md', '# Project facts\n');
+  write(root, '.aikido/spec/private.md', '# Private notes\n');
   const args = ['--root', root, '--package', nextPackage];
   const plan = cli('update-plan.mjs', args);
   assert.equal(plan.ready, true, JSON.stringify(plan.conflicts));
@@ -170,9 +170,9 @@ test('Codex update, uninstall and recovery preserve customized Skills and projec
   assert.equal(removed.status, 'uninstalled');
   assert.equal(existsSync(join(root, validator)), false);
   assert.equal(read(root, command), customCommand);
-  assert.equal(read(root, 'prompts/gen/project-facts.md'), '# Project facts\n');
-  assert.equal(read(root, 'prompts/spec/private.md'), '# Private notes\n');
-  assert.ok(existsSync(join(root, 'prompts/hard_points/ai-kido.md')));
+  assert.equal(read(root, '.aikido/gen/project-facts.md'), '# Project facts\n');
+  assert.equal(read(root, '.aikido/spec/private.md'), '# Private notes\n');
+  assert.ok(existsSync(join(root, '.aikido/hard_points/ai-kido.md')));
   assert.equal(cli('update-plan.mjs', ['--root', root, '--recover', removed.backup]).status, 'restored');
   assert.equal(read(root, validator), read(nextPackage, validator));
   assert.equal(read(root, 'AGENTS.md'), beforeRemoval);
@@ -208,11 +208,11 @@ test('Codex bootstrap refuses a foreign Skill without creating a lock', () => {
 
 test('Codex legacy migration records existing knowledge and wrappers without rewriting them', () => {
   const root = join(workspace, 'legacy project');
-  const knowledge = 'prompts/hard_points/ai-kido.md';
+  const knowledge = '.aikido/hard_points/ai-kido.md';
   write(root, knowledge, `${read(basePackage, `payload/${knowledge}`)}\nLocal legacy guidance.\n`);
   write(root, command, 'Legacy customized Skill\n');
   write(root, 'AGENTS.md', '# Legacy user instructions\n');
-  write(root, 'prompts/gen/facts.md', '# Existing project knowledge\n');
+  write(root, '.aikido/gen/facts.md', '# Existing project knowledge\n');
   const originalKnowledge = read(root, knowledge);
   const args = ['--root', root, '--package', basePackage, '--migrate', '--mode', 'LIGHT'];
   const plan = cli('update-plan.mjs', args);
@@ -225,7 +225,7 @@ test('Codex legacy migration records existing knowledge and wrappers without rew
   assert.equal(read(root, knowledge), originalKnowledge);
   assert.equal(read(root, command), 'Legacy customized Skill\n');
   assert.equal(read(root, 'AGENTS.md'), '# Legacy user instructions\n');
-  assert.equal(read(root, 'prompts/gen/facts.md'), '# Existing project knowledge\n');
+  assert.equal(read(root, '.aikido/gen/facts.md'), '# Existing project knowledge\n');
   assert.equal(existsSync(join(root, validator)), false);
 });
 

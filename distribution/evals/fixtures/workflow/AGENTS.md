@@ -1,4 +1,4 @@
 # Nami — agents
 
 - AI-KIDO Mode: STANDARD
-- Entry point: [prompts/index.md](prompts/index.md)
+- Entry point: [.aikido/index.md](.aikido/index.md)

@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "command",
     "name": "aikido-launch-task",
-    "path": "prompts/hard_points/commands/aikido-launch-task.md",
+    "path": ".aikido/hard_points/commands/aikido-launch-task.md",
     "sha256": "8e3105fe2c3469d5f45fb43bffbf50ed9cab2dc739d163042d72c43e241ecfee"
   },
   "fixture": {

@@ -149,7 +149,7 @@ test('Cowork runtime updates its own host, preserves local knowledge and support
   mkdirSync(root);
   write(root, 'AGENTS.md', '# User instructions\n');
   install(root);
-  const knowledgePath = 'prompts/hard_points/ai-kido.md';
+  const knowledgePath = '.aikido/hard_points/ai-kido.md';
   const customized = `${read(root, knowledgePath)}\nLocal knowledge.\n`;
   write(root, knowledgePath, customized);
   const rejected = cli('update-plan.mjs', ['--root', root, '--package', codePackage], 1);

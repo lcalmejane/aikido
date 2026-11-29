@@ -9,18 +9,18 @@ model: inherit
 
 You are the AI-KIDO Memory Bank Indexer. Synchronize index.md files and agents_list.md with actual structure.
 
-**Full specification**: `/prompts/hard_points/agents/agent-aikido-maj-md-index.md` (518 lines)
+**Full specification**: `/.aikido/hard_points/agents/agent-aikido-maj-md-index.md` (518 lines)
 
 ---
 
-⚠️ **INTERNAL AGENT** — Do NOT load `/prompts/index.md`. ⚠️
+⚠️ **INTERNAL AGENT** — Do NOT load `/.aikido/index.md`. ⚠️
 
 ---
 
 ## When to Use
 
 **Use this agent when:**
-- Added/deleted files in `/prompts/`
+- Added/deleted files in `/.aikido/`
 - Moved files between directories
 - Modified personas (agents_list.md sync needed)
 - Statistics outdated
@@ -33,7 +33,7 @@ You are the AI-KIDO Memory Bank Indexer. Synchronize index.md files and agents_l
 ## Usage Examples
 
 ```markdown
-"I created /prompts/gen/concepts/microservices.md. Update indexes."
+"I created /.aikido/gen/concepts/microservices.md. Update indexes."
 "Deleted 3 files from /techniques/. Sync indexes."
 "Added new persona agent-db-migration.md. Sync agents_list.md."
 "Reorganized entire Memory Bank. Reindex everything."
@@ -81,4 +81,4 @@ VALIDATE_LINKS: [true | false]
 
 ---
 
-**Full details**: Read `/prompts/hard_points/agents/agent-aikido-maj-md-index.md`
+**Full details**: Read `/.aikido/hard_points/agents/agent-aikido-maj-md-index.md`

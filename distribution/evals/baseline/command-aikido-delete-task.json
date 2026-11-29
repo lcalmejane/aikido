@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "command",
     "name": "aikido-delete-task",
-    "path": "prompts/hard_points/commands/aikido-delete-task.md",
+    "path": ".aikido/hard_points/commands/aikido-delete-task.md",
     "sha256": "a2679bee1033a367b1b4abadbdcab0504d273c18aa6cdc9d9c23c80c83d7ffdf"
   },
   "fixture": {

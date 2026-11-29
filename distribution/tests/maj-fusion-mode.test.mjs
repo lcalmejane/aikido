@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const script = fileURLToPath(new URL('../../prompts/hard_points/system/maj/scripts/ending-0-ask-llm-capability.mjs', import.meta.url));
+const script = fileURLToPath(new URL('../../.aikido/hard_points/system/maj/scripts/ending-0-ask-llm-capability.mjs', import.meta.url));
 
 test('merge mode is the only stdout and accepts French and English answers', () => {
   for (const [input, expected] of [['oui\n', 'INTELLIGENT\n'],
@@ -26,7 +26,7 @@ test('invalid answers and incomplete input fail without selecting a mode', () =>
 });
 
 test('historical 1.3.x migration plans are purged and no route points to them (O4)', () => {
-  const plans = new URL('../../prompts/hard_points/system/maj/plans/', import.meta.url);
+  const plans = new URL('../../.aikido/hard_points/system/maj/plans/', import.meta.url);
   assert.deepEqual(readdirSync(plans).filter((name) => /^plan-V/.test(name)), []);
   assert.doesNotMatch(readFileSync(new URL('release-index.md', plans), 'utf8'), /plan-V\d/);
 });

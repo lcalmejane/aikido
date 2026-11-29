@@ -34,7 +34,7 @@ before(() => {
   adapterNextPackage = join(nextOutput, 'zoo-code');
   antigravityBasePackage = join(baseOutput, 'antigravity');
   blockUpdatePackage = join(blockOutput, 'claude-code');
-  mutatePayload(nextPackage, 'prompts/hard_points/ai-kido.md', (text) => `${text}\nUpstream update.\n`);
+  mutatePayload(nextPackage, '.aikido/hard_points/ai-kido.md', (text) => `${text}\nUpstream update.\n`);
   mutatePackagedFile(
     blockUpdatePackage,
     'templates/instructions/agents-block.md',
@@ -89,7 +89,7 @@ test('upgrading a package with old shell payload removes unmodified scripts, pre
   const manifestPath = join(oldPackage, 'package-manifest.json');
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
   const names = ['ending-1-check-before-json.sh', 'ending-1-display-statistics.sh'];
-  const targets = names.map(name => `prompts/hard_points/system/maj/scripts/${name}`);
+  const targets = names.map(name => `.aikido/hard_points/system/maj/scripts/${name}`);
   const contents = Buffer.from('legacy non-Node entry point fixture\n');
   const sha256 = createHash('sha256').update(contents).digest('hex');
   for (const target of targets) {
@@ -215,7 +215,7 @@ test('explicit keep-local resolution preserves merged bytes and advances only th
     const installOptions = { root, packageRoot: basePackage, mode: 'STANDARD', projectName: 'Resolved update' };
     const initial = planBootstrap(installOptions);
     applyBootstrap({ ...installOptions, expectedPlanId: initial.planId });
-    const target = 'prompts/hard_points/ai-kido.md';
+    const target = '.aikido/hard_points/ai-kido.md';
     const merged = `${readFileSync(join(nextPackage, 'payload', target), 'utf8')}\nPreserved project rule.\n`;
     writeFileSync(join(root, target), merged);
     assert.equal(planUpdate({ root, packageRoot: nextPackage }).ready, false);
@@ -243,8 +243,8 @@ test('three-way update applies upstream changes and restores from its verified b
   const root = newProject();
   try {
     const lockPath = join(root, '.aikido/lock.json');
-    const oldContent = readFileSync(join(basePackage, 'payload/prompts/hard_points/ai-kido.md'));
-    const newContent = readFileSync(join(nextPackage, 'payload/prompts/hard_points/ai-kido.md'));
+    const oldContent = readFileSync(join(basePackage, 'payload/.aikido/hard_points/ai-kido.md'));
+    const newContent = readFileSync(join(nextPackage, 'payload/.aikido/hard_points/ai-kido.md'));
     const installOptions = {
       root,
       packageRoot: basePackage,
@@ -257,19 +257,19 @@ test('three-way update applies upstream changes and restores from its verified b
 
     const plan = planUpdate({ root, packageRoot: nextPackage });
     assert.equal(plan.ready, true, JSON.stringify(plan.conflicts));
-    assert.ok(plan.files.some((item) => item.target === 'prompts/hard_points/ai-kido.md' && item.action === 'update'));
+    assert.ok(plan.files.some((item) => item.target === '.aikido/hard_points/ai-kido.md' && item.action === 'update'));
     const result = applyUpdate({ root, packageRoot: nextPackage, expectedPlanId: plan.planId });
     assert.equal(result.status, 'updated');
-    assert.equal(readFileSync(join(root, 'prompts/hard_points/ai-kido.md')).equals(newContent), true);
-    assert.equal(readFileSync(join(root, '.aikido/state/baseline/prompts/hard_points/ai-kido.md')).equals(newContent), true);
+    assert.equal(readFileSync(join(root, '.aikido/hard_points/ai-kido.md')).equals(newContent), true);
+    assert.equal(readFileSync(join(root, '.aikido/state/baseline/.aikido/hard_points/ai-kido.md')).equals(newContent), true);
     assert.equal(JSON.parse(readFileSync(lockPath, 'utf8')).aikido.version, '1.5.1-dev');
 
     const restored = restoreUpdateBackup({ root, backupPath: result.backup });
     assert.equal(restored.status, 'restored');
     assert.equal(readFileSync(lockPath).equals(oldLock), true);
-    assert.equal(readFileSync(join(root, 'prompts/hard_points/ai-kido.md')).equals(oldContent), true);
+    assert.equal(readFileSync(join(root, '.aikido/hard_points/ai-kido.md')).equals(oldContent), true);
     assert.equal(
-      readFileSync(join(root, '.aikido/state/baseline/prompts/hard_points/ai-kido.md')).equals(oldContent),
+      readFileSync(join(root, '.aikido/state/baseline/.aikido/hard_points/ai-kido.md')).equals(oldContent),
       true,
     );
   } finally {
@@ -290,13 +290,13 @@ test('conflicting local and upstream edits block the whole update without changi
     const bootstrapPlan = planBootstrap(installOptions);
     applyBootstrap({ ...installOptions, expectedPlanId: bootstrapPlan.planId });
     const local = Buffer.from('Local edit that differs from upstream.\n');
-    const target = join(root, 'prompts/hard_points/ai-kido.md');
+    const target = join(root, '.aikido/hard_points/ai-kido.md');
     writeFileSync(target, local);
     const oldLock = readFileSync(lockPath);
 
     const plan = planUpdate({ root, packageRoot: nextPackage });
     assert.equal(plan.ready, false);
-    assert.ok(plan.conflicts.some((item) => item.target === 'prompts/hard_points/ai-kido.md'));
+    assert.ok(plan.conflicts.some((item) => item.target === '.aikido/hard_points/ai-kido.md'));
     assert.throws(
       () => applyUpdate({ root, packageRoot: nextPackage, expectedPlanId: plan.planId }),
       /Update plan contains conflicts/,
@@ -320,15 +320,15 @@ test('an unchanged upstream file preserves a local edit while advancing the lock
     const bootstrapPlan = planBootstrap(installOptions);
     applyBootstrap({ ...installOptions, expectedPlanId: bootstrapPlan.planId });
     const local = Buffer.from('Keep this user-authored edit.\n');
-    writeFileSync(join(root, 'prompts/hard_points/ai-kido.md'), local);
+    writeFileSync(join(root, '.aikido/hard_points/ai-kido.md'), local);
 
     const sameContentOutput = buildPackages('1.5.2-dev', 'same-content');
     const sameContentPackage = join(sameContentOutput, 'claude-code');
     const plan = planUpdate({ root, packageRoot: sameContentPackage });
     assert.equal(plan.ready, true, JSON.stringify(plan.conflicts));
-    assert.ok(plan.files.some((item) => item.target === 'prompts/hard_points/ai-kido.md' && item.action === 'keep-local'));
+    assert.ok(plan.files.some((item) => item.target === '.aikido/hard_points/ai-kido.md' && item.action === 'keep-local'));
     applyUpdate({ root, packageRoot: sameContentPackage, expectedPlanId: plan.planId });
-    assert.equal(readFileSync(join(root, 'prompts/hard_points/ai-kido.md')).equals(local), true);
+    assert.equal(readFileSync(join(root, '.aikido/hard_points/ai-kido.md')).equals(local), true);
     assert.equal(JSON.parse(readFileSync(join(root, '.aikido/lock.json'), 'utf8')).aikido.version, '1.5.2-dev');
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -466,32 +466,32 @@ test('update CLI previews, applies the reviewed plan and restores its backup', (
 test('legacy migration records a source baseline without rewriting project-owned files', () => {
   const root = newProject();
   try {
-    const hardPoints = join(root, 'prompts/hard_points');
+    const hardPoints = join(root, '.aikido/hard_points');
     mkdirSync(hardPoints, { recursive: true });
-    const canonical = readFileSync(join(basePackage, 'payload/prompts/hard_points/ai-kido.md'));
+    const canonical = readFileSync(join(basePackage, 'payload/.aikido/hard_points/ai-kido.md'));
     const customized = Buffer.concat([canonical, Buffer.from('\nLegacy local customization.\n')]);
     writeFileSync(join(hardPoints, 'ai-kido.md'), customized);
     writeFileSync(
       join(hardPoints, 'ai-kido-light.md'),
-      readFileSync(join(basePackage, 'payload/prompts/hard_points/ai-kido-light.md')),
+      readFileSync(join(basePackage, 'payload/.aikido/hard_points/ai-kido-light.md')),
     );
-    mkdirSync(join(root, 'prompts/gen'), { recursive: true });
-    mkdirSync(join(root, 'prompts/spec'), { recursive: true });
-    writeFileSync(join(root, 'prompts/index.md'), 'User-owned index.\n');
-    writeFileSync(join(root, 'prompts/gen/custom.md'), 'User-generated content.\n');
-    writeFileSync(join(root, 'prompts/spec/custom.md'), 'User specifications.\n');
+    mkdirSync(join(root, '.aikido/gen'), { recursive: true });
+    mkdirSync(join(root, '.aikido/spec'), { recursive: true });
+    writeFileSync(join(root, '.aikido/index.md'), 'User-owned index.\n');
+    writeFileSync(join(root, '.aikido/gen/custom.md'), 'User-generated content.\n');
+    writeFileSync(join(root, '.aikido/spec/custom.md'), 'User specifications.\n');
     writeFileSync(join(root, 'AGENTS.md'), 'User instructions without a managed block.\n');
 
     const before = {
-      index: readFileSync(join(root, 'prompts/index.md')),
-      gen: readFileSync(join(root, 'prompts/gen/custom.md')),
-      spec: readFileSync(join(root, 'prompts/spec/custom.md')),
+      index: readFileSync(join(root, '.aikido/index.md')),
+      gen: readFileSync(join(root, '.aikido/gen/custom.md')),
+      spec: readFileSync(join(root, '.aikido/spec/custom.md')),
       agents: readFileSync(join(root, 'AGENTS.md')),
     };
     const plan = planMigration({ root, packageRoot: basePackage });
     assert.equal(plan.ready, true, JSON.stringify(plan.conflicts));
-    assert.ok(plan.files.some((item) => item.target === 'prompts/hard_points/ai-kido.md' && item.action === 'keep-local'));
-    assert.equal(plan.files.some((item) => item.target === 'prompts/index.md'), false);
+    assert.ok(plan.files.some((item) => item.target === '.aikido/hard_points/ai-kido.md' && item.action === 'keep-local'));
+    assert.equal(plan.files.some((item) => item.target === '.aikido/index.md'), false);
     const preview = spawnSync(process.execPath, [
       updateCli, '--root', root, '--package', basePackage, '--migrate',
     ], { encoding: 'utf8' });
@@ -506,21 +506,21 @@ test('legacy migration records a source baseline without rewriting project-owned
 
     const lock = JSON.parse(readFileSync(join(root, '.aikido/lock.json'), 'utf8'));
     assert.equal(lock.mode, 'UNSET');
-    assert.ok(lock.files.some((item) => item.path === 'prompts/hard_points/ai-kido.md'));
-    assert.equal(readFileSync(join(root, 'prompts/hard_points/ai-kido.md')).equals(customized), true);
-    assert.equal(readFileSync(join(root, 'prompts/index.md')).equals(before.index), true);
-    assert.equal(readFileSync(join(root, 'prompts/gen/custom.md')).equals(before.gen), true);
-    assert.equal(readFileSync(join(root, 'prompts/spec/custom.md')).equals(before.spec), true);
+    assert.ok(lock.files.some((item) => item.path === '.aikido/hard_points/ai-kido.md'));
+    assert.equal(readFileSync(join(root, '.aikido/hard_points/ai-kido.md')).equals(customized), true);
+    assert.equal(readFileSync(join(root, '.aikido/index.md')).equals(before.index), true);
+    assert.equal(readFileSync(join(root, '.aikido/gen/custom.md')).equals(before.gen), true);
+    assert.equal(readFileSync(join(root, '.aikido/spec/custom.md')).equals(before.spec), true);
     assert.equal(readFileSync(join(root, 'AGENTS.md')).equals(before.agents), true);
     assert.equal(
-      readFileSync(join(root, '.aikido/state/baseline/prompts/hard_points/ai-kido.md')).equals(canonical),
+      readFileSync(join(root, '.aikido/state/baseline/.aikido/hard_points/ai-kido.md')).equals(canonical),
       true,
     );
 
     const restored = restoreUpdateBackup({ root, backupPath: result.backup });
     assert.equal(restored.status, 'restored');
     assert.throws(() => readFileSync(join(root, '.aikido/lock.json')), { code: 'ENOENT' });
-    assert.equal(readFileSync(join(root, 'prompts/hard_points/ai-kido.md')).equals(customized), true);
+    assert.equal(readFileSync(join(root, '.aikido/hard_points/ai-kido.md')).equals(customized), true);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -540,7 +540,7 @@ test('adapter uninstall preserves modified wrappers and method knowledge, with r
     };
     const bootstrapPlan = planBootstrap(installOptions);
     applyBootstrap({ ...installOptions, expectedPlanId: bootstrapPlan.planId });
-    const knowledgePath = join(root, 'prompts/hard_points/ai-kido.md');
+    const knowledgePath = join(root, '.aikido/hard_points/ai-kido.md');
     const knowledge = readFileSync(knowledgePath);
     const customized = Buffer.from('Customized host command.\n');
     writeFileSync(join(root, wrappers[0].target), customized);

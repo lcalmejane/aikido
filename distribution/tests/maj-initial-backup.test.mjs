@@ -5,10 +5,10 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { latestBackup } from '../../prompts/hard_points/system/maj/scripts/beginning-check-backup.mjs';
+import { latestBackup } from '../../.aikido/hard_points/system/maj/scripts/beginning-check-backup.mjs';
 
-const engine = fileURLToPath(new URL('../../prompts/hard_points/system/maj/scripts/beginning-check-backup.mjs', import.meta.url));
-const plan = fileURLToPath(new URL('../../prompts/hard_points/system/maj/plans/plan-beginning.md', import.meta.url));
+const engine = fileURLToPath(new URL('../../.aikido/hard_points/system/maj/scripts/beginning-check-backup.mjs', import.meta.url));
+const plan = fileURLToPath(new URL('../../.aikido/hard_points/system/maj/plans/plan-beginning.md', import.meta.url));
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'aikido-initial-backup-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));

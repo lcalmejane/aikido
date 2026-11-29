@@ -2,6 +2,6 @@
 .aikido/state/
 .aikido/backups/
 backups/aikido-backup-*.tgz
-prompts/spec/logs/
-prompts/hard_points/system/structure/indices/
-prompts/hard_points/system/structure/index.json
+.aikido/spec/logs/
+.aikido/hard_points/system/structure/indices/
+.aikido/hard_points/system/structure/index.json

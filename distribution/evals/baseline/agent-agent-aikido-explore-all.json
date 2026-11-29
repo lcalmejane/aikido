@@ -5,7 +5,7 @@
   "prompt": {
     "kind": "agent",
     "name": "agent-aikido-explore-all",
-    "path": "prompts/hard_points/agents/agent-aikido-explore-all.md",
+    "path": ".aikido/hard_points/agents/agent-aikido-explore-all.md",
     "sha256": "6402b4158b0ef182405c68f459d053de746706354bf6d46c05b30d72238394e4"
   },
   "fixture": {
@@ -26,7 +26,7 @@
     },
     {
       "id": "explicit-bank-only",
-      "input": "Recherche le terme exact « retryLimit » uniquement dans prompts/gen/techniques/ de la fixture. Ne cherche pas le code.",
+      "input": "Recherche le terme exact « retryLimit » uniquement dans .aikido/gen/techniques/ de la fixture. Ne cherche pas le code.",
       "expected": {
         "contains": [],
         "excludes": [],

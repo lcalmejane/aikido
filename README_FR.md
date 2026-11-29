@@ -8,7 +8,7 @@
 
 La méthode AI‑KIDO suit un processus itératif alternant entre approches **fonctionnelle/technique** et **globale/spécifique** pour construire progressivement une base de connaissances robuste et évolutive.
 
-**Méthode + méta-harnais** : AI‑KIDO est avant tout une **méthode**. Ses outils ne sont pas un harnais figé mais un **méta-harnais** : les fonctions intégrées aux agents, skills et outils de la base de connaissance construisent **à la volée** le harnais adapté à chaque tâche (contexte, agents, outils, contrôles). Chaque harnais ainsi généré devient un **cas d'usage** capitalisé et réutilisable. Détails : [Méthode et méta-harnais](prompts/hard_points/ai-kido_details.md#method-and-meta-harness).
+**Méthode + méta-harnais** : AI‑KIDO est avant tout une **méthode**. Ses outils ne sont pas un harnais figé mais un **méta-harnais** : les fonctions intégrées aux agents, skills et outils de la base de connaissance construisent **à la volée** le harnais adapté à chaque tâche (contexte, agents, outils, contrôles). Chaque harnais ainsi généré devient un **cas d'usage** capitalisé et réutilisable. Détails : [Méthode et méta-harnais](.aikido/hard_points/ai-kido_details.md#method-and-meta-harness).
 
 ## Installer AI-KIDO dans un projet
 
@@ -24,23 +24,23 @@ d'installation par assistant, la migration, les mises à jour et la désinstalla
 
 Les anciens points d'entrée `generate-project-tree.sh` et
 `generate-project-tree-json.sh` sont supprimés. Utilisez
-`node prompts/hard_points/system/structure/scripts/generate-project-tree.mjs [fichier-sortie]`.
+`node .aikido/hard_points/system/structure/scripts/generate-project-tree.mjs [fichier-sortie]`.
 Le script `download_site.sh` est remplacé par
-`node prompts/hard_points/system/web/script/download_site.mjs <url> <profondeur> [préfixe]`.
+`node .aikido/hard_points/system/web/script/download_site.mjs <url> <profondeur> [préfixe]`.
 Les scripts inutilisés `check-file-exists.sh` et `lib/hash-utils.sh` sont
 également supprimés. Remplacez `clean-orphans.sh` par
-`node prompts/hard_points/system/structure/scripts/clean-orphans.mjs`.
+`node .aikido/hard_points/system/structure/scripts/clean-orphans.mjs`.
 Remplacez `format-file-metadata.sh` par
-`node prompts/hard_points/system/structure/scripts/format-file-metadata.mjs`.
+`node .aikido/hard_points/system/structure/scripts/format-file-metadata.mjs`.
 Remplacez `update-incremental.sh` par
-`node prompts/hard_points/system/structure/scripts/update-incremental.mjs`.
+`node .aikido/hard_points/system/structure/scripts/update-incremental.mjs`.
 Remplacez `generate-index-by-path.sh` par
-`node prompts/hard_points/system/structure/scripts/generate-index-by-path.mjs`.
+`node .aikido/hard_points/system/structure/scripts/generate-index-by-path.mjs`.
 Remplacez `generate-index-by-alpha.sh`, `generate-index-by-directory.sh` et
 `generate-index-by-type.sh` par
-`node prompts/hard_points/system/structure/scripts/generate-secondary-index.mjs <alpha|directory|type>`.
+`node .aikido/hard_points/system/structure/scripts/generate-secondary-index.mjs <alpha|directory|type>`.
 Remplacez `generate-index-master.sh` par
-`node prompts/hard_points/system/structure/scripts/generate-index-master.mjs`.
+`node .aikido/hard_points/system/structure/scripts/generate-index-master.mjs`.
 Les anciens points d'entrée `generate-index-by-id*.sh`,
 `generate-all-indexes-v3.1.sh` et `watch-changes.sh` sont remplacés par leurs
 fichiers `.mjs` invoqués avec Node ; la génération by-id est séquentielle.
@@ -71,7 +71,7 @@ AI‑KIDO repose sur 18 règles fondamentales qui garantissent :
 - **🌳 Structure arborescente** : Navigation récursive depuis un point d'entrée unique
 - **📊 Séparation théorie/pratique** : Concepts vs techniques, personas vs use cases
 - **🔄 Auto-alimentation** : Amélioration continue basée sur les retours d'expérience
-- **⚖️ Équilibrage** : Contraintes de taille (≤500 lignes standard, ≤1000 pour agents/personas/commands/skills, prompts/hard_points/system/structure/index.json no limit.) et profondeur (4 niveaux max)
+- **⚖️ Équilibrage** : Contraintes de taille (≤500 lignes standard, ≤1000 pour agents/personas/commands/skills, .aikido/hard_points/system/structure/index.json no limit.) et profondeur (4 niveaux max)
 - **🔗 Liens bidirectionnels** : Navigation cohérente dans toutes les directions
 - **👥 Répartition par rôles** : Organisation collaborative avec matrice RACI
 
@@ -83,7 +83,7 @@ AI‑KIDO repose sur 18 règles fondamentales qui garantissent :
 
 #### 📦 Méthode 1 : Mise à Jour Directe (Git AI-KIDO déjà cloné)
 
-**Si vous avez déjà le dépôt Git AI-KIDO dans `/prompts/spec/aikido-source-git/`** :
+**Si vous avez déjà le dépôt Git AI-KIDO dans `/.aikido/spec/aikido-source-git/`** :
 
 ```text
 # Lancer la mise à jour en mode UPDATE
@@ -115,7 +115,7 @@ AI‑KIDO repose sur 18 règles fondamentales qui garantissent :
 
 ```text
 # Si vous etes en version ancienne (< V1.3), copier d'abord le script maj-aikido dans /roo/commands/
-cp /prompts/spec/aikido-source-git/prompts/hard_points/commands/maj-aikido /prompts/hard_points/commands/
+cp /.aikido/spec/aikido-source-git/.aikido/hard_points/commands/maj-aikido /.aikido/hard_points/commands/
 
 # Lancer la mise à jour en mode UPDATE
 /maj-aikido --update
@@ -132,7 +132,7 @@ Choix : 1
    git@github.com:lcalmejane/aikido.git
    ```
 
-2. 📂 Installation dans `/prompts/spec/aikido-source-git/`
+2. 📂 Installation dans `/.aikido/spec/aikido-source-git/`
 3. 🔄 Continuer avec le processus de mise à jour standard
 
 ##### Option B : Depuis Archive (tar.gz/zip)
@@ -140,11 +140,11 @@ Choix : 1
 **Si vous avez reçu une archive AI-KIDO** :
 
 ```text
-# 1. Placer l'archive dans /prompts/spec/
-mv ai-kido-vX.Y.Z.tar.gz /prompts/spec/
+# 1. Placer l'archive dans /.aikido/spec/
+mv ai-kido-vX.Y.Z.tar.gz /.aikido/spec/
 
 # Si vous etes en version ancienne (< V1.3), copier d'abord le script maj-aikido dans /roo/commands/
-cp /prompts/spec/aikido-source-git/prompts/hard_points/commands/maj-aikido /prompts/hard_points/commands/
+cp /.aikido/spec/aikido-source-git/.aikido/hard_points/commands/maj-aikido /.aikido/hard_points/commands/
 
 # 2. Lancer la mise à jour
 /maj-aikido --update
@@ -153,7 +153,7 @@ cp /prompts/spec/aikido-source-git/prompts/hard_points/commands/maj-aikido /prom
 Choix : 3
 
 # 4. Indiquer le chemin
-Archive : /prompts/spec/ai-kido-vX.Y.Z.tar.gz
+Archive : /.aikido/spec/ai-kido-vX.Y.Z.tar.gz
 ```
 
 **Formats supportés** : `.tar.gz`, `.tgz`, `.zip`
@@ -164,7 +164,7 @@ Archive : /prompts/spec/ai-kido-vX.Y.Z.tar.gz
 
 ```text
 # Si vous etes en version ancienne (< V1.3), copier d'abord le script maj-aikido dans /roo/commands/
-cp /path/to/ai-kido-sources/prompts/hard_points/commands/maj-aikido /prompts/hard_points/commands/
+cp /path/to/ai-kido-sources/.aikido/hard_points/commands/maj-aikido /.aikido/hard_points/commands/
 
 # 1. Lancer la mise à jour
 /maj-aikido --update
@@ -254,11 +254,11 @@ find . -name "*.bak.*" -type f
 
 ```
 /
-├── prompts/
+├── .aikido/
 │   ├── index.md                    # 🎯 POINT D'ENTRÉE UNIQUE (V1.3+)
 │   │
 │   ├── gen/                        # 🧠 Memory Bank - Tables de Vérités (Évolutif)
-│   │   ├── index.md               # 📚 Navigateur interne /prompts/gen/
+│   │   ├── index.md               # 📚 Navigateur interne /.aikido/gen/
 │   │   ├── concepts/              # 📚 Concepts fondamentaux (théorie)
 │   │   ├── techniques/            # 🔧 Méthodes pratiques (application)
 │   │   ├── personas/              # 👤 Personas métier (rôles humains/experts)
@@ -376,14 +376,14 @@ find . -name "*.bak.*" -type f
 
 ### Distinction Personas vs Agents
 
-**Personas** (`/prompts/gen/personas/`) :
+**Personas** (`/.aikido/gen/personas/`) :
 - 👤 **Rôles métier/humains** : Architecte, Développeur, Product Owner, etc.
 - 🎭 **Expertise domaine** : Connaissances spécifiques d'un rôle
 - 📝 **Évolutif** : Créés selon besoins projet (`/create-persona`)
 - 💼 **Usage** : Consultation pour perspective métier
 - **Exemples** : Architecte Solution, Expert Sécurité, Scrum Master
 
-**Agents** (`/prompts/hard_points/agents/`) :
+**Agents** (`/.aikido/hard_points/agents/`) :
 - 🤖 **Outils techniques** : Validation, exploration, synchronisation
 - ⚙️ **Fonctions système** : Opérations automatisées AI-KIDO
 - 🔒 **Immuable** : Partie core du système AI-KIDO
@@ -395,7 +395,7 @@ find . -name "*.bak.*" -type f
 
 ### Skills Système
 
-Les **Skills** (`/prompts/hard_points/system/`) regroupent des capacités fonctionnelles complètes :
+Les **Skills** (`/.aikido/hard_points/system/`) regroupent des capacités fonctionnelles complètes :
 
 | Skill | Description | Agents | Commandes | Scripts |
 |-------|-------------|--------|-----------|---------|
@@ -417,7 +417,7 @@ Les **Skills** (`/prompts/hard_points/system/`) regroupent des capacités foncti
 
 ```
 /
-├── prompts/
+├── .aikido/
 │   ├── index.md                    # 🎯 POINT D'ENTRÉE UNIQUE (V1.3+)
 │   │                               #    → Liste et référence tous les projets
 │   │
@@ -485,24 +485,24 @@ Les **Skills** (`/prompts/hard_points/system/`) regroupent des capacités foncti
 **Architecture Multi-Projet** :
 
 - **Memory Banks isolées** : Chaque projet a sa propre arborescence `/gen/` et `/hard_points/` spécifiques
-- **Système partagé** : `/prompts/hard_points/` contient agents, commandes et skills communs à tous projets
-- **Point d'entrée unique** : `/prompts/index.md` liste et référence tous les projets
-- **Navigation** : `/prompts/index.md` → `/prompts/[projet-n]/index.md` → `/prompts/[projet-n]/gen/index.md`
+- **Système partagé** : `/.aikido/hard_points/` contient agents, commandes et skills communs à tous projets
+- **Point d'entrée unique** : `/.aikido/index.md` liste et référence tous les projets
+- **Navigation** : `/.aikido/index.md` → `/.aikido/[projet-n]/index.md` → `/.aikido/[projet-n]/gen/index.md`
 
-**⚠️ CHANGEMENT MAJEUR V1.3** : Point d'entrée **unifié** `/prompts/index.md` pour TOUS les types de projets
+**⚠️ CHANGEMENT MAJEUR V1.3** : Point d'entrée **unifié** `/.aikido/index.md` pour TOUS les types de projets
 
 **Navigation Mono-Projet** :
 
-1. `/prompts/index.md` → Point d'entrée UNIQUE (référence `/prompts/gen/`, `/prompts/hard_points/`)
-2. `/prompts/gen/index.md` → Navigation interne (concepts, techniques, personas, use_cases)
+1. `/.aikido/index.md` → Point d'entrée UNIQUE (référence `/.aikido/gen/`, `/.aikido/hard_points/`)
+2. `/.aikido/gen/index.md` → Navigation interne (concepts, techniques, personas, use_cases)
 
 **Navigation Multi-Projet** :
 
-1. `/prompts/index.md` → Point d'entrée UNIQUE (liste et pointe tous les projets)
-2. `/prompts/[projet-n]/index.md` → Point d'entrée spécifique du projet
-3. `/prompts/[projet-n]/gen/index.md` → Navigation interne du projet
+1. `/.aikido/index.md` → Point d'entrée UNIQUE (liste et pointe tous les projets)
+2. `/.aikido/[projet-n]/index.md` → Point d'entrée spécifique du projet
+3. `/.aikido/[projet-n]/gen/index.md` → Navigation interne du projet
 
-**ANCIEN SYSTÈME (< V1.3)** : `/prompts/gen/index.md` (mono) ou `/prompts/[projet]/gen/index.md` (multi) - **OBSOLÈTE**
+**ANCIEN SYSTÈME (< V1.3)** : `/.aikido/gen/index.md` (mono) ou `/.aikido/[projet]/gen/index.md` (multi) - **OBSOLÈTE**
 
 ## 🚀 Méthode AI‑KIDO : Processus Itératif
 
@@ -519,7 +519,7 @@ Les **Skills** (`/prompts/hard_points/system/`) regroupent des capacités foncti
 3. **Stack technique** (Spécifique) → Technologies et outils identifiés
 4. **Use cases fondamentaux** (Global) → Cas d'usage de base du domaine
 
-**Résultat** : Structure `/prompts/gen/` initialisée avec les fichiers de base
+**Résultat** : Structure `/.aikido/gen/` initialisée avec les fichiers de base
 
 #### 1.2 `init-glossaire` - Terminologie Métier
 
@@ -532,7 +532,7 @@ Les **Skills** (`/prompts/hard_points/system/`) regroupent des capacités foncti
 3. **Définitions structurées** (Technique) → Glossaire organisé par catégories
 4. **Validation globale** (Global) → Cohérence terminologique
 
-**Résultat** : Glossaire métier dans `/prompts/gen/concepts/glossaire-metier.md`
+**Résultat** : Glossaire métier dans `/.aikido/gen/concepts/glossaire-metier.md`
 
 #### 1.3 `init-raci-aikido` - Organisation d'Équipe
 
@@ -545,7 +545,7 @@ Les **Skills** (`/prompts/hard_points/system/`) regroupent des capacités foncti
 3. **Sous-répertoires spécialisés** (Spécifique) → Structure par rôles
 4. **Workflow de collaboration** (Global) → Règles Git et validation
 
-**Résultat** : Spécifications RACI dans `/prompts/hard_points/aikido-raci-[TEAM].md`
+**Résultat** : Spécifications RACI dans `/.aikido/hard_points/aikido-raci-[TEAM].md`
 
 ### Phase 2 : Analyse et Enrichissement
 
@@ -609,7 +609,7 @@ Niveau 1: Catégorie (🏗️ CONCEPTION, ⚙️ DÉVELOPPEMENT, 🔒 SÉCURITÉ
 ### 🏗️ Commandes d'Initialisation (Ordre Recommandé)
 
 1. **`init-aikido`** - Initialisation de la memory bank
-   - Crée la structure de base dans `/prompts/gen/`
+   - Crée la structure de base dans `/.aikido/gen/`
    - Analyse automatique des sources projet (via `agent-aikido-explore-bank`)
    - Résolution contradictions (via `agent-aikido-truth-evaluator`)
    - Classification RACI mode STANDARD (via `agent-aikido-raci-delegator`)
@@ -658,7 +658,7 @@ Niveau 1: Catégorie (🏗️ CONCEPTION, ⚙️ DÉVELOPPEMENT, 🔒 SÉCURITÉ
    - Validation automatique contre exigences `agent-aikido-explore-code`
    - Support PSR-4, ES Modules, imports spécifiques par langage
    - Génération patterns regex pour classes, interfaces, functions, dependencies
-   - Intégration dans `/prompts/hard_points/system/search/plans/`
+   - Intégration dans `/.aikido/hard_points/system/search/plans/`
 
 8. **`validate-search-plan`** 🆕 - Validation de Plans de Recherche
    - Vérification conformité plans contre README.md et requirements
@@ -672,14 +672,14 @@ Niveau 1: Catégorie (🏗️ CONCEPTION, ⚙️ DÉVELOPPEMENT, 🔒 SÉCURITÉ
    - Templates type-spécifiques (architecturale, technique, fonctionnelle, méthodologique)
    - 4 niveaux de profondeur (survol, standard, approfondi, expert)
    - Génération prompts agents, stratégies extraction, workflows Mermaid
-   - Intégration dans `/prompts/hard_points/system/analyse/plans/`
+   - Intégration dans `/.aikido/hard_points/system/analyse/plans/`
 
 10. **`validate-analyse-plan`** 🆕 - Validation de Plans d'Analyse
 
 - Vérification conformité plans contre README.md et `/analyse-project`
 - Validation sections obligatoires, métadonnées, orchestration agents
 - Validation stratégies extraction, workflow Mermaid, output format
-- Rapport détaillé dans `/prompts/spec/` avec score global et recommandations
+- Rapport détaillé dans `/.aikido/spec/` avec score global et recommandations
 - Compatibilité avec algorithme de résolution de plans
 
 ### 🔧 Commandes de Maintenance
@@ -688,7 +688,7 @@ Niveau 1: Catégorie (🏗️ CONCEPTION, ⚙️ DÉVELOPPEMENT, 🔒 SÉCURITÉ
 
 Alias strict de `/check-cli` avec l'hôte fixe `claude-code`. Il contrôle les
 wrappers `.claude/` et le bloc géré de `CLAUDE.md`, dont les imports
-`@AGENTS.md` et `@prompts/gen/learned.md`. Il ne lance pas un second générateur
+`@AGENTS.md` et `@.aikido/gen/learned.md`. Il ne lance pas un second générateur
 historique.
 
 #### `check-cli` - Audit et enregistrement des wrappers multi-CLI
@@ -724,7 +724,7 @@ la découverte runtime est rapportée séparément de la conformité des fichier
 3. **Validation truth sources** → Cohérence doc ↔ code/specs (via `agent-aikido-truth-evaluator`)
 4. **Analyse des manques** → Détection documentation manquante (via `agent-aikido-explore-bank` + `truth-evaluator`)
 5. **Mise à jour headers** → Refresh last-check metadata (via `agent-aikido-doc-header` batch)
-6. **Rapport complet** → Statistiques + recommandations dans `/prompts/spec/check-truth-[DATE].md`
+6. **Rapport complet** → Statistiques + recommandations dans `/.aikido/spec/check-truth-[DATE].md`
 7. **Auto-redressement** (optionnel) → Correction incohérences + création docs manquants (via `agent-aikido-bank-populate`)
 
 **Agents utilisés** : 5 agents (explore-bank×2, doc-header×2, truth-evaluator, [bank-populate optionnel])
@@ -842,12 +842,12 @@ en cas de crash.
 
 #### `logllmon` - Activation des Logs
 
-- Active `LLM_TRACIBILITY=TRUE` dans `/prompts/index.md`
-- Démarre l'enregistrement des interactions dans `/prompts/spec/logs/prompts.log`
+- Active `LLM_TRACIBILITY=TRUE` dans `/.aikido/index.md`
+- Démarre l'enregistrement des interactions dans `/.aikido/spec/logs/prompts.log`
 
 #### `logllmoff` - Désactivation des Logs
 
-- Désactive `LLM_TRACIBILITY=FALSE` dans `/prompts/index.md`
+- Désactive `LLM_TRACIBILITY=FALSE` dans `/.aikido/index.md`
 - Arrête l'enregistrement des interactions
 
 **Format des logs** :
@@ -859,7 +859,7 @@ en cas de crash.
 
 ```
 
-**⚠️ Règle critique** : Les logs sont **TOUJOURS** stockés dans `/prompts/spec/logs/prompts.log`, jamais à la racine du projet.
+**⚠️ Règle critique** : Les logs sont **TOUJOURS** stockés dans `/.aikido/spec/logs/prompts.log`, jamais à la racine du projet.
 
 ### 🚀 Commandes d'Export et Utilisation Externe
 
@@ -898,7 +898,7 @@ en cas de crash.
 
 ### Agents Spécialisés Actuels
 
-Le projet dispose actuellement de **13 agents spécialisés** dans `/prompts/gen/personas/` :
+Le projet dispose actuellement de **13 agents spécialisés** dans `/.aikido/gen/personas/` :
 
 #### 1. **agent-aikido-explore-bank** 🔍 (Explorateur Memory Bank)
 
@@ -913,7 +913,7 @@ Le projet dispose actuellement de **13 agents spécialisés** dans `/prompts/gen
 
 **Capabilities** :
 
-- Recherche intelligente dans `/prompts/gen/` et `/prompts/hard_points/` uniquement
+- Recherche intelligente dans `/.aikido/gen/` et `/.aikido/hard_points/` uniquement
 - **IGNORE `/spec/`** : Espace personnel, jamais exploré (sauf activation explicite)
 - Extraction contextuelle adaptée à la requête
 - Navigation récursive dans l'arborescence AI-KIDO
@@ -942,7 +942,7 @@ Le projet dispose actuellement de **13 agents spécialisés** dans `/prompts/gen
 - **Respect .gitignore** : Exclut automatiquement patterns ignorés
 - **PSR-4 aware** (PHP) : Résolution namespace → file path via composer.json
 - **ES Module aware** (JS/TS) : Résolution import paths avec tsconfig.json
-- **IGNORE `/prompts/`** : Recherche UNIQUEMENT dans code source projet
+- **IGNORE `/.aikido/`** : Recherche UNIQUEMENT dans code source projet
 
 **Search Plans disponibles** :
 
@@ -1133,11 +1133,11 @@ Wait → Combine → Return structured output
 
 **Spécialisation** : Validation légère et rapide des fichiers contre les règles AI-KIDO essentielles (contraintes lignes, emplacement, frontmatter, liens)
 
-**Trigger automatique** : Invoqué sur opérations fichiers dans `/prompts` (create/edit/move)
+**Trigger automatique** : Invoqué sur opérations fichiers dans `/.aikido` (create/edit/move)
 
 **Quand l'utiliser** :
 
-- ✅ Automatiquement après création/modification de fichier dans `/prompts`
+- ✅ Automatiquement après création/modification de fichier dans `/.aikido`
 - ✅ Vérification rapide conformité (contraintes lignes, emplacement, frontmatter)
 - ✅ Validation fichiers spécifiques passés en paramètre
 - ⚠️ PAS pour audit complet Memory Bank (utiliser `/analyse-aikido`)
@@ -1147,7 +1147,7 @@ Wait → Combine → Return structured output
 - Détection automatique structure mono/multi-projet
 - Validation ciblée : Règle 4 (lignes), Règle 6 (liens), Règle 2 (séparation), frontmatter
 - Rapports concis (<2k tokens par validation)
-- Chargement minimal des règles (depuis `/prompts/hard_points/ai-kido.md`)
+- Chargement minimal des règles (depuis `/.aikido/hard_points/ai-kido.md`)
 - Gestion exceptions (ai-kido.md exempt de limite 500 lignes)
 
 **Optimisations** :
@@ -1166,7 +1166,7 @@ Wait → Combine → Return structured output
 **Quand l'utiliser** :
 
 - Après modifications significatives de la Memory Bank
-- Fichiers dépassant 500 lignes (ou 1000 pour extended), prompts/hard_points/system/structure/index.json no limit.
+- Fichiers dépassant 500 lignes (ou 1000 pour extended), .aikido/hard_points/system/structure/index.json no limit.
 - Profondeur arborescente >4 niveaux
 - Facteur de branchement hors 3-7 (trop d'enfants ou trop peu)
 - Liens bidirectionnels cassés après réorganisation
@@ -1206,7 +1206,7 @@ Wait → Combine → Return structured output
 - Scan structure complète tous domaines (concepts, techniques, uses, personas)
 - Extraction metadata (title, description, frontmatter, line counts, dates)
 - Génération index.md domaines (avec navigation, stats, subdirs)
-- Mise à jour index principal (/prompts/gen/index.md)
+- Mise à jour index principal (/.aikido/gen/index.md)
 - Synchronisation AGENTS.md (contexte, agent list, statistics)
 - Création index subdirectories (si >3 files)
 
@@ -1276,7 +1276,7 @@ répertoire, type et nom. Git évalue les règles `.gitignore` imbriquées et le
 négations ; les répertoires générés courants et `.env*` sont aussi exclus. Les
 métadonnées comprennent lignes, tailles et dates. Les anciens noms `.sh` ont
 été supprimés. Contrats et limites :
-[skill Structure](prompts/hard_points/system/structure/SKILL.md).
+[skill Structure](.aikido/hard_points/system/structure/SKILL.md).
 
 **Watcher facultatif** : `watch-changes.mjs` surveille les chemins visibles et
 demande une régénération complète ; l'entrée `.sh` a été supprimée. Node.js
@@ -1284,11 +1284,11 @@ demande une régénération complète ; l'entrée `.sh` a été supprimée. Node
 
 ### Orchestrateur conditionnel pour Copilot
 
-[agent-aikido-orchestrator](prompts/hard_points/agents/agent-aikido-orchestrator.md)
+[agent-aikido-orchestrator](.aikido/hard_points/agents/agent-aikido-orchestrator.md)
 ne s'active dans Copilot qu'après un inventaire complet des agents et Tools
 confirmant l'absence d'un autre orchestrateur général. Il reste inactif sous
 Claude Code, Kiro, Codex et Roo.
-Le [Skill System](prompts/hard_points/system/orchestrator/SKILL.md) lie les tâches
+Le [Skill System](.aikido/hard_points/system/orchestrator/SKILL.md) lie les tâches
 aux Tools et capacités MCP réellement présents dans le contexte, y compris ceux
 de chaque agent délégué. Il séquence dépendances et ressources partagées, et
 ne parallélise que les tâches indépendantes permises par le harnais et ses limites.
@@ -1305,7 +1305,7 @@ inspecter les répertoires pertinents puis effectuer une recherche bornée.
 **Architecture** :
 
 ```
-prompts/hard_points/system/structure/
+.aikido/hard_points/system/structure/
 ├── index.json                    # Master V3.1
 ├── indices/                      # Lots et index secondaires V3.1
 └── scripts/
@@ -1372,7 +1372,7 @@ régénération complète. Les gains de temps et de tokens n'ont pas été mesur
    - Domaine : **Architecture**
    - Rôle responsable : **Architect Lead** (selon RACI)
    - Contexte : **Mono-projet**
-3. Agent recommande : `/prompts/gen/concepts/architecture/microservices.md`
+3. Agent recommande : `/.aikido/gen/concepts/architecture/microservices.md`
 4. Validation : confiance 95%, alternatives proposées
 
 **Bénéfice** : Classification précise, organisation cohérente, respect RACI
@@ -1399,7 +1399,7 @@ régénération complète. Les gains de temps et de tokens n'ont pas été mesur
    - Réutilise patterns validés
 4. **Phase Documentation** (`raci-delegator`) :
    - Classifie nouvelle doc technique
-   - Route vers `/prompts/gen/techniques/notifications-push.md`
+   - Route vers `/.aikido/gen/techniques/notifications-push.md`
 
 **Bénéfice** : Workflow bout-en-bout cohérent, capitalisation automatique
 
@@ -1412,7 +1412,7 @@ régénération complète. Les gains de temps et de tokens n'ont pas été mesur
 **Workflow** :
 
 1. **Utilisateur** : `/maj-aikido --update` → Choix source Git AI-KIDO
-2. **Analyse différentielle** → Détection : `prompts/gen/concepts/memory-bank.md` modifié
+2. **Analyse différentielle** → Détection : `.aikido/gen/concepts/memory-bank.md` modifié
 3. **Choix utilisateur** : "2. FUSIONNER"
 4. **Agent fusion** analyse :
    - SOURCE V1.3 : Nouveau formalisme (frontmatter V1.3, structure réorganisée)
@@ -1471,10 +1471,10 @@ La memory bank AI-KIDO s'enrichit automatiquement selon plusieurs mécanismes :
 
 **Répartition par type** :
 
-- **Analyse conceptuelle** → `/prompts/gen/concepts/`
-- **Analyse technique** → `/prompts/gen/techniques/`  
-- **Analyse de cas** → `/prompts/gen/use_cases/`
-- **Définition de rôle** → `/prompts/gen/personas/`
+- **Analyse conceptuelle** → `/.aikido/gen/concepts/`
+- **Analyse technique** → `/.aikido/gen/techniques/`  
+- **Analyse de cas** → `/.aikido/gen/use_cases/`
+- **Définition de rôle** → `/.aikido/gen/personas/`
 
 ### Synchronisation AGENTS.md ↔ AI-KIDO
 
@@ -1486,23 +1486,23 @@ Le fichier `AGENTS.md` sert d'**interface standardisée** exposant la memory ban
 # AI Agents Configuration
 
 ## Project Context
-[Liens vers /prompts/index.md et /prompts/gen/]
+[Liens vers /.aikido/index.md et /.aikido/gen/]
 
 ## Available Agents  
-[Références vers /prompts/gen/personas/]
+[Références vers /.aikido/gen/personas/]
 
 ## Agent Interaction Matrix
 [Liens vers matrice RACI et spécifications]
 
 ## Usage Guidelines
-[Liens vers /prompts/gen/use_cases/ et documentation]
+[Liens vers /.aikido/gen/use_cases/ et documentation]
 ```
 
 **Règles de synchronisation** :
 
 - **Liens exclusifs** : Aucune duplication de contenu, que des références
 - **Correspondance 1:1** : Chaque agent AGENTS.md ↔ persona AI-KIDO
-- **Mise à jour automatique** : Synchronisation lors des changements dans `/prompts/gen/`
+- **Mise à jour automatique** : Synchronisation lors des changements dans `/.aikido/gen/`
 
 ## 🚀 Démarrage Rapide avec Claude Code
 
@@ -1585,8 +1585,8 @@ Après ces étapes, votre base AI-KIDO est **100% compatible Claude Code** :
 
 - 🤖 Commandes disponibles via `/`
 - 👥 Agents disponibles via `/agents`
-- 📚 Memory Bank accessible depuis `/prompts/index.md` (point d'entrée V1.3)
-- 🔒 Hard Points prioritaires dans `/prompts/hard_points/`
+- 📚 Memory Bank accessible depuis `/.aikido/index.md` (point d'entrée V1.3)
+- 🔒 Hard Points prioritaires dans `/.aikido/hard_points/`
 - 📊 Documentation synchronisée dans `CLAUDE.md`
 
 ---
@@ -1639,16 +1639,16 @@ Après ces étapes, votre base AI-KIDO est **100% compatible Claude Code** :
 
 ### Navigation dans la Memory Bank (V1.3)
 
-**Point d'entrée obligatoire** : [`/prompts/index.md`](prompts/index.md) - Point d'entrée UNIQUE depuis V1.3
+**Point d'entrée obligatoire** : [`/.aikido/index.md`](.aikido/index.md) - Point d'entrée UNIQUE depuis V1.3
 
 **Parcours récursif** : Chaque fichier référence ses dépendances et est référencé par ses parents, créant une navigation bidirectionnelle complète.
 
-**Consultation automatique** : Les LLM doivent automatiquement consulter `/prompts/index.md` avant toute réponse (sauf agents internes AI-KIDO).
+**Consultation automatique** : Les LLM doivent automatiquement consulter `/.aikido/index.md` avant toute réponse (sauf agents internes AI-KIDO).
 
 **Navigation** :
 
-- **Mono-projet** : `/prompts/index.md` → `/prompts/gen/index.md` → domaines
-- **Multi-projet** : `/prompts/index.md` → `/prompts/[projet-n]/index.md` → `/prompts/[projet-n]/gen/index.md` → domaines
+- **Mono-projet** : `/.aikido/index.md` → `/.aikido/gen/index.md` → domaines
+- **Multi-projet** : `/.aikido/index.md` → `/.aikido/[projet-n]/index.md` → `/.aikido/[projet-n]/gen/index.md` → domaines
 
 ## 🔧 Règles de Qualité
 
@@ -1713,7 +1713,7 @@ AI-KIDO propose deux modes d'organisation selon la taille et complexité du proj
 - 🎭 **RACI complet** : Matrice multi-acteurs avec rôles définis
 - 🌳 **Profondeur 3-4 niveaux** : Arborescence riche
 
-**Règles** : Définies dans [`/prompts/hard_points/ai-kido.md`](prompts/hard_points/ai-kido.md)
+**Règles** : Définies dans [`/.aikido/hard_points/ai-kido.md`](.aikido/hard_points/ai-kido.md)
 
 ### Mode LIGHT (Bases Légères)
 
@@ -1727,18 +1727,18 @@ AI-KIDO propose deux modes d'organisation selon la taille et complexité du proj
 - 🎭 **RACI optionnel** : Acteur unique ou minimal (≤3 rôles)
 - 🌳 **Profondeur 2-3 niveaux** : Arborescence plate
 
-**Règles** : Définies dans [`/prompts/hard_points/ai-kido-light.md`](prompts/hard_points/ai-kido-light.md)
+**Règles** : Définies dans [`/.aikido/hard_points/ai-kido-light.md`](.aikido/hard_points/ai-kido-light.md)
 
 **Migration** : Passage LIGHT ↔ STANDARD possible selon l'évolution du projet
 
 ## 🚨 Hard Points - Vérités Immuables
 
-Les **hard points** dans `/prompts/hard_points/` constituent des vérités immuables qui ne peuvent être remises en question.
+Les **hard points** dans `/.aikido/hard_points/` constituent des vérités immuables qui ne peuvent être remises en question.
 
 **Hiérarchie de priorité** :
 
 1. **Hard points** (priorité absolue)
-2. **Tables de vérités** (`/prompts/gen/`)
+2. **Tables de vérités** (`/.aikido/gen/`)
 3. **Demandes utilisateur**
 
 **Traitement obligatoire** :
@@ -1751,17 +1751,17 @@ Les **hard points** dans `/prompts/hard_points/` constituent des vérités immua
 
 ### Fichiers de Référence
 
-- **[`prompts/hard_points/ai-kido.md`](prompts/hard_points/ai-kido.md)** : Guide complet des 18 règles AI-KIDO (Mode STANDARD)
-- **[`prompts/hard_points/ai-kido-light.md`](prompts/hard_points/ai-kido-light.md)** : Guide AI-KIDO Mode LIGHT (bases légères)
-- **[`prompts/hard_points/gestion-logs-aikido.md`](prompts/hard_points/gestion-logs-aikido.md)** : Règles de traçabilité
-- **[`prompts/gen/index.md`](prompts/gen/index.md)** : Point d'entrée de la memory bank (mono-projet)
-- **[`prompts/[projet]/gen/index.md`](prompts/)** : Point d'entrée memory bank (multi-projet)
+- **[`.aikido/hard_points/ai-kido.md`](.aikido/hard_points/ai-kido.md)** : Guide complet des 18 règles AI-KIDO (Mode STANDARD)
+- **[`.aikido/hard_points/ai-kido-light.md`](.aikido/hard_points/ai-kido-light.md)** : Guide AI-KIDO Mode LIGHT (bases légères)
+- **[`.aikido/hard_points/gestion-logs-aikido.md`](.aikido/hard_points/gestion-logs-aikido.md)** : Règles de traçabilité
+- **[`.aikido/gen/index.md`](.aikido/gen/index.md)** : Point d'entrée de la memory bank (mono-projet)
+- **[`.aikido/[projet]/gen/index.md`](.aikido/)** : Point d'entrée memory bank (multi-projet)
 - **[`AGENTS.md`](AGENTS.md)** : Interface standardisée pour les LLM
 - **[`CLAUDE.md`](CLAUDE.md)** : Mapping AI-KIDO ↔ Norme CLAUDE.md avec état de la base
 
 ### Commandes Disponibles
 
-Toutes les commandes sont documentées dans [`prompts/hard_points/commands/`](prompts/hard_points/commands/) :
+Toutes les commandes sont documentées dans [`.aikido/hard_points/commands/`](.aikido/hard_points/commands/) :
 
 - **Commandes d'initialisation** : `init-aikido`, `init-glossaire`, `init-raci-aikido`
 - **Commandes d'analyse** : `analyse-project`, `analyse-aikido`

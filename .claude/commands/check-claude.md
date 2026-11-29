@@ -3,5 +3,5 @@ description: "Analyze and update the CLAUDE.md file based on the AI-KIDO Memory 
 ---
 
 # /check-claude
-Executes `prompts/hard_points/commands/check-claude.md`.
+Executes `.aikido/hard_points/commands/check-claude.md`.
 **EXECUTION**: Read and apply the instructions from the target file.

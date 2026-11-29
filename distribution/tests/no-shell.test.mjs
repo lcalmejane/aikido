@@ -10,7 +10,7 @@ function files(directory) {
     .flatMap(entry => entry.isDirectory() ? files(`${directory}/${entry.name}`) : [`${directory}/${entry.name}`]);
 }
 test('product engines, prompts, integrations and tests contain no shell programs', () => {
-  const sources = ['distribution', 'prompts/hard_points', '.github', '.claude', '.roo']
+  const sources = ['distribution', '.aikido/hard_points', '.github', '.claude', '.roo']
     .flatMap(files);
   const failures = [];
   for (const path of sources) {

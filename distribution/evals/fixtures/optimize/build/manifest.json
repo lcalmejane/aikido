@@ -2,6 +2,6 @@
   "package": "ai-kido",
   "version": "1.5.2",
   "files": [
-    "prompts/hard_points/ai-kido.md"
+    ".aikido/hard_points/ai-kido.md"
   ]
 }
