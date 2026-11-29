@@ -108,8 +108,6 @@
     "prompts/hard_points/system/host-sync/host-sync.mjs",
     "prompts/hard_points/system/maj/SKILL.md",
     "prompts/hard_points/system/maj/plans/README.md",
-    "prompts/hard_points/system/maj/plans/plan-V1.3.0.0.md",
-    "prompts/hard_points/system/maj/plans/plan-V1.3.1.0.md",
     "prompts/hard_points/system/maj/plans/plan-beginning.md",
     "prompts/hard_points/system/maj/plans/plan-ending-0.md",
     "prompts/hard_points/system/maj/plans/plan-ending-1.md",

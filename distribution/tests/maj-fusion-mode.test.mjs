@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const script = fileURLToPath(new URL('../../prompts/hard_points/system/maj/scripts/ending-0-ask-llm-capability.mjs', import.meta.url));
@@ -25,10 +25,8 @@ test('invalid answers and incomplete input fail without selecting a mode', () =>
   }
 });
 
-test('historical migration plans retain their blocking safety gate', () => {
-  for (const version of ['1.3.0.0', '1.3.1.0']) {
-    const text = readFileSync(new URL(`../../prompts/hard_points/system/maj/plans/plan-V${version}.md`, import.meta.url), 'utf8');
-    assert.match(text.slice(0, 1000), /BLOCKED/i, version);
-    assert.match(text.slice(0, 1000), /do not execute/i, version);
-  }
+test('historical 1.3.x migration plans are purged and no route points to them (O4)', () => {
+  const plans = new URL('../../prompts/hard_points/system/maj/plans/', import.meta.url);
+  assert.deepEqual(readdirSync(plans).filter((name) => /^plan-V/.test(name)), []);
+  assert.doesNotMatch(readFileSync(new URL('release-index.md', plans), 'utf8'), /plan-V\d/);
 });

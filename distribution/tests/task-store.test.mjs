@@ -327,8 +327,11 @@ test('canonical task-store skill runtime is shipped and byte-synced into both di
     && skill.source === 'prompts/hard_points/system/task-store'));
   for (const file of ['index.mjs', 'index.d.ts', 'cli.mjs', 'hosted-cli.mjs', 'module-link.mjs', 'workflow-library.mjs']) {
     const canonical = readFileSync(join(source, file));
-    assert.deepEqual(readFileSync(join(REPO, 'distribution', 'lib', 'task-store', file)), canonical);
-    assert.deepEqual(readFileSync(join(REPO, 'distribution', 'npm', 'lib', 'task-store', file)), canonical);
+    for (const copy of [join(REPO, 'distribution', 'lib', 'task-store', file), join(REPO, 'distribution', 'npm', 'lib', 'task-store', file)]) {
+      // O1: Git keeps a one-line re-export of each module; the build and prepack ship the file itself.
+      if (file.endsWith('.mjs')) assert.ok(readFileSync(copy, 'utf8').includes(`prompts/hard_points/system/task-store/${file}';`), copy);
+      else assert.deepEqual(readFileSync(copy), canonical);
+    }
   }
   const canonicalDoc = readFileSync(join(source, 'task-store.md'));
   assert.deepEqual(readFileSync(join(REPO, 'distribution', 'docs', 'task-store.md')), canonicalDoc);
@@ -1048,7 +1051,7 @@ test('due preview is deterministic and host schedule outcomes are revisioned, co
 test('AI-KIDO task-store exposes no resident scheduler and does not execute scheduled work', () => {
   const { open } = harness('no-resident-scheduler');
   assert.equal(Object.hasOwn(taskStoreModule, 'startOptInScheduler'), false);
-  const runtime = readFileSync(new URL('../lib/task-store/index.mjs', import.meta.url), 'utf8');
+  const runtime = readFileSync(new URL('../../prompts/hard_points/system/task-store/index.mjs', import.meta.url), 'utf8');
   assert.doesNotMatch(runtime, /\bsetInterval\s*\(/);
   assert.doesNotMatch(runtime, /\bsetTimeout\s*\(/);
   const store = open();

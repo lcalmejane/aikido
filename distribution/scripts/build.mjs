@@ -53,22 +53,26 @@ export const SOURCE_EXPORT_EXTRAS = [
 const SYSTEM_SOURCE = 'prompts/hard_points/system';
 const RELATIVE_IMPORT = /(\bfrom\s+|\bimport\s*\(\s*)(['"])(\.{1,2}\/[^'"]+)\2/g;
 
-function sharedSource(dependency) {
+function sharedSource(dependency, exists) {
   if (!dependency.startsWith('../') || dependency.startsWith('../../')) return null;
   const source = `${SYSTEM_SOURCE}/${dependency.slice('../'.length)}`;
-  return existsSync(join(REPO, source)) ? source : null;
+  return exists(source) ? source : null;
 }
 
-// Adds the modules imported by already-shared modules until the set is closed.
-export function closeSharedModules(shared) {
+const readRepoSource = (source) => (existsSync(join(REPO, source)) ? readFileSync(join(REPO, source), 'utf8') : null);
+
+// Adds the modules imported by already-shared modules until the set is closed. `read` returns a
+// source's text or null (check-cli reads the project's canonical copy, the build reads this repository).
+export function closeSharedModules(shared, read = readRepoSource) {
   const pending = [...shared];
   while (pending.length) {
     const [destination, source] = pending.pop();
     if (!source.endsWith('.mjs')) continue;
-    const text = readFileSync(join(REPO, source), 'utf8');
+    const text = read(source);
+    if (text === null) continue;
     for (const [, , , specifier] of text.matchAll(RELATIVE_IMPORT)) {
       const target = posix.normalize(posix.join(posix.dirname(source), specifier));
-      if (!target.startsWith(`${SYSTEM_SOURCE}/`) || !existsSync(join(REPO, target))) continue;
+      if (!target.startsWith(`${SYSTEM_SOURCE}/`)) continue;
       const next = `_shared/${target.slice(SYSTEM_SOURCE.length + 1)}`;
       if (shared.has(next)) continue;
       shared.set(next, target);
@@ -85,12 +89,12 @@ export const PLAN_VALIDATION_MODULES = [
     'prompts/hard_points/system/structure/scripts/lib/private-task-store.mjs'],
 ];
 
-export function packageSkillImports(contents, suffix, shared) {
+export function packageSkillImports(contents, suffix, shared, exists = (source) => existsSync(join(REPO, source))) {
   if (!suffix.endsWith('.mjs')) return contents;
   const text = contents.toString('utf8');
   return text.replace(/(\bfrom\s+)(['"])(\.\.\/[^'"]+)\2/g, (match, from, quote, specifier) => {
     const dependency = posix.normalize(posix.join(posix.dirname(suffix), specifier));
-    const source = sharedSource(dependency);
+    const source = sharedSource(dependency, exists);
     if (!source) return match;
     const destination = `_shared/${dependency.slice('../'.length)}`;
     shared.set(destination, source);

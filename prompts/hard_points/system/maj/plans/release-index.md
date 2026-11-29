@@ -15,7 +15,6 @@ scope, conflicts, backup and exact plan ID; apply only after authorization.
 The migration planner requires an existing project hard point and no lock.
 Adoption preserves local content; it is not proof that an update occurred.
 
-The files `plan-V1.3.0.0.md` and `plan-V1.3.1.0.md` are blocked historical
-references, not current release routes. A target not listed here has no
-approved route in this index: stop, report it and obtain a reviewed migration
+The historical 1.3.x version plans were removed in 1.6.0. A target not listed
+here has no approved route in this index: stop, report it and obtain a reviewed migration
 plan. Never skip to ending plans merely because a version plan is absent.

@@ -447,7 +447,7 @@ function buildExpected(root, host, catalog, skills, unsupported, lock) {
         }
         for (const file of sourceFiles(source.absolute)) {
           const target = `${host.systemSkillTarget}/${skill.name}/${file.suffix}`;
-          let contents = packageSkillImports(readFileSync(file.absolute), file.suffix, shared).toString('utf8');
+          let contents = packageSkillImports(readFileSync(file.absolute), file.suffix, shared, (path) => { try { canonicalText(path); return true; } catch { return false; } }).toString('utf8');
           if (file.suffix === 'SKILL.md'
             && ['copilot-vscode', 'copilot-github', 'codex', 'kiro-cli', 'antigravity', 'claude-cowork'].includes(host.id)) {
             contents = portableSkill(skill, contents);
@@ -468,7 +468,7 @@ function buildExpected(root, host, catalog, skills, unsupported, lock) {
             lockHash: lock?.files.find((entry) => entry.path === target)?.sha256,
           });
         }
-        closeSharedModules(shared);
+        closeSharedModules(shared, (path) => { try { return canonicalText(path).text; } catch { return null; } });
         for (const [destination, dependency] of shared) {
           const target = `${host.systemSkillTarget}/${skill.name}/${destination}`;
           putExpected(expected, target, {
