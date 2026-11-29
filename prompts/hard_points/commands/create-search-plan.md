@@ -2,9 +2,12 @@
 name: create-search-plan
 description: "Create a technology-specific code search plan interactively. Do NOT use to validate an existing plan or start private task tracking."
 globs: prompts/hard_points/system/search/plans/README.md, prompts/hard_points/agents/agent-aikido-explore-code.md
+hosts: all
 ---
 
 # /create-search-plan
+
+Apply the [search skill](../system/search/SKILL.md).
 
 ## Fiche
 
@@ -50,4 +53,5 @@ globs: prompts/hard_points/system/search/plans/README.md, prompts/hard_points/ag
 Expert requests may supply `--tech=python --level=generic --method=naive`;
 `--clone=php/plan.md --tech=hack` requests adaptation of an existing plan.
 Resolve missing choices, preview and confirm before writing in either mode.
+If host file actions or Node.js are unavailable, stop and report it.
 Standard patterns make a starting point, not proof of correctness.

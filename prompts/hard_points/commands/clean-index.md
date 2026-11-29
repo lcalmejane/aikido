@@ -1,9 +1,12 @@
 ---
 name: clean-index
 description: "Remove orphaned entries from the V3.1 structure index or rebuild it. Do NOT use to delete project files or assert full index consistency."
+hosts: all
 ---
 
 # /clean-index
+
+Apply the [structure skill](../system/structure/SKILL.md).
 
 ## Fiche
 

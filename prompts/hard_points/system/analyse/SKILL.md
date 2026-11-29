@@ -7,7 +7,7 @@ description: Use when summarising or extracting entities, facts and structure fr
 
 ## Description
 This Skill provides analysis capabilities for text, code, and structured data.
-It enables Claude to interpret, summarize, and extract relevant information from various documents.
+It lets the agent interpret, summarize, and extract relevant information from various documents.
 
 ## Metadata
 - **Name**: analyse
@@ -27,7 +27,8 @@ It enables Claude to interpret, summarize, and extract relevant information from
    - Concise summary (max 3 sentences).
    - Key entity extraction.
    - Detection of important sections.
-4. Return a JSON object containing:
+4. Read-only: nothing to preview or confirm. If the content or a required reader is unavailable, stop and report it.
+5. Return a JSON object containing:
    ```json
    {
      "summary": "...",
@@ -41,11 +42,9 @@ It enables Claude to interpret, summarize, and extract relevant information from
   validates analysis plans using the project root as its working directory.
   In a project checkout, use `prompts/hard_points/system/plan-validation/validate.mjs`.
 - Python libraries: `nltk`, `spacy`, `tree-sitter` (for code).
-- Prompt templates: `templates/analysis_prompt.txt` (optional).
-- Usage examples: `examples.md` (optional).
 
 ## Usage
-Claude invokes this Skill automatically when a query requires deep understanding of the provided content.
+The agent invokes this Skill when a query requires deep understanding of the provided content.
 The Skill first loads metadata, then instructions, and finally additional resources only if needed (progressive disclosure).
 
 ## Notes

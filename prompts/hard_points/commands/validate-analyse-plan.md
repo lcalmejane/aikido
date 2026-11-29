@@ -2,9 +2,12 @@
 name: validate-analyse-plan
 description: "Validate an analysis plan's structure and report limitations. Do NOT use to create plans or private task tracking."
 globs: prompts/hard_points/system/analyse/plans/**/*.md
+hosts: all
 ---
 
 # /validate-analyse-plan
+
+Apply the [analyse skill](../system/analyse/SKILL.md). Read-only except `--report`: preview the report path and get confirmation before saving.
 
 ## Fiche
 
@@ -31,7 +34,8 @@ globs: prompts/hard_points/system/analyse/plans/**/*.md
    Git evaluates `.gitignore`, including nested rules and negations, and
    failures abort. Arbitrary plan exclusions and plan code are not executed.
    Report the chosen scope and exclusions.
-4. Present blocking errors, warnings and recommendations. If requested, offer
+4. If Node.js 24+ or `validate.mjs` is unavailable, stop and report it.
+5. Present blocking errors, warnings and recommendations. If requested, offer
    complementary `agent-aikido-validator` review of rules, links and coherence.
 
 ## Criteria and limitations

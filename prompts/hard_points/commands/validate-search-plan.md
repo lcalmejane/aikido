@@ -2,9 +2,12 @@
 name: validate-search-plan
 description: "Validate a code search plan's structure and report limitations. Do NOT use to create plans or private task tracking."
 globs: prompts/hard_points/system/search/plans/**/*.md
+hosts: all
 ---
 
 # /validate-search-plan
+
+Apply the [search skill](../system/search/SKILL.md). Read-only: no preview needed; confirmation is asked before an optional project scan.
 
 ## Fiche
 
@@ -30,7 +33,8 @@ globs: prompts/hard_points/system/search/plans/**/*.md
    `.gitignore`, including nested rules and negations; Git failures abort.
    Arbitrary plan exclusions, patterns and import resolution are not executed.
    Report scope, exclusions and limitations.
-4. Present the report, blocking errors, warnings and recommendations. Do not
+4. If Node.js 24+ or `validate.mjs` is unavailable, stop and report it.
+5. Present the report, blocking errors, warnings and recommendations. Do not
    infer production readiness from a score.
 
 ## Criteria and limitations

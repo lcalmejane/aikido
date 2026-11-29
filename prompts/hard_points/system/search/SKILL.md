@@ -7,7 +7,7 @@ description: Use when searching the Memory Bank or project code: set the scope f
 
 ## Description
 This Skill provides search capabilities across the *Memory Bank* and the project source code.
-It enables Claude to query, filter, and retrieve relevant information from documents, prompts, and code artifacts.
+It lets the agent query, filter, and retrieve relevant information from documents, prompts, and code artifacts.
 
 ## Metadata
 - **Name**: search
@@ -31,7 +31,8 @@ It enables Claude to query, filter, and retrieve relevant information from docum
    - Simple text search.
    - Regular expression search.
    - Semantic search (via embeddings, if available).
-5. Return a structured result:
+5. Read-only: nothing to preview or confirm. If Kimono and native search tools are unavailable, stop and report it.
+6. Return a structured result:
    ```json
    {
      "matches": [
@@ -50,11 +51,9 @@ It enables Claude to query, filter, and retrieve relevant information from docum
   validates search plans using the project root as its working directory.
   In a project checkout, use `prompts/hard_points/system/plan-validation/validate.mjs`.
 - Python libraries: `re`, `fnmatch`, `whoosh` (optional for full-text search).
-- Prompt templates: `templates/search_prompt.txt` (optional).
-- Usage examples: `examples.md` (optional).
 
 ## Usage
-Claude invokes this Skill automatically when an explicit search query is detected.
+The agent invokes this Skill when an explicit search query is detected.
 The Skill first loads metadata, then instructions, and finally additional resources only if needed (progressive disclosure).
 
 ## Notes

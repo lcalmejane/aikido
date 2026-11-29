@@ -2,9 +2,12 @@
 name: create-analyse-plan
 description: "Create a project analysis plan interactively for /analyse-project. Do NOT use to validate a plan or create private task tracking."
 globs: prompts/hard_points/system/analyse/plans/README.md, prompts/hard_points/commands/analyse-project.md
+hosts: all
 ---
 
 # /create-analyse-plan
+
+Apply the [analyse skill](../system/analyse/SKILL.md).
 
 ## Fiche
 
@@ -52,5 +55,6 @@ globs: prompts/hard_points/system/analyse/plans/README.md, prompts/hard_points/c
 
 Expert requests may provide `--type=architectural/c1 --depth=2`; clone requests
 may use `--clone=architectural/c1/plan-standard.md --target=architectural/c2`.
-Resolve missing choices and confirm before writing. Standard strategies are a
+Resolve missing choices and confirm before writing. If host file actions are unavailable, stop and report it.
+Standard strategies are a
 starting point; TODOs require customization.

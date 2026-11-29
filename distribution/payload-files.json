@@ -201,6 +201,7 @@
     "prompts/hard_points/system/structure/ARCHITECTURE-V3.md",
     "prompts/hard_points/system/structure/SKILL.md",
     "prompts/hard_points/system/structure/index.json",
+    "prompts/hard_points/system/structure/references/engine-notes.md",
     "prompts/hard_points/system/structure/scripts/clean-orphans.mjs",
     "prompts/hard_points/system/structure/scripts/format-file-metadata.mjs",
     "prompts/hard_points/system/structure/scripts/generate-all-indexes-v3.1.mjs",
