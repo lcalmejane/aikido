@@ -49,7 +49,7 @@ The Skill first loads metadata, then instructions, and finally additional resour
 
 ## Notes
 - The Skill is **stateless**: each call is independent.
-- Size limit: up to 10k input tokens (beyond that, the text must be split).
+- Size limit: up to 10k input tokens. Beyond that, run `node split.mjs <file> [--max-tokens N]` (in this skill directory): it returns line ranges cut at headings, then blank lines, never the content. Analyse each range in turn and merge the results; if Node is unavailable, stop and report it.
 - Results are returned in UTF-8 without additional formatting.
 
 ## Associated Aikido Agents

@@ -474,49 +474,22 @@ export function parseResult(text, request = null, config = policy) {
 const nameTokens = value => String(value).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
   .split(' ').filter(Boolean);
 
-function csvCells(line) {
-  const cells = [];
-  let cell = '';
-  let quoted = false;
-  for (let i = 0; i < line.length; i++) {
-    const char = line[i];
-    if (quoted) {
-      if (char !== '"') cell += char;
-      else if (line[i + 1] === '"') { cell += '"'; i++; } else quoted = false;
-    } else if (char === '"') quoted = true;
-    else if (char === ',') { cells.push(cell.trim()); cell = ''; } else cell += char;
-  }
-  cells.push(cell.trim());
-  return cells;
-}
-
-/** Parse the CSV text (BOM tolerated, FR or EN header, `$` prices). Never evaluates anything. */
-export function parsePriceSource(text) {
-  if (typeof text !== 'string') throw new TypeError('Price source must be text');
-  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(line => line.trim());
-  if (lines.length < 2) throw new Error('Price source needs a header and at least one row');
-  const header = csvCells(lines[0]);
-  const column = (pattern, label) => {
-    const index = header.findIndex(cell => pattern.test(cell));
-    if (index === -1) throw new Error(`Price source has no ${label} column`);
-    return index;
-  };
-  const at = {
-    model: column(/model|mod[eè]le/i, 'model'), score: column(/score/i, 'score'),
-    input: column(/entr|input/i, 'input price'), output: column(/sortie|output/i, 'output price')
-  };
-  return lines.slice(1).map((line, offset) => {
-    const cells = csvCells(line);
-    const label = `Price source line ${offset + 2}`;
-    const price = (index, name) => {
-      const value = Number(String(cells[index] ?? '').replace(/[$\s]/g, ''));
-      if (!Number.isFinite(value) || value < 0) throw new Error(`${label}: invalid ${name}`);
+/** Validate the JSON price source (object with `models`, or its JSON text). Never evaluates anything. */
+export function parsePriceSource(source) {
+  const doc = typeof source === 'string' ? JSON.parse(source) : source;
+  if (!doc || typeof doc !== 'object' || !Array.isArray(doc.models)) throw new TypeError('Price source must have a models array');
+  if (doc.models.length === 0) throw new Error('Price source needs at least one model');
+  return doc.models.map((entry, index) => {
+    const label = `Price source model ${index}`;
+    const price = name => {
+      const value = entry?.[name];
+      if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) throw new Error(`${label}: invalid ${name}`);
       return value;
     };
-    const name = cells[at.model];
-    if (!name) throw new Error(`${label}: missing model name`);
-    return { name, tokens: nameTokens(name), score: price(at.score, 'score'),
-      input_per_million: price(at.input, 'input price'), output_per_million: price(at.output, 'output price') };
+    const name = entry?.name;
+    if (typeof name !== 'string' || !name.trim()) throw new Error(`${label}: missing model name`);
+    return { name, tokens: nameTokens(name), score: price('score'),
+      input_per_million: price('input_per_million'), output_per_million: price('output_per_million') };
   });
 }
 
@@ -608,10 +581,10 @@ function withDerivedCatalog(snapshot, config) {
   const now = snapshot.now === undefined ? new Date() : new Date(snapshot.now);
   if (Number.isNaN(now.getTime())) throw new Error('now must be a valid date');
   const file = config.routing.price_sources?.[0]?.file;
-  const text = typeof snapshot.price_source_csv === 'string' ? snapshot.price_source_csv
+  const source = snapshot.price_source !== undefined ? snapshot.price_source
     : file ? readFileSync(new URL(file, import.meta.url), 'utf8') : null;
-  if (text === null) throw new Error('No price source configured');
-  const derived = deriveCatalog(snapshot.discovered_models, parsePriceSource(text), config, now);
+  if (source === null) throw new Error('No price source configured');
+  const derived = deriveCatalog(snapshot.discovered_models, parsePriceSource(source), config, now);
   const measured = new Set(config.routing.models.map(routeId));
   const models = [...config.routing.models, ...derived.models.filter(row => !measured.has(routeId(row)))];
   const routes = snapshot.discovered_models.filter(entry => entry.authorized === true)

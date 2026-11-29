@@ -1,6 +1,7 @@
 ---
 name: create-skill
 description: "Create an AI-KIDO skill skeleton interactively, optionally packaging an existing command. Do NOT use to install an external skill or create an agent."
+hosts: all
 ---
 
 # /create-skill
@@ -11,6 +12,8 @@ Create a reviewed skill definition and selected supporting files under
 `prompts/hard_points/system/`, then register it. Ask before any file write
 or host synchronization. Do not silently overwrite an existing skill or claim
 that a skeleton implements behavior it does not yet provide.
+
+**Preview and confirmation**: every write follows the preview and explicit approval steps below; nothing is written before approval. If a required tool, CLI, rule file or source is unavailable, stop and report it.
 
 ## Preparation
 

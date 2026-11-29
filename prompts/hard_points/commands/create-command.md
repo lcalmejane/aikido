@@ -1,6 +1,7 @@
 ---
 name: create-command
 description: "Create an AI-KIDO command interactively, with duplicate detection and relevant Memory Bank references. Do NOT use to optimize an existing command or create a persona."
+hosts: all
 ---
 
 # /create-command
@@ -11,6 +12,8 @@ Create a new command from an approved name, purpose, inputs and outputs.
 Identify similar commands, relevant resources and useful specialists; preview
 and validate the command and its integration before writing. Do not overwrite
 an existing command or claim that a host has installed it without evidence.
+
+**Preview and confirmation**: every write follows the preview and explicit approval steps below; nothing is written before approval. If a required tool, CLI, rule file or source is unavailable, stop and report it.
 
 ## Usage
 

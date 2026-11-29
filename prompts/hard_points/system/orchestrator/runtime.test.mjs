@@ -575,11 +575,11 @@ test('persona documents never describe an inactive refusal', () => {
   }
 });
 const sourceRows = () => parsePriceSource(readFileSync(
-  new URL('./sources/llm-pricing-5143-2026-10-09.csv', import.meta.url), 'utf8'));
+  new URL('./sources/llm-pricing-5143-2026-10-09.json', import.meta.url), 'utf8'));
 const discovered = (model, extra = {}) => ({
   model, connection: 'copilot', authorized: true, context_tokens: 200000, ...extra
 });
-test('the price source parses (BOM, French header, $ prices) and stays a volatile reference', () => {
+test('the JSON price source parses and stays a volatile reference', () => {
   const rows = sourceRows();
   assert.equal(rows.length, 30);
   assert.deepEqual(rows.find(row => row.name === 'GPT-6 Luna'),
@@ -587,8 +587,9 @@ test('the price source parses (BOM, French header, $ prices) and stays a volatil
   const source = policy.routing.price_sources[0];
   assert.equal(source.volatile, true);
   assert.ok(source.max_age_days > 0);
-  assert.throws(() => parsePriceSource('Model,Score\nA,1'), /input price/);
-  assert.throws(() => parsePriceSource('Model,Score,Prix d\'entrée,Prix de sortie\nA,1,$x,$2'), /invalid input price/);
+  assert.throws(() => parsePriceSource({ models: [{ name: 'A', score: 1 }] }), /invalid input_per_million/);
+  assert.throws(() => parsePriceSource('{"models":[{"name":"A","score":1,"input_per_million":"x","output_per_million":2}]}'), /invalid input_per_million/);
+  assert.throws(() => parsePriceSource({}), /models array/);
 });
 test('discovered model IDs are matched to source rows without borrowing a neighbour price', () => {
   const rows = sourceRows();

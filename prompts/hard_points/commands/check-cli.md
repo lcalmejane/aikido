@@ -1,9 +1,12 @@
 ---
 name: check-cli
-description: "Audit and safely register all AI-KIDO distribution interfaces for the calling CLI Do NOT use for installing packages or guessing the host from directories alone."
+description: "Audit and safely register all AI-KIDO distribution interfaces for the calling CLI. Do NOT use for installing packages or guessing the host from directories alone."
+hosts: all
 ---
 
 # /check-cli
+
+## Fiche
 
 Audit every project-level interface in the selected host distribution:
 catalog agents/personas and commands (including `/check-cli` and its
@@ -12,6 +15,8 @@ and host instruction/configuration surfaces. Use the packaged
 `distribution/catalog.json`, templates and renderer runtime as the sole
 inventory and layout source. Copilot also uses shared `AGENTS.md`; Claude Code
 uses `CLAUDE.md`; Zoo/Roo modes use the catalog's `.roomodes` surface.
+
+**Preview and confirmation**: write nothing before the dry-run and explicit approval below. If a tool or source is unavailable, stop and report it.
 
 ## Host identity
 
@@ -33,8 +38,7 @@ Code, its active plugin root). For a workspace-only installation, use
 the package there. The persistent package contains `scripts/check-cli.mjs`,
 `lib/`, `templates/`, and `catalog.json`; validate it with its
 `scripts/validate-package.mjs` before using it.
-Select the host from the caller context, never from existing runtime
-directories. Do not search unrelated plugin caches or use a temporary build.
+Do not search unrelated plugin caches or use a temporary build.
 If neither package root, runtime nor catalog is
 available, stop and report that fact; do not reconstruct wrappers by hand.
 Use an exposed host direct-process action to launch Node with the packaged

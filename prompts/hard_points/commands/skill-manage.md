@@ -1,6 +1,7 @@
 ---
 name: skill-manage
 description: "Search and manage installed skills through an explicitly approved human action. Do NOT use to create a skill or install an MCP server."
+hosts: all
 ---
 
 # /skill-manage
@@ -13,6 +14,8 @@ human-initiated workflow, not authorization for an autonomous agent or MCP
 tool to search and install skills. `/skill-get`, `/skill-update` and
 `/skill-uninstall` remain shortcuts. Do not silently overwrite a skill,
 manually modified command, mapping or backup.
+
+**Preview and confirmation**: every write follows the preview and explicit approval steps below; nothing is written before approval. If a required tool, CLI, rule file or source is unavailable, stop and report it.
 
 ## Configuration and discovery
 

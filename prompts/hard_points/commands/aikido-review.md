@@ -1,12 +1,17 @@
 ---
 description: Review a change against evidence, reporting only reproducible findings without editing code. Do NOT use for fixing the code or style-only remarks; report reproducible defects only.
+hosts: all
 ---
 
 # /aikido-review
 
+## Fiche
+
 Review the target named by the user: files, branch, commit or pull request. By
 default use uncommitted changes, otherwise the latest commit. Apply
 [Code Economy](../concepts/code-economy.md). This command reports and edits nothing.
+
+**Read-only**: reports only and edits nothing, so no preview or confirmation step applies. If a required tool, CLI, rule file or source is unavailable, stop and report it.
 
 ## Method
 

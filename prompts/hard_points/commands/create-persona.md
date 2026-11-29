@@ -1,6 +1,7 @@
 ---
 name: create-persona
 description: "Create an AI-KIDO expert persona or technical agent interactively. Do NOT use to compile an agent from an existing use case."
+hosts: all
 ---
 
 # /create-persona
@@ -11,6 +12,8 @@ Gather an expert persona's skills and style, or a technical agent's precise
 mission and limits. Preview and validate the source persona, its required
 mapping and registry changes before creation. Respect host permissions and
 never overwrite an existing persona or mapping.
+
+**Preview and confirmation**: every write follows the preview and explicit approval steps below; nothing is written before approval. If a required tool, CLI, rule file or source is unavailable, stop and report it.
 
 ## Preparation
 

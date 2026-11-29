@@ -174,8 +174,8 @@ passes that `mode` as the target of the delegation tool and records the route in
 
 ### Price source: a volatile template, not a catalog
 
-[`sources/llm-pricing-5143-2026-10-09.csv`](sources/llm-pricing-5143-2026-10-09.csv)
-lists reference models with a `Score` and input/output prices per million tokens.
+[`sources/llm-pricing-5143-2026-10-09.json`](sources/llm-pricing-5143-2026-10-09.json)
+lists reference models (`name`, `score`, `input_per_million`, `output_per_million`, USD).
 These prices change constantly: the file is only a **template** that lets the
 agent price models it discovers itself in the live context and Tools. It never
 creates, authorizes or enables a model, and a price reported by the host or a
@@ -197,7 +197,7 @@ reported `stale` and must be refreshed or confirmed before being trusted.
    `policy.routing.score_to_quality` (score thresholds, operator-tunable), flagged
    `estimate: true` with empty `stats`. Only `authorized: true` models become routes.
 4. **Route** as usual. `evaluate` accepts `discovered_models` (+ optional `now`,
-   `price_source_csv`) and returns `price_catalog` (`source`, `matched`, `unmatched`)
+   `price_source`) and returns `price_catalog` (`source`, `matched`, `unmatched`)
    next to `route`. A measured row of `routing.models` replaces the estimate.
 
 Save the snapshot using the host's file editor, then pass it explicitly.

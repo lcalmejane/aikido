@@ -1,8 +1,11 @@
 ---
-description: "Run the AI-KIDO distribution audit for Claude Code Do NOT use for hosts other than Claude Code; use /check-cli."
+description: "Run the AI-KIDO distribution audit for Claude Code. Do NOT use for hosts other than Claude Code; use /check-cli."
+hosts: claude-code
 ---
 
 # /check-claude
+
+## Fiche
 
 This command is a strict compatibility alias for `/check-cli` with the fixed
 host ID `claude-code`. It does not run an independent wrapper-generation
@@ -21,3 +24,5 @@ The audit includes Claude Code's `.claude/commands`, `.claude/agents` and
 `CLAUDE.md` instruction blocks. The latter must retain its `@AGENTS.md` and
 `@prompts/gen/learned.md` imports. Follow `/check-cli`'s review, dry-run and
 explicit-approval requirements before applying repairs.
+
+**Preview and confirmation**: every write follows the preview and explicit approval steps below; nothing is written before approval. If a required tool, CLI, rule file or source is unavailable, stop and report it.

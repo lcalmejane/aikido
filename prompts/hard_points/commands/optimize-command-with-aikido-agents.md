@@ -1,6 +1,7 @@
 ---
 name: optimize-command-with-aikido-agents
 description: "Analyze AI-KIDO commands and propose behavior-preserving agent, Kimono and RTK substitutions. Do NOT use for bulk replacements or to change a command's behavior."
+hosts: all
 ---
 
 # /optimize-command-with-aikido-agents
@@ -12,6 +13,8 @@ equivalent technical substitutions, then preview and apply only the user's
 selection. Preserve each command's algorithm, functional steps, features and
 expected output. An estimated saving or a static score does not prove
 equivalence; never invent measurements.
+
+**Preview and confirmation**: every write follows the preview and explicit approval steps below; nothing is written before approval. If a required tool, CLI, rule file or source is unavailable, stop and report it.
 
 ## Discovery
 

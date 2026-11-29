@@ -1,5 +1,6 @@
 ---
 description: List AI-KIDO commands and descriptions from the project's command catalog. Do NOT use to create, modify or execute commands.
+hosts: all
 ---
 
 # /list-command
@@ -9,6 +10,8 @@ description: List AI-KIDO commands and descriptions from the project's command c
 Read `commands_list.md` at the project root and display its commands and
 descriptions. Do not invent entries or claim availability on a host when the
 catalog does not establish it.
+
+**Read-only**: reports only and edits nothing, so no preview or confirmation step applies. If a required tool, CLI, rule file or source is unavailable, stop and report it.
 
 ## Procedure
 

@@ -46,7 +46,7 @@
     "price_sources": [
       {
         "id": "llm-pricing-5143",
-        "file": "sources/llm-pricing-5143-2026-10-09.csv",
+        "file": "sources/llm-pricing-5143-2026-10-09.json",
         "date": "2026-10-09",
         "max_age_days": 30,
         "volatile": true

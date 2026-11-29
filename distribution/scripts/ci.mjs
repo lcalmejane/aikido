@@ -126,7 +126,7 @@ export function run(stage) {
     execute(process.execPath, ['--test', ...tests([
       'distribution/tests', 'prompts/hard_points/system/orchestrator',
       'prompts/hard_points/system/skill-manage', 'prompts/hard_points/system/refactoring/scripts',
-      'prompts/hard_points/system/optimize',
+      'prompts/hard_points/system/optimize', 'prompts/hard_points/system/analyse',
     ])]);
     reportBudgets();
   } else if (stage === 'compatibility') {

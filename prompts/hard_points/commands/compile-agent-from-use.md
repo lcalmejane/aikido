@@ -1,5 +1,6 @@
 ---
 description: Compile a versioned specialized agent from an existing agent, command, use case or manual configuration. Do NOT use to optimize an existing command or create a standalone persona.
+hosts: all
 ---
 
 # /compile-agent-from-use
@@ -10,6 +11,8 @@ Interactively assemble a specialized, traceable agent from approved
 AI-KIDO sources. Ask for the compilation mode before scanning; inspect only
 the selected scope. Preserve actual permissions and report incomplete
 validation instead of claiming autonomous readiness.
+
+**Preview and confirmation**: every write follows the preview and explicit approval steps below; nothing is written before approval. If a required tool, CLI, rule file or source is unavailable, stop and report it.
 
 ## Procedure
 
