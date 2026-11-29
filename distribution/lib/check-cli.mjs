@@ -220,15 +220,21 @@ function replaceManagedBlock(current, expected, id, style = 'html') {
   const currentMeta = currentFrontMatter?.fields;
   const integrity = verifyManagedIntegrity(current, existing, style, currentFrontMatter);
   if (!integrity.valid) return { action: 'conflict', reason: integrity.reason };
+  let head = current.slice(0, existing.start);
   if (expectedMeta) {
     if (!currentMeta || currentMeta.name !== expectedMeta.name || currentMeta.description !== expectedMeta.description) {
-      return { action: 'conflict', reason: 'Existing wrapper metadata differs; customization is preserved.' };
+      // Metadata whose checksum still matches was written by AI-KIDO, not by the user: take the new one.
+      if (!integrity.metadataVerified || !currentFrontMatter) {
+        return { action: 'conflict', reason: 'Existing wrapper metadata differs; customization is preserved.' };
+      }
+      const expectedFrontMatter = frontMatter(expected);
+      head = `${expected.slice(0, expectedFrontMatter.end)}${current.slice(currentFrontMatter.end, existing.start)}`;
     }
   }
-  if (existing.text === next.text) return { action: 'unchanged' };
+  if (existing.text === next.text && head === current.slice(0, existing.start)) return { action: 'unchanged' };
   return {
     action: 'update',
-    contents: `${current.slice(0, existing.start)}${next.text}${current.slice(existing.end)}`,
+    contents: `${head}${next.text}${current.slice(existing.end)}`,
   };
 }
 
@@ -254,7 +260,7 @@ function verifyManagedIntegrity(current, block, style, metadata = frontMatter(cu
       return { valid: false, reason: 'Wrapper metadata was edited; customization is preserved.' };
     }
   }
-  return { valid: true };
+  return { valid: true, metadataVerified: Boolean(metadataHash) };
 }
 
 function putExpected(expected, path, item) {

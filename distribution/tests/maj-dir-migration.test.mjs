@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -58,4 +59,37 @@ test('a name clash or a symlinked legacy directory moves nothing', t => {
   rmSync(join(root, 'prompts'), { recursive: true });
   symlinkSync(join(root, '.aikido'), join(root, 'prompts'));
   assert.throws(() => migrateLegacyDir(root), /not a plain directory/);
+});
+
+test('migration realigns the lock and managed checksums it changed, never a real customization', () => {
+  const root = mkdtempSync(join(tmpdir(), 'aikido-migrate-lock-'));
+  try {
+    const sha = (text) => createHash('sha256').update(text).digest('hex');
+    mkdirSync(join(root, 'prompts/hard_points'), { recursive: true });
+    mkdirSync(join(root, '.aikido'), { recursive: true });
+    mkdirSync(join(root, '.claude/commands'), { recursive: true });
+    const kept = 'Read `prompts/hard_points/a.md`.\n';
+    const edited = 'Edited by the user: see prompts/hard_points/b.md\n';
+    writeFileSync(join(root, 'prompts/hard_points/a.md'), kept);
+    writeFileSync(join(root, 'prompts/hard_points/b.md'), edited);
+    const body = 'Read and execute `prompts/hard_points/a.md`.';
+    const wrapper = `---\ndescription: "x"\n---\n<!-- aikido:begin id=c -->\n<!-- aikido:content sha256=${sha(body)} -->\n${body}\n<!-- aikido:end id=c -->\n`;
+    writeFileSync(join(root, '.claude/commands/a.md'), wrapper);
+    writeFileSync(join(root, '.aikido/lock.json'), JSON.stringify({ schemaVersion: 1, files: [
+      { path: 'prompts/hard_points/a.md', sha256: sha(kept) },
+      { path: 'prompts/hard_points/b.md', sha256: sha('original\n') },
+    ] }));
+    const result = migrateLegacyDir(root);
+    assert.equal(result.status, 'migrated');
+    const lock = JSON.parse(readFileSync(join(root, '.aikido/lock.json'), 'utf8'));
+    assert.deepEqual(lock.files.map((entry) => entry.path), ['.aikido/hard_points/a.md', '.aikido/hard_points/b.md']);
+    assert.equal(lock.files[0].sha256, sha(readFileSync(join(root, '.aikido/hard_points/a.md'))));
+    assert.equal(lock.files[1].sha256, sha('original\n'));
+    const migrated = readFileSync(join(root, '.claude/commands/a.md'), 'utf8');
+    const newBody = 'Read and execute `.aikido/hard_points/a.md`.';
+    assert.ok(migrated.includes(`sha256=${sha(newBody)}`));
+    assert.equal(migrateLegacyDir(root).status, 'none');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
