@@ -704,7 +704,30 @@ function validLegacyWrapper(current, item) {
   return false;
 }
 
+// Plain distribution files written for a host the lock does not record (every host but the lock's
+// own) need a baseline too, or they could never be updated again: this machine-local state keeps the
+// hash of each such file as last written by AI-KIDO.
+const BASELINES_PATH = '.aikido/state/distribution-files.json';
+
+function readBaselines(root) {
+  try {
+    const state = JSON.parse(readFileSync(join(root, BASELINES_PATH), 'utf8'));
+    return state?.schemaVersion === 1 && state.files && typeof state.files === 'object' ? state.files : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeBaselines(root, files) {
+  const absolute = assertNoSymlink(root, BASELINES_PATH, { allowMissing: true });
+  mkdirSync(dirname(absolute), { recursive: true });
+  const sorted = Object.fromEntries(Object.entries(files).sort(([a], [b]) => (a < b ? -1 : 1)));
+  writeFileSync(absolute, `${JSON.stringify({ schemaVersion: 1, files: sorted }, null, 2)}\n`);
+}
+
 function inspectExpected(root, expected, repair, plan) {
+  const baselines = readBaselines(root);
+  let baselinesChanged = false;
   for (const item of expected.values()) {
     try {
       for (const collision of item.collisions ?? []) {
@@ -719,6 +742,7 @@ function inspectExpected(root, expected, repair, plan) {
       } else {
         const current = readFileSync(absolute, 'utf8');
         if (item.kind === 'distribution-file') {
+          item.lockHash ??= baselines[item.path];
           const currentHash = digest(current);
           if (currentHash === digest(item.contents)) {
             item.action = 'unchanged';
@@ -804,6 +828,10 @@ function inspectExpected(root, expected, repair, plan) {
       }
       if (item.action === 'unchanged' || item.action === 'create' || item.action === 'update') {
         applyPlan(root, item, repair);
+        if (repair && item.kind === 'distribution-file') {
+          const hash = digest(item.contents);
+          if (baselines[item.path] !== hash) { baselines[item.path] = hash; baselinesChanged = true; }
+        }
       }
       if (item.action === 'conflict' && item.reason) plan.push({ path: item.path, action: 'conflict', reason: item.reason });
       if (item.action !== 'conflict') plan.push(item);
@@ -811,6 +839,7 @@ function inspectExpected(root, expected, repair, plan) {
       plan.push({ path: item.path, action: 'conflict', reason: error.message });
     }
   }
+  if (repair && baselinesChanged) writeBaselines(root, baselines);
 }
 
 function removeOrphans(root, expected, host, repair, plan) {
