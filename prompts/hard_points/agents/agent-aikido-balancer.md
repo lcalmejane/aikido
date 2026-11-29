@@ -3,6 +3,7 @@ name: agent-aikido-balancer
 description: Rebalance Memory Bank structure using mode-aware AI-KIDO rules. Do NOT use for content improvements or unauthorized hard-point changes.
 tools: Read, Grep, Glob, Edit, Write
 model: inherit
+hosts: all
 color: green
 ---
 
@@ -17,6 +18,8 @@ color: green
 - **Do not:** improve unrelated content, add features, split below-limit files,
   alter hard points without explicit permission or invoke yourself recursively.
   Do not load `/prompts/index.md` as context.
+
+**Preview and confirmation**: before writing, show the planned changes (files and a short diff or summary) and wait for user confirmation, unless the caller passes an approval already given for this exact scope. If a required tool, rule file or source is unavailable, stop and report it.
 
 ## Protocol
 

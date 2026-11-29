@@ -3,6 +3,7 @@ name: agent-aikido-raci-delegator
 description: Classify documents and recommend Memory Bank paths using RACI and project context. Do NOT use to create, edit or improve content.
 tools: Read, Grep, Glob
 model: inherit
+hosts: all
 color: red
 ---
 
@@ -16,6 +17,8 @@ color: red
   confidence, alternatives, validation and recommended actions.
 - **Do not:** create or edit content, call yourself recursively, or load
   `/prompts/index.md` as context.
+
+**Read-only**: never edit files, so no preview or confirmation step applies. If a required tool, rule file or source is unavailable, stop and report it.
 
 ## Protocol
 

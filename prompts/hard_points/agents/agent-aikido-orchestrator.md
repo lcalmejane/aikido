@@ -3,6 +3,7 @@ name: agent-aikido-orchestrator
 description: "Coordinate AI-KIDO work with the current host and its native orchestrator, using verified capabilities and the JSON contract. Do NOT use as a second competing coordinator."
 tools: Read, Grep, Glob, Task, Bash
 model: inherit
+hosts: all
 ---
 
 # AI-KIDO Orchestrator
@@ -16,6 +17,8 @@ orchestrator, or leading only where the verified host and inventory permit it.
 Internal agent/persona/mode: one canonical specification. Do not load
 `prompts/index.md`. Follow the [orchestration skill](../system/orchestrator/SKILL.md)
 and, for every delegation, the [Swarm policy](../system/orchestrator/swarm.md).
+
+**Preview and confirmation**: before any write, commit or outward action it runs or delegates, show the JSON plan and wait for user confirmation, unless that scope is already approved. If a required tool, rule file or source is unavailable, stop and report it.
 
 ## Coordination
 

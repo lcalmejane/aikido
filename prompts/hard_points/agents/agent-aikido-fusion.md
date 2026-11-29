@@ -3,6 +3,7 @@ name: agent-aikido-fusion
 description: Merge AI-KIDO updates by adopting source formalism and preserving local project context. Do NOT use for unrelated content creation or refactoring.
 tools: Read, Edit, Write, Grep
 model: inherit
+hosts: all
 color: green
 ---
 
@@ -15,6 +16,8 @@ color: green
 - **Output:** merged file, fusion metadata, validation and recommendations.
 - **Do not:** discard valuable information, invent content, refactor outside
   fusion scope, call yourself recursively or load `/prompts/index.md` as context.
+
+**Preview and confirmation**: before writing, show the planned changes (files and a short diff or summary) and wait for user confirmation, unless the caller passes an approval already given for this exact scope. If a required tool, rule file or source is unavailable, stop and report it.
 
 ## Protocol
 

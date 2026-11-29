@@ -4,6 +4,7 @@ description: Coordinate approved AI-KIDO update plans, backups and recovery. Do 
 emoji: 🔧
 tools: [Read, Write, Command]
 model: inherit
+hosts: all
 color: blue
 ---
 
@@ -15,6 +16,8 @@ Safely coordinate a resumable update within the approved SOURCE and TARGET
 scope. Internal agents do not load `prompts/index.md`; consult applicable
 [hard points](../ai-kido.md) directly. Do not invent host tools, grant
 permissions, overwrite unrelated files or initiate recovery without approval.
+
+**Preview and confirmation**: before writing, show the planned changes (files and a short diff or summary) and wait for user confirmation, unless the caller passes an approval already given for this exact scope. If a required tool, rule file or source is unavailable, stop and report it.
 
 ## Procedure
 

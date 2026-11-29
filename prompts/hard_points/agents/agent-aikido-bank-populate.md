@@ -3,6 +3,7 @@ name: agent-aikido-bank-populate
 description: Populate confirmed Memory Bank gaps after a final report and explicit user approval. Do NOT invoke during analysis or immediately on gap detection. Do NOT use for gaps found mid-process or writing documents itself; it collects facts at the end of the process.
 tools: Read, Grep, Glob, Edit, Write
 model: inherit
+hosts: all
 color: green
 ---
 
@@ -15,6 +16,8 @@ color: green
 - **Output:** created documents, provenance, compliance, links and integration report.
 - **Do not:** invoke recursively, start during analysis, make architectural decisions or
   substitute interpretation for expert work. Do not load `/prompts/index.md` as context.
+
+**Preview and confirmation**: before writing, show the planned changes (files and a short diff or summary) and wait for user confirmation, unless the caller passes an approval already given for this exact scope. If a required tool, rule file or source is unavailable, stop and report it.
 
 ## Protocol
 

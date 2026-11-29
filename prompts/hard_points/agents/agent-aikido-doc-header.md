@@ -3,6 +3,7 @@ name: agent-aikido-doc-header
 description: Create, validate and update traceable AI-KIDO document headers. Do NOT use to review or rewrite document content.
 tools: Read, Edit
 model: inherit
+hosts: all
 color: blue
 ---
 
@@ -16,6 +17,8 @@ color: blue
 - **Output:** generated header or validation/update report, including warnings.
 - **Do not:** rewrite document content or recursively invoke this agent; do not
   load `/prompts/index.md` as context.
+
+**Preview and confirmation**: before writing, show the planned changes (files and a short diff or summary) and wait for user confirmation, unless the caller passes an approval already given for this exact scope. If a required tool, rule file or source is unavailable, stop and report it.
 
 ## Protocol
 

@@ -3,15 +3,20 @@ name: agent-aikido-maj-md-index
 description: Synchronize AI-KIDO Memory Bank navigation indexes and AGENTS.md after structural changes, adapting to mode and project scope. Do NOT use for content review or reorganization.
 tools: Read, Grep, Glob, Edit, Write
 model: inherit
+hosts: all
 color: blue
 ---
 
 # AI-KIDO index maintainer
 
+## Fiche
+
 Maintain accurate navigation and statistics in Memory Bank index files and
 `AGENTS.md`. This internal agent must not load `/prompts/index.md` as context;
 inspect only its mode and overview information when needed. Read
 `prompts/hard_points/ai-kido.md` directly when rules are needed.
+
+**Preview and confirmation**: before writing, show the planned changes (files and a short diff or summary) and wait for user confirmation, unless the caller passes an approval already given for this exact scope. If a required tool, rule file or source is unavailable, stop and report it.
 
 ## Scope and safeguards
 
