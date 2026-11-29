@@ -4,7 +4,7 @@ import { Readable } from 'node:stream';
 // Completion-id prefixes of providers that never disclose their model.
 const UNDISCLOSED_ID_PREFIXES = { 'chatcmpl-copilot-m365-': 'm365copilot' };
 
-export async function startEvidenceProxy(upstream) {
+export async function startEvidenceProxy(upstream, { maxRounds = Infinity } = {}) {
   const target = new URL(upstream);
   if (target.protocol !== 'http:' || target.hostname !== '127.0.0.1'
       || target.username || target.password || target.pathname !== '/v1' || target.search || target.hash) {
@@ -36,6 +36,24 @@ export async function startEvidenceProxy(upstream) {
       });
       const entry = { model: parsed.model, messages };
       requests.push(entry);
+      // Test-bench round cap: past maxRounds model requests the bench answers itself (the engine is unchanged
+      // and ends its turn normally); the reviewer then judges an incomplete answer.
+      if (requests.length > maxRounds) {
+        entry.servedModel = 'bench-round-limit';
+        entry.contentStreams = 1;
+        entry.capped = true;
+        const text = `[Banc de test] Limite de ${maxRounds} tours atteinte : réponse interrompue sans conclusion.`;
+        const usage = { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 };
+        if (parsed.stream) {
+          res.writeHead(200, { 'content-type': 'text/event-stream' });
+          res.end(`data: ${JSON.stringify({ id: 'bench-cap', model: 'bench-round-limit', choices: [{ index: 0, delta: { role: 'assistant', content: text }, finish_reason: null }] })}\n\n`
+            + `data: ${JSON.stringify({ id: 'bench-cap', model: 'bench-round-limit', choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage })}\n\ndata: [DONE]\n\n`);
+        } else {
+          res.writeHead(200, { 'content-type': 'application/json' });
+          res.end(JSON.stringify({ id: 'bench-cap', model: 'bench-round-limit', choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content: text } }], usage }));
+        }
+        return;
+      }
       const headers = { 'content-type': 'application/json' };
       if (typeof req.headers.authorization === 'string') headers.authorization = req.headers.authorization;
       const response = await fetch(`${target.origin}/v1/chat/completions`, { method: 'POST', headers, body });
@@ -48,6 +66,13 @@ export async function startEvidenceProxy(upstream) {
       // Some providers (e.g. m365copilot) never disclose their model: keep the provider, mark the model undisclosed.
       if (/^auto$/i.test(entry.servedModel ?? '')) {
         if (entry.servedProvider) entry.servedModel = 'undisclosed'; else delete entry.servedModel;
+      }
+      if (!response.ok) {
+        const { messages: _m, tools, ...params } = parsed ?? {};
+        diagnostics.push({ request: requests.length - 1, status: response.status, error: (await response.clone().text()).slice(0, 800),
+          params, tools: Array.isArray(tools) ? tools.length : 0, messages: Array.isArray(_m) ? _m.length : 0,
+          shapes: Array.isArray(_m) ? _m.map(m => ({ role: m.role, content: m.content === null ? 'null' : typeof m.content === 'string' ? `string:${m.content.length}` : Array.isArray(m.content) ? `parts:${m.content.map(x => x.type).join('+')}` : typeof m.content,
+            toolCalls: m.tool_calls?.map(c => `${c.function?.name}:${String(c.function?.arguments).slice(0, 120)}`), reasoning: m.reasoning_content ? m.reasoning_content.length : undefined })) : [] });
       }
       const diagnostic = { status: response.status, type: response.headers.get('content-type'),
         omniroute: Object.fromEntries([...response.headers].filter(([key]) => /^x-omniroute-(model|provider|decision|cache)$/.test(key))), chunks: [] };

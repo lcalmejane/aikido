@@ -169,3 +169,20 @@ test('a call with unparseable arguments answered by the host error is not execut
   requests[0].messages[1].content = '{"entries":[]}';
   assert.throws(() => collectToolEvidence(requests, []), /Invalid tool arguments/);
 });
+
+test('the bench round cap answers past maxRounds without calling the model', async t => {
+  let upstreamCalls = 0;
+  const upstream = createServer((req, res) => { upstreamCalls++; res.writeHead(200, { 'content-type': 'application/json' }); res.end('{"model":"m","choices":[]}'); });
+  await new Promise(resolve => upstream.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => upstream.close(resolve)));
+  const proxy = await startEvidenceProxy(`http://127.0.0.1:${upstream.address().port}/v1`, { maxRounds: 1 });
+  t.after(() => proxy.close());
+  const send = stream => fetch(`${proxy.url}/chat/completions`, { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ model: 'm', stream, messages: [] }) }).then(response => response.text());
+  await send(false);
+  const capped = await send(true);
+  assert.equal(upstreamCalls, 1);
+  assert.match(capped, /Limite de 1 tours atteinte/);
+  assert.equal(proxy.requests[1].capped, true);
+  assert.equal(proxy.requests[1].servedModel, 'bench-round-limit');
+});
