@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import {
-  lstatSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync,
+  existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync,
 } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { inspectTarget, writeTransaction } from './bootstrap-plan.mjs';
@@ -57,6 +57,42 @@ function candidateFromArtifact(packageRoot, artifact, trust = 'verified') {
   };
 }
 
+// Generated lists describe the whole workspace: every host synchronised for it (not only the lock's
+// own), and Skills installed beside the catalog (skill-manage) with their commands.
+function workspaceHosts(root, hosts, catalog) {
+  try {
+    const state = JSON.parse(readFileSync(join(root, '.aikido/state/hosts.json'), 'utf8'));
+    const known = Array.isArray(state?.hosts) ? state.hosts.filter((id) => catalog.hosts[id]?.enabled) : [];
+    return [...new Set([...hosts, ...known])].sort();
+  } catch {
+    return hosts;
+  }
+}
+
+function installedSkillEntries(root, kind, catalog) {
+  if (kind !== 'commands' && kind !== 'skills') return [];
+  const system = join(root, '.aikido/hard_points/system');
+  const known = new Set(catalog.systemSkills.map((skill) => skill.name));
+  const knownCommands = new Set(catalog.commands.map((command) => command.name));
+  let directories = [];
+  try { directories = readdirSync(system, { withFileTypes: true }).filter((entry) => entry.isDirectory()); } catch { return []; }
+  const rows = [];
+  for (const { name } of directories.sort((a, b) => (a.name < b.name ? -1 : 1))) {
+    if (known.has(name) || name.startsWith('.') || name === 'plan-validation' || name === 'host-sync' || name === 'skill-manage') continue;
+    const base = `.aikido/hard_points/system/${name}`;
+    if (kind === 'skills' && existsSync(join(system, name, 'SKILL.md'))) rows.push(`- [${name}](${base}/SKILL.md) — Installed Skill`);
+    if (kind === 'commands') {
+      let files = [];
+      try { files = readdirSync(join(system, name, 'commands')).filter((file) => file.endsWith('.md')).sort(); } catch {}
+      for (const file of files) {
+        const command = file.slice(0, -3);
+        if (!knownCommands.has(command)) rows.push(`- [${command}](${base}/commands/${file}) — Installed with the ${name} Skill`);
+      }
+    }
+  }
+  return rows;
+}
+
 function candidatesFromPackage(root, packageRoot, pkg, { mode, hosts, catalog, featureFlags, trust }) {
   const candidates = [];
   for (const artifact of [
@@ -87,7 +123,10 @@ function candidatesFromPackage(root, packageRoot, pkg, { mode, hosts, catalog, f
       continue;
     }
     const kind = listKinds[template.id];
-    const entries = kind ? renderCatalogEntries(kind, { hosts, catalog }) : '';
+    const entries = kind
+      ? [renderCatalogEntries(kind, { hosts: workspaceHosts(root, hosts, catalog), catalog }),
+        ...installedSkillEntries(root, kind, catalog)].join('\n')
+      : '';
     candidates.push({
       target: template.target,
       source,
