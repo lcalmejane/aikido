@@ -66,3 +66,9 @@ and `AGENTS.md` without overwriting unrelated content. Do not change
    validation and next actions. Except in dry-run, when authorized, save a
    uniquely named report under `.aikido/spec/audit-aikido-<date>.md` without
    overwriting an existing file; otherwise return it and state the limitation.
+
+## Execution contract
+
+1. Preview every write and apply it only after the user's confirmation (with the plan ID when a script gives one).
+2. If a required tool, runtime, file or permission is missing, stop before writing and report `blocked`.
+3. Answer in short Markdown citing the files used; for an agent caller, return one JSON `task-result/1` object ([contract](../system/orchestrator/contract.schema.json)).

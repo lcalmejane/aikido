@@ -108,3 +108,9 @@ with the acceptance rule, returns a plan with an ID, and `--apply <planId> --rev
 restores the rejected prompts. `--prepare-after` re-pins a family's suites to rewritten prompts.
 `optimize.mjs --skill <name> --level N1|N2|N3` (or `--revert original`) sets an imported
 skill's level through `skill-manage level`: N1 standalone, N2 core, N3 other skills (`--requires`).
+
+## Execution contract
+
+1. Preview every write and apply it only after the user's confirmation (with the plan ID when a script gives one).
+2. If a required tool, runtime, file or permission is missing, stop before writing and report `blocked`.
+3. Answer in short Markdown citing the files used; for an agent caller, return one JSON `task-result/1` object ([contract](../orchestrator/contract.schema.json)).

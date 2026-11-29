@@ -122,3 +122,9 @@ Never accept them from card JSON, event payloads or model output.
   shared export format.
 
 See `task-store.md` for the data model and public API.
+
+## Execution contract
+
+1. Preview every write and apply it only after the user's confirmation (with the plan ID when a script gives one).
+2. If a required tool, runtime, file or permission is missing, stop before writing and report `blocked`.
+3. Answer in short Markdown citing the files used; for an agent caller, return one JSON `task-result/1` object ([contract](../orchestrator/contract.schema.json)).

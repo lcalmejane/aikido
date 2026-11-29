@@ -34,3 +34,9 @@ Apply the [structure skill](../system/structure/SKILL.md).
    publication rolls back ordinary errors but is not crash-atomic across files.
    No background agent or tracking log is guaranteed. See the
    [structure skill](../system/structure/SKILL.md) for exclusions and limits.
+
+## Execution contract
+
+1. Preview every write and apply it only after the user's confirmation (with the plan ID when a script gives one).
+2. If a required tool, runtime, file or permission is missing, stop before writing and report `blocked`.
+3. Answer in short Markdown citing the files used; for an agent caller, return one JSON `task-result/1` object ([contract](../system/orchestrator/contract.schema.json)).

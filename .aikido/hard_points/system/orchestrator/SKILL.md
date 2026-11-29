@@ -377,3 +377,9 @@ or take over only the capability the native one verifiably lacks).
 - [Evaluator](runtime.mjs) / [tests](runtime.test.mjs) / [policy](policy.json) / [JSON contract](contract.schema.json)
 - [Task tracker](tracker.mjs) / [tracker tests](tracker.test.mjs)
 - [Managed-agent orchestration reference](https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration)
+
+## Execution contract
+
+1. Preview every write and apply it only after the user's confirmation (with the plan ID when a script gives one).
+2. If a required tool, runtime, file or permission is missing, stop before writing and report `blocked`.
+3. Answer in short Markdown citing the files used; for an agent caller, return one JSON `task-result/1` object ([contract](contract.schema.json)).

@@ -34,3 +34,9 @@ The default workflow is `analysis@1.0.0` for both source kinds. A user may selec
 a different already-registered immutable workflow with `--workflow` and
 `--workflow-version`. Source files remain in Git unchanged; the private plan
 stores their exact content and SHA-256 provenance.
+
+## Execution contract
+
+1. Preview every write and apply it only after the user's confirmation (with the plan ID when a script gives one).
+2. If a required tool, runtime, file or permission is missing, stop before writing and report `blocked`.
+3. Answer in short Markdown citing the files used; for an agent caller, return one JSON `task-result/1` object ([contract](../system/orchestrator/contract.schema.json)).

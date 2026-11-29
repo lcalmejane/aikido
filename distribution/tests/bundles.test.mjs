@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { buildDistribution, KERNEL_ONLY_EXCLUDED } from '../scripts/build.mjs';
@@ -69,6 +69,40 @@ test('copilot-cowork package: grouped Skills within budget, manifest, map, isola
     assert.ok(!codex.files.some((file) => file.path.includes('/check-claude/')));
     const light = codex.payloadFiles.filter((entry) => entry.modes);
     assert.ok(light.length > 0 && light.every((entry) => KERNEL_ONLY_EXCLUDED(entry.target)));
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
+});
+
+test('the base carries the execution contract; packages ship it unchanged with a resolvable schema link', async () => {
+  const { applyBootstrap, planBootstrap } = await import('../lib/bootstrap-plan.mjs');
+  const sources = [...catalog.commands.map((item) => item.source), ...catalog.systemSkills.map((item) => `${item.source}/SKILL.md`)];
+  for (const source of sources) {
+    assert.match(readFileSync(new URL(`../../${source}`, import.meta.url), 'utf8'), /\n## Execution contract\n/, source);
+  }
+  const out = mkdtempSync(join(tmpdir(), 'aikido-contract-'));
+  try {
+    buildDistribution({ outDir: join(out, 'pk') });
+    const project = join(out, 'project');
+    mkdirSync(project);
+    const options = { root: project, packageRoot: join(out, 'pk', 'codex'), mode: 'STANDARD', projectName: 'contract' };
+    applyBootstrap({ ...options, expectedPlanId: planBootstrap(options).planId });
+    const bundled = [bundles.entry.name, ...bundles.bundles.map((bundle) => bundle.name)];
+    const files = [
+      ...bundled.map((name) => join(out, 'pk', 'copilot-cowork', 'skills', name, 'SKILL.md')),
+      ...catalog.systemSkills.map((skill) => join(out, 'pk', 'claude-code', 'skills', skill.name, 'SKILL.md')),
+      ...catalog.systemSkills.map((skill) => join(project, '.agents', 'skills', skill.name, 'SKILL.md')),
+      ...catalog.commands.filter((item) => appliesToHost(item, 'copilot-cowork')).map((command) => {
+        const bundle = bundles.bundles.find((item) => item.commands?.includes(command.name));
+        return join(out, 'pk', 'copilot-cowork', 'skills', bundle.name, 'commands', `${command.name}.md`);
+      }).filter((path) => existsSync(path)), // packed Skills keep their commands inside runtime.mjs
+    ];
+    for (const file of files) {
+      const text = readFileSync(file, 'utf8');
+      assert.match(text, /\n## Execution contract\n/, file);
+      const link = text.match(/\(\[contract\]\(([^)]+)\)\)/)?.[1];
+      assert.ok(link && readFileSync(resolve(dirname(file), link), 'utf8').includes('task-result/1'), `${file}: ${link}`);
+    }
   } finally {
     rmSync(out, { recursive: true, force: true });
   }

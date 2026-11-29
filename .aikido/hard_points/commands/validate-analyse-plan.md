@@ -57,3 +57,9 @@ Score = percentage of checks passed; warnings reduce it and blocking failures
 make the plan non-compliant. Exit codes: 0 no blocking errors, 1 blocking
 errors, 2 invocation/I/O error. Identical inputs give identical report content;
 the saved filename contains current time.
+
+## Execution contract
+
+1. Preview every write and apply it only after the user's confirmation (with the plan ID when a script gives one).
+2. If a required tool, runtime, file or permission is missing, stop before writing and report `blocked`.
+3. Answer in short Markdown citing the files used; for an agent caller, return one JSON `task-result/1` object ([contract](../system/orchestrator/contract.schema.json)).

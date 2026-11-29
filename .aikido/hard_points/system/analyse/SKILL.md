@@ -58,3 +58,9 @@ The Skill first loads metadata, then instructions, and finally additional resour
 - `agent-aikido-explore-all` – combines search and analysis, including the analyse Skill.
 - `agent-aikido-explore-code` – explores source code and applies the analyse Skill.
 - `agent-aikido-explore-bank` – explores the Memory Bank and uses the analyse Skill.
+
+## Execution contract
+
+1. Preview every write and apply it only after the user's confirmation (with the plan ID when a script gives one).
+2. If a required tool, runtime, file or permission is missing, stop before writing and report `blocked`.
+3. Answer in short Markdown citing the files used; for an agent caller, return one JSON `task-result/1` object ([contract](../orchestrator/contract.schema.json)).

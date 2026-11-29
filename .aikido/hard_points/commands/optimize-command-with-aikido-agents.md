@@ -32,3 +32,9 @@ for commands, skills and agents alike:
 RTK substitutions first pass the [/check-cli RTK feature gate](check-cli.md#rtk-detection-for-command-optimization)
 (`--check --detect-features --dry-run`). When the optimize scripts or evaluations are unavailable, follow the procedure alone and mark
 gains as unmeasured.
+
+## Execution contract
+
+1. Preview every write and apply it only after the user's confirmation (with the plan ID when a script gives one).
+2. If a required tool, runtime, file or permission is missing, stop before writing and report `blocked`.
+3. Answer in short Markdown citing the files used; for an agent caller, return one JSON `task-result/1` object ([contract](../system/orchestrator/contract.schema.json)).

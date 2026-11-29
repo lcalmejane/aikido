@@ -17,3 +17,9 @@ do not include private prompt text in a shared response.
 These commands inspect the local private Task Store. To inspect remote Core
 cards, require a currently exposed authenticated host read/snapshot adapter;
 do not use Kimono MCP or infer a tool name. If the `aikido` CLI and the installed `task.mjs` (Node 24+) are both unavailable, stop and report it; do not edit card files by hand.
+
+## Execution contract
+
+1. Preview every write and apply it only after the user's confirmation (with the plan ID when a script gives one).
+2. If a required tool, runtime, file or permission is missing, stop before writing and report `blocked`.
+3. Answer in short Markdown citing the files used; for an agent caller, return one JSON `task-result/1` object ([contract](../system/orchestrator/contract.schema.json)).

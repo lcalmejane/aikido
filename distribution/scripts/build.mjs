@@ -10,6 +10,9 @@ import {
 } from '../lib/lock.mjs';
 import { appliesToHost, loadCatalog, parseHostsField } from '../lib/catalog.mjs';
 import { bundleManifest, buildBundles } from './bundle-skills.mjs';
+import {
+  CONTRACT_SOURCE, CONTRACT_TARGET, contractTarget, localizeContract,
+} from '../lib/skill-contract.mjs';
 import { NODE_BASELINE } from '../lib/node-runtime.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -44,6 +47,7 @@ export const REFERENCE_PAYLOAD = [
   '.aikido/hard_points/agents/references/agent-aikido-maj-md-index-strategy.md',
   '.aikido/hard_points/agents/references/agent-aikido-raci-delegator-classification.md',
   '.aikido/hard_points/agents/references/explore-bank-legacy.md',
+  '.aikido/hard_points/commands/references/check-cli-hosts.md',
   '.aikido/hard_points/commands/references/create-analyse-plan-template.md',
   '.aikido/hard_points/commands/references/create-search-plan-template.md',
   '.aikido/hard_points/commands/references/maj-package-update.md',
@@ -697,6 +701,7 @@ export function buildDistribution({
       'distribution/lib/sync-hosts.mjs',
       'distribution/lib/lock.mjs',
       'distribution/lib/paths.mjs',
+      'distribution/lib/skill-contract.mjs',
       'distribution/lib/managed-blocks.mjs',
       'distribution/lib/node-runtime.mjs',
       'distribution/lib/package.mjs',
@@ -844,6 +849,12 @@ export function buildDistribution({
               skill.source,
             );
           }
+          if (suffix === 'SKILL.md') {
+            if (!host.projectSystemSkillFiles) {
+              skillContents = localizeContract(skillContents.toString('utf8'), '../orchestrator/contract.schema.json',
+                contractTarget(listFiles(source).map((path) => relative(source, path).split(sep).join('/'))));
+            }
+          }
           if (host.agentFormat === 'claude-plugin' && suffix === 'SKILL.md') {
             skillContents = claudePluginSkill(skill, skillContents.toString('utf8'));
             if (hostId === 'claude-cowork') skillContents = coworkWrapper(skillContents);
@@ -856,6 +867,9 @@ export function buildDistribution({
             'adapter',
             'three-way',
           );
+        }
+        if (!host.projectSystemSkillFiles && !existsSync(join(source, 'contract.schema.json'))) {
+          shared.set(CONTRACT_TARGET, CONTRACT_SOURCE);
         }
         closeSharedModules(shared);
         for (const [destination, dependency] of shared) {

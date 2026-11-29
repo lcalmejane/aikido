@@ -123,3 +123,9 @@ source text and never write a derived rule without user validation. Do not
 run project commands during analysis, recursively invoke `/learn` or treat
 its own output as a new failure. This command sees only available context and
 explicitly enabled evidence; report that limitation.
+
+## Execution contract
+
+1. Preview every write and apply it only after the user's confirmation (with the plan ID when a script gives one).
+2. If a required tool, runtime, file or permission is missing, stop before writing and report `blocked`.
+3. Answer in short Markdown citing the files used; for an agent caller, return one JSON `task-result/1` object ([contract](../system/orchestrator/contract.schema.json)).

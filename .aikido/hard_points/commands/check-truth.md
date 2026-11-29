@@ -77,3 +77,9 @@ Use scope-first and the Kimono capability gate; do not inspect personal
 Missing files, denied access, unavailable agents and failed validation must
 remain visible in the report. Continue other independent files when safe; do
 not silently retry, assert success or substitute unverified results.
+
+## Execution contract
+
+1. Preview every write and apply it only after the user's confirmation (with the plan ID when a script gives one).
+2. If a required tool, runtime, file or permission is missing, stop before writing and report `blocked`.
+3. Answer in short Markdown citing the files used; for an agent caller, return one JSON `task-result/1` object ([contract](../system/orchestrator/contract.schema.json)).

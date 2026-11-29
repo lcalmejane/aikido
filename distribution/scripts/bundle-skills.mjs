@@ -5,9 +5,22 @@
 // above it, every file but SKILL.md and LICENSE.txt is packed into one runtime.mjs launcher.
 import { existsSync, readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
+import {
+  CONTRACT_HEADING, CONTRACT_SOURCE, CONTRACT_TARGET, contractTarget, localizeContract,
+} from '../lib/skill-contract.mjs';
 
 const PACK_ENTRY = 'runtime.mjs';
-const KEEP = new Set(['SKILL.md', 'LICENSE.txt']);
+// Skills written for this distribution (entry Skill, bundles without a system Skill) end with the
+// knowledge base's own execution contract, copied verbatim; only its schema link is relocated.
+const CONTRACT_REFERENCE = '.aikido/hard_points/system/maj/SKILL.md';
+
+function baseContract(repo) {
+  const text = readFileSync(join(repo, CONTRACT_REFERENCE), 'utf8');
+  const start = text.indexOf(`\n${CONTRACT_HEADING}\n`);
+  if (start < 0) throw new Error(`${CONTRACT_REFERENCE} has no ${CONTRACT_HEADING} section`);
+  return localizeContract(text.slice(start + 1).replace(/\s*$/, '\n'), '../orchestrator/contract.schema.json', CONTRACT_TARGET);
+}
+const KEEP = new Set(['SKILL.md', 'LICENSE.txt', CONTRACT_TARGET, 'contract.schema.json']);
 
 export function loadBundles(repo) {
   return JSON.parse(readFileSync(join(repo, 'distribution/bundles.json'), 'utf8'));
@@ -139,13 +152,15 @@ export function buildBundles({
   const skills = [];
   const commandMap = [];
 
-  const emit = (name, meta, description, sourceLabel, text, files) => {
+  const emit = (name, meta, description, sourceLabel, text, files, sourced = false) => {
     const budget = host.maxFilesPerSkill ?? Infinity;
     let packed = false;
-    let main = text;
+    const schemaLink = contractTarget(files);
+    if (schemaLink === CONTRACT_TARGET) files.set(CONTRACT_TARGET, readFileSync(join(repo, CONTRACT_SOURCE)));
+    let main = sourced ? text : `${text.replace(/\s*$/, '')}\n\n${baseContract(repo)}`;
     if (files.size + 2 > budget) {
       const inner = new Map([...files].filter(([path]) => !KEEP.has(path)));
-      files = new Map([[PACK_ENTRY, packLauncher(name, inner)]]);
+      files = new Map([[PACK_ENTRY, packLauncher(name, inner)], ...[...files].filter(([path]) => KEEP.has(path))]);
       main = PACK_NOTE + main;
       packed = true;
     }
@@ -184,7 +199,8 @@ export function buildBundles({
         if (suffix === 'SKILL.md') {
           const sourceText = contents.toString('utf8');
           description ??= frontmatterField(sourceText, 'description') ?? `AI-KIDO ${skill.name} system skill.`;
-          text = projectLinks(body(sourceText), `${skill.source}/SKILL.md`, skill.source);
+          text = localizeContract(projectLinks(body(sourceText), `${skill.source}/SKILL.md`, skill.source), CONTRACT_SOURCE,
+            existsSync(join(source, 'contract.schema.json')) ? 'contract.schema.json' : CONTRACT_TARGET);
         } else if (suffix.endsWith('.md')) {
           files.set(suffix, projectLinks(contents.toString('utf8'), `${skill.source}/${suffix}`, skill.source));
         } else files.set(suffix, contents);
@@ -205,7 +221,8 @@ export function buildBundles({
         const commandText = readFileSync(assertSourcePath(command.source, 'file'), 'utf8');
         const purpose = frontmatterField(commandText, 'description') ?? `AI-KIDO ${name} command`;
         const directory = posix.dirname(command.source);
-        files.set(`commands/${name}.md`, projectLinks(commandText, command.source, `${directory}/references`));
+        files.set(`commands/${name}.md`, localizeContract(projectLinks(commandText, command.source, `${directory}/references`),
+          CONTRACT_SOURCE, `../${CONTRACT_TARGET}`));
         for (const reference of commandReferences(commandText)) {
           const path = posix.normalize(posix.join(directory, reference));
           files.set(`commands/${reference}`, projectLinks(readFileSync(assertSourcePath(path, 'file'), 'utf8'), path, `${directory}/references`));
@@ -216,7 +233,7 @@ export function buildBundles({
     }
     const label = [bundle.systemSkill ? `system skill ${bundle.systemSkill}` : null,
       served.length ? `commands ${served.join(', ')}` : null].filter(Boolean).join('; ');
-    outputs.push(...emit(bundle.name, bundle, description, label, text, files));
+    outputs.push(...emit(bundle.name, bundle, description, label, text, files, Boolean(bundle.systemSkill)));
   }
 
   commandMap.sort((a, b) => (a.command < b.command ? -1 : 1));

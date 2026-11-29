@@ -196,3 +196,9 @@ The following file types are automatically excluded from the download:
 2. **Content analysis**: Extract website content for analysis by an LLM
 3. **Archiving**: Save a static version of a website
 4. **Knowledge base**: Integrate web content into the AI-KIDO Memory Bank
+
+## Execution contract
+
+1. Preview every write and apply it only after the user's confirmation (with the plan ID when a script gives one).
+2. If a required tool, runtime, file or permission is missing, stop before writing and report `blocked`.
+3. Answer in short Markdown citing the files used; for an agent caller, return one JSON `task-result/1` object ([contract](../../orchestrator/contract.schema.json)).

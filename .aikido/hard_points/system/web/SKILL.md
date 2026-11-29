@@ -56,3 +56,9 @@ The Skill activates automatically when a query contains a URL or when an agent e
 
 ## Associated Aikido Agents
 - No Aikido agent currently uses this Skill.
+
+## Execution contract
+
+1. Preview every write and apply it only after the user's confirmation (with the plan ID when a script gives one).
+2. If a required tool, runtime, file or permission is missing, stop before writing and report `blocked`.
+3. Answer in short Markdown citing the files used; for an agent caller, return one JSON `task-result/1` object ([contract](../orchestrator/contract.schema.json)).

@@ -20,3 +20,9 @@ catalog does not establish it.
 2. Display every listed command with its description and cite the catalog.
    If the section is empty or cannot be parsed, report that rather than
    returning an illustrative list.
+
+## Execution contract
+
+1. Preview every write and apply it only after the user's confirmation (with the plan ID when a script gives one).
+2. If a required tool, runtime, file or permission is missing, stop before writing and report `blocked`.
+3. Answer in short Markdown citing the files used; for an agent caller, return one JSON `task-result/1` object ([contract](../system/orchestrator/contract.schema.json)).

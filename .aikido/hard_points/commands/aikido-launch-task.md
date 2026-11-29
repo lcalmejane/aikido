@@ -40,3 +40,9 @@ conversation unless the user asks for a task card.
    The selected Core target is a client-side guard, not a command input;
    Core derives the authorized provider route from session settings.
    Report a launch only from the host's matching verified acknowledgement.
+
+## Execution contract
+
+1. Preview every write and apply it only after the user's confirmation (with the plan ID when a script gives one).
+2. If a required tool, runtime, file or permission is missing, stop before writing and report `blocked`.
+3. Answer in short Markdown citing the files used; for an agent caller, return one JSON `task-result/1` object ([contract](../system/orchestrator/contract.schema.json)).

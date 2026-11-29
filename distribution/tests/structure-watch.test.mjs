@@ -171,16 +171,19 @@ test('daemon uses nested Git ignore rules and rebuilds for documentation and oth
   assert.equal(existsSync(log) && readFileSync(log, 'utf8').includes('Processing batch'), false);
   writeFileSync(join(root, 'reopened/keep.txt'), 'included update\n');
   writeFileSync(join(root, 'docs', 'important.private'), 're-included\n');
-  await waitFor(() => existsSync(log) && readFileSync(log, 'utf8').includes('Processing batch'), watcherTimeout);
+  // The summary line is written after "Processing batch": wait for the line asserted below.
+  await waitFor(() => existsSync(log) && /Project changes .* other/.test(readFileSync(log, 'utf8')), watcherTimeout);
   let batchCount = readFileSync(log, 'utf8').match(/Processing batch/g)?.length ?? 0;
   assert.ok(batchCount > 0);
   assert.match(readFileSync(log, 'utf8'), /Project changes .* other/);
   writeFileSync(join(root, 'docs', 'README.md'), 'documentation change\n');
-  await waitFor(() => (readFileSync(log, 'utf8').match(/Processing batch/g)?.length ?? 0) > batchCount, watcherTimeout);
+  await waitFor(() => (readFileSync(log, 'utf8').match(/Processing batch/g)?.length ?? 0) > batchCount
+    && /Project changes .* documentation/.test(readFileSync(log, 'utf8')), watcherTimeout);
   batchCount = readFileSync(log, 'utf8').match(/Processing batch/g)?.length ?? 0;
   assert.match(readFileSync(log, 'utf8'), /Project changes .* documentation/);
   writeFileSync(join(root, 'assets.bin'), Buffer.from([0, 1, 2]));
-  await waitFor(() => (readFileSync(log, 'utf8').match(/Processing batch/g)?.length ?? 0) > batchCount, watcherTimeout);
+  const otherLines = readFileSync(log, 'utf8').match(/Project changes .* other/g)?.length ?? 0;
+  await waitFor(() => (readFileSync(log, 'utf8').match(/Project changes .* other/g)?.length ?? 0) > otherLines, watcherTimeout);
   batchCount = readFileSync(log, 'utf8').match(/Processing batch/g)?.length ?? 0;
   assert.match(readFileSync(log, 'utf8'), /Project changes .* other/);
   writeFileSync(join(root, '.gitignore'), '');

@@ -130,18 +130,13 @@ updated only when the installed lock confirms their unchanged baseline.
 Removed canonical skills cause only clean generated wrappers to be removed;
 customized orphans remain conflicts.
 
-## All installed CLIs
+## Other hosts
 
-`/check-cli` audits the calling host. To wrap every assistant CLI installed on the
-machine or in the workspace, use the host-sync entry point
-`.aikido/hard_points/system/host-sync/host-sync.mjs` (or `aikido sync` / `aikido check`
-from the npm package). It detects CLIs from `PATH` and editor extensions only, then
-runs the retained runtime once per detected host. It never writes outside the
-catalog-declared targets. Use `--check` or `--dry-run` first.
+All installed CLIs (`host-sync`) and the `/check-claude` alias: see
+[other hosts and legacy alias](references/check-cli-hosts.md).
 
-## Legacy command
+## Execution contract
 
-`/check-claude` is a strict alias for this full pipeline with
-`--host claude-code`. Its Claude-specific instruction checks include the
-managed `CLAUDE.md` block and preserve content outside that block; do not run
-a second, independent legacy wrapper-generation workflow.
+1. Preview every write and apply it only after the user's confirmation (with the plan ID when a script gives one).
+2. If a required tool, runtime, file or permission is missing, stop before writing and report `blocked`.
+3. Answer in short Markdown citing the files used; for an agent caller, return one JSON `task-result/1` object ([contract](../system/orchestrator/contract.schema.json)).

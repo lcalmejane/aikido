@@ -70,3 +70,9 @@ and obtain approval before modifying or replacing existing files.
    reciprocal links. Report created/updated paths, selected mode, missing
    evidence, unresolved conflicts and actual validation; do not claim
    completion if required operations or checks failed.
+
+## Execution contract
+
+1. Preview every write and apply it only after the user's confirmation (with the plan ID when a script gives one).
+2. If a required tool, runtime, file or permission is missing, stop before writing and report `blocked`.
+3. Answer in short Markdown citing the files used; for an agent caller, return one JSON `task-result/1` object ([contract](../system/orchestrator/contract.schema.json)).
