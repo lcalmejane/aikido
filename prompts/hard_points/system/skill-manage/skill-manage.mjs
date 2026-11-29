@@ -38,7 +38,7 @@ const SCRIPT_EXT = /\.(sh|bash|zsh|py|js|mjs|cjs|ts|rb|pl|ps1|bat|cmd)$/i;
 const LIMITS = { files: 2000, bytes: 50 * 1024 * 1024, skillLines: 500 };
 const FLAGS = new Set(['dry-run', 'confirm-third-party', 'force', 'purge', 'sync-hosts', 'help']);
 const WRITING_STATUSES = new Set(['installed', 'uninstalled']);
-const ACTIONS = new Set(['config', 'list', 'search', 'get', 'update', 'uninstall']);
+const ACTIONS = new Set(['config', 'list', 'search', 'get', 'update', 'uninstall', 'level']);
 
 class SkillError extends Error {
   constructor(code, message) { super(message); this.code = code; }
@@ -327,6 +327,69 @@ function actionSearch(config, options) {
   return result;
 }
 
+// OP7: optimization level of an imported skill, recorded in aikido.skill.json.
+// N1 standalone (no dependency), N2 needs the ai-kido core, N3 also needs other installed skills.
+export const LEVELS = { N1: 'standalone', N2: 'full', N3: 'full' };
+const MANIFEST = 'aikido.skill.json';
+const ORIGINAL = '.aikido-original';
+
+export function skillManifest(name, { level = 'N1', minCoreVersion = null, requires = '' } = {}) {
+  if (!Object.hasOwn(LEVELS, level)) fail('usage', `--level must be one of ${Object.keys(LEVELS).join('|')}`);
+  const requiredSkills = level === 'N3' ? String(requires).split(',').map((item) => item.trim()).filter(Boolean) : [];
+  requiredSkills.forEach(assertName);
+  if (requiredSkills.includes(name)) fail('usage', `${name} cannot require itself`);
+  if (level !== 'N1' && minCoreVersion !== null && !/^\d+\.\d+\.\d+$/.test(minCoreVersion)) fail('usage', '--min-core must be x.y.z');
+  return { schemaVersion: 'aikido.skill/1', level, scope: LEVELS[level],
+    minCoreVersion: level === 'N1' ? null : minCoreVersion, requiredSkills };
+}
+
+function readManifest(dir) {
+  const path = join(dir, MANIFEST);
+  return existsSync(path) ? readJson(path, MANIFEST) : null;
+}
+
+// OP8: skills that declare a dependency on `name`.
+export function dependents(config, name) {
+  if (!existsSync(config.targetDir)) return [];
+  return readdirSync(config.targetDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.') && entry.name !== name)
+    .filter((entry) => (readManifest(join(config.targetDir, entry.name))?.requiredSkills ?? []).includes(name))
+    .map((entry) => entry.name).sort();
+}
+
+function writeManifest(dir, manifest) {
+  writeFileSync(join(dir, MANIFEST), `${JSON.stringify(manifest, null, 2)}\n`);
+}
+
+// Changes the level of an installed skill (also used by optimize --skill). --revert original restores
+// the imported files kept in .aikido-original/ and returns to N1.
+export function setLevel(config, options) {
+  const name = assertName(options.name);
+  const dir = join(config.targetDir, name);
+  if (!existsSync(join(dir, 'SKILL.md'))) fail('not-found', `Skill not installed: ${name}`);
+  const before = readManifest(dir);
+  const revert = options.revert === 'original';
+  if (options.revert !== undefined && !revert) fail('usage', '--revert accepts only "original"');
+  const manifest = revert ? skillManifest(name) : skillManifest(name, { level: options.level ?? before?.level ?? 'N1',
+    minCoreVersion: options['min-core'] ?? before?.minCoreVersion ?? null, requires: options.requires ?? (before?.requiredSkills ?? []).join(',') });
+  const missing = manifest.requiredSkills.filter((skill) => !existsSync(join(config.targetDir, skill, 'SKILL.md')));
+  if (missing.length) return { status: 'refused', reason: 'required skills are not installed', name, missing };
+  const original = join(dir, ORIGINAL);
+  if (revert && !existsSync(original)) fail('not-found', `${name} has no kept original`);
+  const report = { name, from: before?.level ?? null, to: manifest.level, scope: manifest.scope,
+    addedDependencies: manifest.requiredSkills.filter((skill) => !(before?.requiredSkills ?? []).includes(skill)),
+    reverted: revert };
+  if (options['dry-run']) return { status: 'dry_run', ...report };
+  if (revert) {
+    for (const entry of readdirSync(dir)) {
+      if (![ORIGINAL, '.aikido-source.json'].includes(entry)) rmSync(join(dir, entry), { recursive: true, force: true });
+    }
+    copyTree(original, dir);
+  }
+  writeManifest(dir, manifest);
+  return { status: 'level_set', ...report };
+}
+
 function backupDir(config) { return join(config.targetDir, '.backups'); }
 
 function moveToBackup(config, name) {
@@ -356,7 +419,10 @@ function install(config, options, { name, origin, sourceDir, version, commit, so
   const versionChange = { from: previousVersion, to: version ?? null, direction: versionDirection(previousVersion, version ?? null) };
   if (versionChange.direction === 'downgrade') warnings.push(`version regression: ${versionChange.from} -> ${versionChange.to}`);
   if (localSource) warnings.push(`installed from a local source (${repoUrl}); its content was not compared with the official catalog`);
-  const summary = { name, origin, source: sourceId, version: version ?? null, commit, files: files.length, bytes, scripts, commands: info.commands, versionChange, warnings };
+  const manifest = skillManifest(name, { level: options.level ?? 'N1', minCoreVersion: options['min-core'] ?? null, requires: options.requires });
+  const missingRequired = manifest.requiredSkills.filter((skill) => !existsSync(join(config.targetDir, skill, 'SKILL.md')));
+  if (missingRequired.length) warnings.push(`required skills not installed: ${missingRequired.join(', ')}`);
+  const summary = { name, origin, source: sourceId, level: manifest.level, scope: manifest.scope, requiredSkills: manifest.requiredSkills, version: version ?? null, commit, files: files.length, bytes, scripts, commands: info.commands, versionChange, warnings };
 
   if (trust === 'third-party' && !options['confirm-third-party']) {
     return { status: 'confirmation_required', reason: 'third-party skill: review the file list, then re-run with --confirm-third-party', ...summary, fileList: files.map((f) => f.path) };
@@ -376,6 +442,8 @@ function install(config, options, { name, origin, sourceDir, version, commit, so
   let backup = null;
   try {
     copyTree(sourceDir, staging);
+    copyTree(sourceDir, join(staging, ORIGINAL));
+    writeManifest(staging, manifest);
     writeFileSync(join(staging, '.aikido-source.json'), `${JSON.stringify({
       source: sourceId, repo: repoUrl, ref: ref ?? null, commit, version: version ?? null, installed_at: new Date().toISOString(),
       local: localSource, ...(versionChange.direction === 'downgrade' ? { regression_from: versionChange.from } : {}),
@@ -432,7 +500,11 @@ function actionUninstall(config, options) {
   const { commands } = describeSkill(dir);
   const mappings = commands.flatMap((cmd) => ['.roo/commands', '.claude/commands'].map((base) => `${base}/${cmd}.md`))
     .filter((path) => existsSync(join(config.repoRoot, path)));
-  if (options['dry-run']) return { status: 'dry_run', name, commands, mappings, purge: Boolean(options.purge) };
+  const blockers = dependents(config, name);
+  if (blockers.length && !options.force) {
+    return { status: 'refused', reason: 'other installed skills depend on it; uninstall them first or use --force', name, dependents: blockers };
+  }
+  if (options['dry-run']) return { status: 'dry_run', name, commands, mappings, purge: Boolean(options.purge), dependents: blockers };
   let backup = null;
   if (options.purge) {
     rmSync(dir, { recursive: true, force: true });
@@ -459,7 +531,7 @@ function withHostSync(result, config, options, env, sync) {
 export function run(argv, env = process.env, { sync = syncProject } = {}) {
   const { action, options } = parseArgs(argv);
   if (!ACTIONS.has(action) || options.help) {
-    fail('usage', `Usage: skill-manage.mjs <${[...ACTIONS].join('|')}> [--name n] [--query q] [--scope local|remote|all] [--source id|all|catalog] [--target dir] [--group url] [--on-conflict update|reinstall|skip|ask] [--dry-run] [--confirm-third-party] [--force] [--purge] [--sync-hosts]`);
+    fail('usage', `Usage: skill-manage.mjs <${[...ACTIONS].join('|')}> [--name n] [--query q] [--scope local|remote|all] [--source id|all|catalog] [--target dir] [--group url] [--on-conflict update|reinstall|skip|ask] [--dry-run] [--confirm-third-party] [--force] [--purge] [--sync-hosts] [--level N1|N2|N3] [--min-core x.y.z] [--requires a,b] [--revert original]`);
   }
   const config = loadConfig(options, env);
   switch (action) {
@@ -468,6 +540,7 @@ export function run(argv, env = process.env, { sync = syncProject } = {}) {
     case 'search': return actionSearch(config, options);
     case 'get': return withHostSync(actionGet(config, options), config, options, env, sync);
     case 'update': return withHostSync(actionUpdate(config, options), config, options, env, sync);
+    case 'level': return setLevel(config, options);
     default: return withHostSync(actionUninstall(config, options), config, options, env, sync);
   }
 }

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { applyPlan, familyIds, planFamily, prepareAfter, promptPaths } from './optimize.mjs';
+import { applyPlan, skillLevel, familyIds, planFamily, prepareAfter, promptPaths } from './optimize.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const families = ['tasks-workflows', 'plans-index', 'search-agents', 'writing-agents', 'project-commands', 'creation-misc'];
@@ -71,4 +71,10 @@ test('prepare-after re-pins the prompt fingerprint and keeps cases identical', t
   assert.deepEqual(out.requests, suite.requests);
   assert.match(out.prompt.sha256, /^[a-f0-9]{64}$/);
   assert.notEqual(out.prompt.sha256, suite.prompt.sha256);
+});
+
+test('--skill delegates to skill-manage level with --name (OP7)', () => {
+  let seen;
+  skillLevel(['--skill', 'ext', '--level', 'N2'], (argv) => { seen = argv; return { status: 'level_set' }; });
+  assert.deepEqual(seen, ['level', '--name', 'ext', '--level', 'N2']);
 });

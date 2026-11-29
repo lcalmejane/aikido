@@ -48,10 +48,36 @@ export const REFERENCE_PAYLOAD = [
 export const SOURCE_EXPORT_EXTRAS = [
   'prompts/hard_points/system/optimize/eval-run.test.mjs',
 ];
-const SHARED_SKILL_MODULES = new Map([
-  ['../structure/scripts/lib/private-task-store.mjs',
-    'prompts/hard_points/system/structure/scripts/lib/private-task-store.mjs'],
-]);
+// OP6/C1/O1: a skill import that leaves its directory (`../<other>/...`) is packaged once under the
+// skill's `_shared/`, mirroring the system layout so shared modules keep their own relative imports.
+const SYSTEM_SOURCE = 'prompts/hard_points/system';
+const RELATIVE_IMPORT = /(\bfrom\s+|\bimport\s*\(\s*)(['"])(\.{1,2}\/[^'"]+)\2/g;
+
+function sharedSource(dependency) {
+  if (!dependency.startsWith('../') || dependency.startsWith('../../')) return null;
+  const source = `${SYSTEM_SOURCE}/${dependency.slice('../'.length)}`;
+  return existsSync(join(REPO, source)) ? source : null;
+}
+
+// Adds the modules imported by already-shared modules until the set is closed.
+export function closeSharedModules(shared) {
+  const pending = [...shared];
+  while (pending.length) {
+    const [destination, source] = pending.pop();
+    if (!source.endsWith('.mjs')) continue;
+    const text = readFileSync(join(REPO, source), 'utf8');
+    for (const [, , , specifier] of text.matchAll(RELATIVE_IMPORT)) {
+      const target = posix.normalize(posix.join(posix.dirname(source), specifier));
+      if (!target.startsWith(`${SYSTEM_SOURCE}/`) || !existsSync(join(REPO, target))) continue;
+      const next = `_shared/${target.slice(SYSTEM_SOURCE.length + 1)}`;
+      if (shared.has(next)) continue;
+      shared.set(next, target);
+      pending.push([next, target]);
+    }
+  }
+  return shared;
+}
+
 export const PLAN_VALIDATION_MODULES = [
   ['_shared/plan-validation/validate.mjs', 'prompts/hard_points/system/plan-validation/validate.mjs'],
   ['_shared/structure/scripts/git-ignore.mjs', 'prompts/hard_points/system/structure/scripts/git-ignore.mjs'],
@@ -64,7 +90,7 @@ export function packageSkillImports(contents, suffix, shared) {
   const text = contents.toString('utf8');
   return text.replace(/(\bfrom\s+)(['"])(\.\.\/[^'"]+)\2/g, (match, from, quote, specifier) => {
     const dependency = posix.normalize(posix.join(posix.dirname(suffix), specifier));
-    const source = SHARED_SKILL_MODULES.get(dependency);
+    const source = sharedSource(dependency);
     if (!source) return match;
     const destination = `_shared/${dependency.slice('../'.length)}`;
     shared.set(destination, source);
@@ -787,6 +813,7 @@ export function buildDistribution({
             'three-way',
           );
         }
+        closeSharedModules(shared);
         for (const [destination, dependency] of shared) {
           const target = `${host.systemSkillTarget}/${skill.name}/${destination}`;
           writeUnique(target, readFileSync(assertSourcePath(dependency, 'file')),

@@ -279,3 +279,35 @@ test('a local source announces the version direction and its provenance without 
   assert.equal(provenance().regression_from, '1.1.0');
   assert.equal(readFileSync(join(workspace, 'skills-out/demo/data.txt'), 'utf8'), '1.0.0\n');
 });
+
+test('levels N1/N2/N3: manifest at import, level change, revert to original (OP7)', (t) => {
+  const { call, workspace } = setup(t);
+  const installed = call('get', '--name', 'ext-one', '--source', 'ext', '--confirm-third-party');
+  assert.equal(installed.level, 'N1');
+  assert.equal(installed.scope, 'standalone');
+  const dir = join(workspace, 'skills-out/ext-one');
+  const manifest = () => JSON.parse(readFileSync(join(dir, 'aikido.skill.json'), 'utf8'));
+  assert.deepEqual(manifest(), { schemaVersion: 'aikido.skill/1', level: 'N1', scope: 'standalone', minCoreVersion: null, requiredSkills: [] });
+  assert.equal(existsSync(join(dir, '.aikido-original/run.mjs')), true);
+  assert.equal(call('level', '--name', 'ext-one', '--level', 'N3', '--requires', 'demo').status, 'refused');
+  call('get', '--name', 'demo');
+  const n3 = call('level', '--name', 'ext-one', '--level', 'N3', '--requires', 'demo', '--min-core', '1.6.0');
+  assert.deepEqual([n3.status, n3.from, n3.to, n3.addedDependencies], ['level_set', 'N1', 'N3', ['demo']]);
+  assert.equal(manifest().scope, 'full');
+  writeFileSync(join(dir, 'run.mjs'), 'changed by optimization\n');
+  const back = call('level', '--name', 'ext-one', '--revert', 'original');
+  assert.deepEqual([back.status, back.to, back.reverted], ['level_set', 'N1', true]);
+  assert.equal(readFileSync(join(dir, 'run.mjs'), 'utf8'), 'process.stdout.write("hi\\n");\n');
+  assert.deepEqual(manifest().requiredSkills, []);
+  assert.throws(() => call('level', '--name', 'ext-one', '--level', 'N9'), /--level/);
+});
+
+test('uninstall refuses a skill another one depends on, unless forced (OP8)', (t) => {
+  const { call } = setup(t);
+  call('get', '--name', 'demo');
+  call('get', '--name', 'ext-one', '--source', 'ext', '--confirm-third-party', '--level', 'N3', '--requires', 'demo');
+  const refused = call('uninstall', '--name', 'demo');
+  assert.deepEqual([refused.status, refused.dependents], ['refused', ['ext-one']]);
+  assert.equal(call('uninstall', '--name', 'demo', '--force').status, 'uninstalled');
+  assert.equal(call('uninstall', '--name', 'ext-one').status, 'uninstalled');
+});

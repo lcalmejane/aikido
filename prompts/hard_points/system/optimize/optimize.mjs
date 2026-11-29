@@ -11,6 +11,7 @@ import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compareEvaluation } from './eval-run.mjs';
+import { run as runSkillManage } from '../skill-manage/skill-manage.mjs';
 
 const FILE = fileURLToPath(import.meta.url);
 const registry = JSON.parse(readFileSync(join(dirname(FILE), 'families.json'), 'utf8'));
@@ -73,8 +74,15 @@ export function applyPlan(plan, planId, ref, root, run = execFileSync) {
   return { planId, ref, restored };
 }
 
+// OP7: `--skill NAME --level N1|N2|N3 [--requires a,b] [--min-core x.y.z] [--revert original] [--dry-run]`
+// changes the level of an installed external skill through skill-manage (one mechanism).
+export function skillLevel(argv, run = runSkillManage) {
+  return run(['level', ...argv.map(item => (item === '--skill' ? '--name' : item))]);
+}
+
 function cli(argv) {
   const arg = name => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };
+  if (arg('--skill')) return skillLevel(argv);
   const family = arg('--family');
   if (!family) throw new Error('Usage: optimize.mjs --family ID (--list | --before FILE --after-dir DIR [--apply PLAN_ID --revert-ref REF])');
   if (argv.includes('--list')) return familyIds(family);

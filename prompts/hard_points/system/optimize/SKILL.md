@@ -106,3 +106,5 @@ always-read learned rules under budget (T8): least severe, then oldest rules mov
 `optimize.mjs --family <id>` (`families.json`) compares before/after evaluation results
 with the acceptance rule, returns a plan with an ID, and `--apply <planId> --revert-ref <ref>`
 restores the rejected prompts. `--prepare-after` re-pins a family's suites to rewritten prompts.
+`optimize.mjs --skill <name> --level N1|N2|N3` (or `--revert original`) sets an imported
+skill's level through `skill-manage level`: N1 standalone, N2 core, N3 other skills (`--requires`).

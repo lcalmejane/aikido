@@ -5,7 +5,7 @@ import {
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  agentProfile, agentWrapper, canonicalCommandWrapper, nativeCommandWrapper, packageSkillImports,
+  agentProfile, agentWrapper, canonicalCommandWrapper, closeSharedModules, nativeCommandWrapper, packageSkillImports,
   PLAN_VALIDATION_MODULES, portableSkill, rebaseMarkdownLinks, rooModes,
 } from '../scripts/build.mjs';
 import { loadCatalog } from './catalog.mjs';
@@ -468,6 +468,7 @@ function buildExpected(root, host, catalog, skills, unsupported, lock) {
             lockHash: lock?.files.find((entry) => entry.path === target)?.sha256,
           });
         }
+        closeSharedModules(shared);
         for (const [destination, dependency] of shared) {
           const target = `${host.systemSkillTarget}/${skill.name}/${destination}`;
           putExpected(expected, target, {
