@@ -78,13 +78,20 @@ test('migration realigns the lock and managed checksums it changed, never a real
     writeFileSync(join(root, '.aikido/lock.json'), JSON.stringify({ schemaVersion: 1, files: [
       { path: 'prompts/hard_points/a.md', sha256: sha(kept) },
       { path: 'prompts/hard_points/b.md', sha256: sha('original\n') },
+    ], managedBlocks: [
+      { path: 'AGENTS.md', id: 'core', sha256: sha('Read prompts/index.md.') },
+      { path: 'CLAUDE.md', id: 'core', sha256: sha('installed') },
     ] }));
+    for (const [file, text] of [['AGENTS.md', 'Read prompts/index.md.'], ['CLAUDE.md', 'Edited: prompts/index.md']]) {
+      writeFileSync(join(root, file), `Mine\n\n<!-- aikido:begin id=core - managed by AI-KIDO, edit outside this block -->\n${text}\n<!-- aikido:end id=core -->\n`);
+    }
     const result = migrateLegacyDir(root);
     assert.equal(result.status, 'migrated');
     const lock = JSON.parse(readFileSync(join(root, '.aikido/lock.json'), 'utf8'));
     assert.deepEqual(lock.files.map((entry) => entry.path), ['.aikido/hard_points/a.md', '.aikido/hard_points/b.md']);
     assert.equal(lock.files[0].sha256, sha(readFileSync(join(root, '.aikido/hard_points/a.md'))));
     assert.equal(lock.files[1].sha256, sha('original\n'));
+    assert.deepEqual(lock.managedBlocks.map((block) => block.sha256), [sha('Read .aikido/index.md.'), sha('installed')]);
     const migrated = readFileSync(join(root, '.claude/commands/a.md'), 'utf8');
     const newBody = 'Read and execute `.aikido/hard_points/a.md`.';
     assert.ok(migrated.includes(`sha256=${sha(newBody)}`));

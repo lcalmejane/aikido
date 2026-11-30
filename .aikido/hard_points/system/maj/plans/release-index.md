@@ -8,6 +8,7 @@ guessing a historical migration.
 
 | Target release | Route |
 |---|---|
+| 1.6.0 | A project that still has `prompts/`: move it first with [`migrate-aikido-dir.mjs`](../scripts/migrate-aikido-dir.mjs) (`--dry-run`, review, then apply); `aikido update` does it. Then as for 1.5.5. A `roo-code-legacy` installation updates with the `zoo-code` package. |
 | 1.5.5 | Managed installations: preview the packaged Node update planner. Existing legacy installations without a lock: preview the package planner with `--migrate`, review the adoption plan, then perform a separately reviewed update if needed. |
 
 Use the package whose manifest matches the target release. Review its source,

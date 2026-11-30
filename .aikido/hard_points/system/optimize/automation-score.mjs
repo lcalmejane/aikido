@@ -3,7 +3,7 @@
 // une étape ouverte 0. Aucun appel LLM, aucune estimation de coût : même entrée → même sortie.
 // CLI : `node scripts/automation-score.mjs <fichier.md|fichier.workflow.md|definition.json>` → JSON sur la sortie standard.
 
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -146,7 +146,7 @@ export function measuredAutomation(events) {
   };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   try {
     if (process.argv.length !== 3) throw new Error("Usage: automation-score.mjs <definition.md|definition.json>");
     const path = process.argv[2];

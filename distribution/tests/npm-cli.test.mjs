@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import {
-  chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
+  chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -159,4 +159,36 @@ test('the bin script prints JSON', posixOnly, () => {
   const child = spawnSync(process.execPath, [BIN, '--version'], { encoding: 'utf8' });
   assert.equal(child.status, 0);
   assert.equal(JSON.parse(child.stdout).status, 'ok');
+});
+
+test('update moves a legacy prompts/ knowledge base first, keeps its content, and never updates around it', posixOnly, () => {
+  const root = project();
+  const env = machine('codex', 'claude');
+  call(['init', '--host', 'codex', '--yes'], root, env);
+  // Back to the layout installed before 1.6.0.
+  mkdirSync(join(root, 'prompts'));
+  for (const name of ['hard_points', 'gen', 'spec', 'index.md']) renameSync(join(root, '.aikido', name), join(root, 'prompts', name));
+  const lockPath = join(root, '.aikido/lock.json');
+  const lock = JSON.parse(readFileSync(lockPath, 'utf8'));
+  for (const entry of lock.files) entry.path = entry.path.replace(/^\.aikido\/(hard_points|gen|spec|index\.md)/, 'prompts/$1');
+  lock.hosts = ['codex'];
+  writeFileSync(lockPath, JSON.stringify(lock, null, 2));
+  rmSync(join(root, '.aikido/state/distribution-files.json'), { force: true });
+  writeFileSync(join(root, 'prompts/gen/concepts/mine.md'), 'Project knowledge\n');
+
+  const direct = spawnSync(process.execPath, [join(packages, 'codex/scripts/update-plan.mjs'),
+    '--root', root, '--package', join(packages, 'codex'), '--trust', 'local'], { encoding: 'utf8' });
+  assert.equal(direct.status, 1);
+  assert.match(direct.stderr, /legacy prompts\/ knowledge base/);
+
+  const planned = call(['update'], root, env);
+  assert.equal(planned.result.status, 'plan', JSON.stringify(planned.result).slice(0, 800));
+  assert.equal(planned.result.migration.status, 'planned');
+  assert.ok(existsSync(join(root, 'prompts/gen/concepts/mine.md')), 'a plan moves nothing');
+
+  const updated = call(['update', '--yes'], root, env);
+  assert.equal(updated.result.migration.status, 'migrated', JSON.stringify(updated.result));
+  assert.equal(readFileSync(join(root, '.aikido/gen/concepts/mine.md'), 'utf8'), 'Project knowledge\n');
+  assert.equal(existsSync(join(root, 'prompts')), false);
+  assert.ok(existsSync(join(root, '.aikido/state/distribution-files.json')), 'untouched host files get a baseline');
 });

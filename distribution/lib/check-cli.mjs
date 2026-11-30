@@ -726,7 +726,7 @@ function validLegacyWrapper(current, item) {
 // hash of each such file as last written by AI-KIDO.
 const BASELINES_PATH = '.aikido/state/distribution-files.json';
 
-function readBaselines(root) {
+export function readBaselines(root) {
   try {
     const state = JSON.parse(readFileSync(join(root, BASELINES_PATH), 'utf8'));
     return state?.schemaVersion === 1 && state.files && typeof state.files === 'object' ? state.files : {};

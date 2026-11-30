@@ -1,7 +1,7 @@
 # @aikido-method/cli
 
 Installs and keeps the AI-KIDO Memory Bank up to date, and makes it available to **every assistant CLI
-installed on the machine** (Claude Code, Codex, Copilot, Kiro, Zoo/Roo Code, Antigravity…).
+installed on the machine** (Claude Code, Codex, Copilot, Kiro, Zoo Code, Antigravity, Devin, Cursor, OpenCode, Pi, Hermes…).
 
 ```text
 npx @aikido-method/cli detect             # which CLIs are used here (PATH, editor extensions, workspace packages and host-only folders; shared folders are hints)

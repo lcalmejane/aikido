@@ -6,9 +6,10 @@
 // Package source (--from): the bundled packages (default), a downloaded `dist` branch or release, a
 // single extracted host package, an extracted npm package, or a local AI-KIDO source repository, which
 // is built into .aikido/state/source-build/ (deterministic path, so a reviewed plan id stays valid).
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import {
-  cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync,
+  cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -186,10 +187,13 @@ function lockHost(root) {
   }
 }
 
+// Hosts replaced by another one with the same project files.
+const currentHost = (host) => ({ 'roo-code-legacy': 'zoo-code' })[host] ?? host;
+
 function pickHost({ options, root, source, env, useLock }) {
-  if (options['--host']) return options['--host'];
+  if (options['--host']) return currentHost(options['--host']);
   const locked = useLock ? lockHost(root) : undefined;
-  if (locked) return locked;
+  if (locked) return currentHost(locked);
   const detected = (detect(root, source, env).hosts ?? []).map(({ host }) => host);
   const found = detected.find((host) => source.hosts.has(host));
   if (!found) {
@@ -247,6 +251,41 @@ function trustArgs(source) {
 
 function syncWith(packageDir, root, env, flags = []) {
   return requireJson(runScript(join(packageDir, 'scripts', 'sync-hosts.mjs'), ['--root', root, ...flags], env), 'sync-hosts');
+}
+
+// Releases before 1.6.0 recorded no baseline for the files of secondary hosts. The runtime they retained can
+// still prove, before anything moves, which of those files are exactly as it wrote them.
+function untouchedHostFiles(root, env) {
+  const runtime = locateRetained(root);
+  let hosts = [];
+  try { hosts = JSON.parse(readFileSync(join(root, '.aikido', 'state', 'hosts.json'), 'utf8')).hosts; } catch { /* none recorded */ }
+  if (!runtime || !Array.isArray(hosts)) return [];
+  const { AIKIDO_HOST: ignored, ...clean } = env;
+  return [...new Set(hosts.filter((host) => /^[a-z-]+$/.test(host)).flatMap((host) => (
+    runScript(join(runtime, 'scripts', 'check-cli.mjs'), ['--root', root, '--host', host, '--check'], clean).json?.unchanged ?? []
+  )).map(({ path }) => path).filter((path) => typeof path === 'string' && !path.split('/').includes('..') && !path.startsWith('/')))];
+}
+
+function recordBaselines(root, paths) {
+  const target = join(root, '.aikido', 'state', 'distribution-files.json');
+  if (!paths.length || existsSync(target)) return;
+  const hashes = {};
+  for (const path of paths.sort()) {
+    const info = lstatSync(join(root, path), { throwIfNoEntry: false });
+    if (info?.isFile()) hashes[path] = createHash('sha256').update(readFileSync(join(root, path), 'utf8')).digest('hex');
+  }
+  writeFileSync(target, `${JSON.stringify({ schemaVersion: 1, files: hashes }, null, 2)}\n`);
+}
+
+// A project from before 1.6.0 keeps its knowledge base in prompts/: it moves to .aikido/ before the update.
+function migrateLegacy(root, packageDir, env, yes) {
+  if (!isDirectory(join(root, 'prompts', 'hard_points'))) return null;
+  const script = join(packageDir, 'payload', '.aikido', 'hard_points', 'system', 'maj', 'scripts', 'migrate-aikido-dir.mjs');
+  const untouched = yes ? untouchedHostFiles(root, env) : [];
+  const report = requireJson(runScript(script, [root, ...(yes ? [] : ['--dry-run'])], env), 'migration');
+  if (report.status === 'error') fail('migration-failed', report.error);
+  if (yes) recordBaselines(root, untouched);
+  return report;
 }
 
 // Plan first; apply the exact plan only with --yes. Conflicts are never applied.
@@ -316,11 +355,16 @@ export function run(argv, { env = process.env, cwd = process.cwd() } = {}) {
     } else if (command === 'update') {
       const host = pickHost({ options, root, source, env, useLock: true });
       const packageDir = packageFor(source, host);
-      result = planThenApply({
+      const migration = migrateLegacy(root, packageDir, env, yes);
+      result = migration?.status === 'planned' ? {
+        command: 'update', status: 'plan', migration,
+        next: 'prompts/ moves to .aikido/ and its links follow. Commit or back up the project, review this list, then re-run with --yes: the move is applied, then the update, which stops on any conflict.',
+      } : planThenApply({
         script: join(packageDir, 'scripts', 'update-plan.mjs'),
         planArgs: ['--root', root, '--package', packageDir, ...trustArgs(source), ...(options['--force'] ? ['--force'] : [])],
         applyExtra: ['--sync-hosts'], yes, env, label: 'update',
       });
+      if (migration && migration.status !== 'planned') result.migration = migration;
       result.host = host;
       if (result.status === 'applied') result.runtime = retainRuntime(root, packageDir);
       if (result.status === 'up-to-date' && yes) {

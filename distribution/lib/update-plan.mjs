@@ -8,6 +8,7 @@ import {
   BASELINE_DIR, LOCK_PATH, LOCK_SCHEMA_VERSION, MODES, classify, currentHosts, isSafeRelativePath, validateLock,
 } from './lock.mjs';
 import { loadCatalog, renderCatalogEntries } from './catalog.mjs';
+import { readBaselines } from './check-cli.mjs';
 import { detectFeatures, planFeatureFlags } from './features.mjs';
 import { blockHash, findBlock, removeBlock, upsertBlock } from './managed-blocks.mjs';
 import { validatePackage } from './package.mjs';
@@ -410,6 +411,12 @@ export function planUpdate({
   const localResolutions = new Set(keepLocal);
   const projectRoot = realpathSync(resolve(root));
   if (!lstatSync(projectRoot).isDirectory()) throw new Error('Project root must be a directory');
+  // Updating around a legacy knowledge base would install an empty one beside it and hide the project's own.
+  if (existsSync(join(projectRoot, 'prompts', 'hard_points'))) {
+    throw new Error('This project still uses the legacy prompts/ knowledge base. Move it first: '
+      + 'node <package>/payload/.aikido/hard_points/system/maj/scripts/migrate-aikido-dir.mjs <project-root> --dry-run, '
+      + 'review the report, then run it again without --dry-run (the npm CLI "aikido update" does it)');
+  }
   const packagePath = realpathSync(resolve(packageRoot));
   const packageInfo = validatePackage(packagePath, { catalog, trust });
   const { lock, bytes: lockBytes } = readLock(projectRoot);
@@ -430,6 +437,12 @@ export function planUpdate({
   const operations = [];
   const nextFiles = new Map();
   const oldFiles = new Map(lock.files.map((entry) => [entry.path, entry]));
+  // A file synchronised for another host before becoming the lock's own (host replaced) has its baseline there.
+  const synchronised = readBaselines(projectRoot);
+  const known = (candidate) => oldFiles.get(candidate.target)
+    ?? (candidate.policy === 'three-way' && synchronised[candidate.target]
+      ? { path: candidate.target, sha256: synchronised[candidate.target], origin: candidate.origin, policy: candidate.policy }
+      : undefined);
   const candidatePaths = new Set();
   for (const candidate of candidates) {
     if (candidatePaths.has(candidate.target)) {
@@ -440,7 +453,7 @@ export function planUpdate({
     processFileCandidate(
       projectRoot,
       candidate,
-      oldFiles.get(candidate.target),
+      known(candidate),
       nextFiles,
       files,
       operations,

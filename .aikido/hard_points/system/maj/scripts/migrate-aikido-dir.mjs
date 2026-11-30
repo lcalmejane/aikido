@@ -4,7 +4,9 @@ import { createHash } from 'node:crypto';
 // the installer state), then point links at the new directory. Nothing else reads `prompts/`.
 // Usage: node migrate-aikido-dir.mjs <project-root> [--dry-run]  → one JSON object on stdout.
 import { execFileSync } from 'node:child_process';
-import { lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync, writeFileSync } from 'node:fs';
+import {
+  lstatSync, mkdirSync, readdirSync, realpathSync, readFileSync, renameSync, rmdirSync, writeFileSync, existsSync,
+} from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -100,6 +102,14 @@ function rehashScope(root, files, dryRun) {
   return { blocks, before };
 }
 
+/** Hash of a managed instruction block, as the installer records it (distribution/lib/managed-blocks.mjs). */
+function blockContentHash(text, id) {
+  const lines = text.split(/\r?\n/);
+  const at = (kind) => lines.findIndex(line => new RegExp(`^(?:<!-- |# )aikido:${kind} id=${id}(?![a-z0-9-])`).test(line.trim()));
+  const [start, end] = [at('begin'), at('end')];
+  return start < 0 || end < start ? null : sha256(lines.slice(start + 1, end).join('\n').replace(/\n+$/, ''));
+}
+
 /**
  * Align the installation lock with the migration: renamed paths, and new hashes for files whose
  * only change is the migration's link rewrite. `before` maps a new path to its pre-migration bytes;
@@ -124,6 +134,17 @@ export function realignLock(root, before = null, { dryRun = false } = {}) {
     if (sha256(previous) === entry.sha256
       && (rewritten === current.toString('utf8') || rehashManagedBlocks(rewritten).text === current.toString('utf8'))) {
       entry.sha256 = currentHash;
+      rehashed += 1;
+    }
+  }
+  for (const block of lock.managedBlocks ?? []) {
+    if (!/^[a-z0-9-]+$/.test(block.id ?? '') || !stat(join(root, block.path))?.isFile()) continue;
+    const current = readFileSync(join(root, block.path), 'utf8');
+    const currentHash = blockContentHash(current, block.id);
+    if (!currentHash || currentHash === block.sha256) continue;
+    const previous = before?.get(block.path)?.toString('utf8') ?? unrewriteLinks(current);
+    if (blockContentHash(previous, block.id) === block.sha256 && blockContentHash(rewriteLinks(previous), block.id) === currentHash) {
+      block.sha256 = currentHash;
       rehashed += 1;
     }
   }
@@ -198,7 +219,7 @@ export function migrateLegacyDir(rootPath, { dryRun = false } = {}) {
   return { status: 'migrated', moved, links, managedBlocks: managed.blocks, lock: realignLock(root, before) };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   const args = process.argv.slice(2);
   const root = args.find(arg => !arg.startsWith('--'));
   try {
