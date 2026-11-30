@@ -173,8 +173,9 @@ function addDeletion(root, target, files, kind) {
 function processFileCandidate(root, candidate, oldEntryIn, nextFiles, files, operations, keepLocal = false, force = false) {
   const { target, content, policy, origin } = candidate;
   let oldEntry = oldEntryIn;
+  // A named keep-local file is exempt from force, including for a policy change.
   if (oldEntry && (oldEntry.policy !== policy || oldEntry.policy === 'managed-block')) {
-    if (!force) {
+    if (!force || keepLocal) {
       conflict(files, target, 'update policy changed since installation', origin);
       return;
     }
@@ -362,7 +363,6 @@ export function planUpdate({
   force = false,
 }) {
   if (!root || !packageRoot) throw new Error('root and packageRoot are required to plan an update');
-  if (force && keepLocal.length) throw new Error('force and keepLocal are mutually exclusive');
   if (!Array.isArray(keepLocal) || keepLocal.some((path) => !isSafeRelativePath(path))
     || new Set(keepLocal).size !== keepLocal.length) {
     throw new Error('keepLocal must contain unique safe relative file paths');

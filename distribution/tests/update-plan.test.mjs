@@ -209,6 +209,25 @@ test('Kimono and RTK flags update together with reviewed plans and recoverable b
   }
 });
 
+test('force overwrites conflicts except the files named by keep-local', () => {
+  const root = newProject();
+  try {
+    const installOptions = { root, packageRoot: basePackage, mode: 'STANDARD', projectName: 'Forced update' };
+    applyBootstrap({ ...installOptions, expectedPlanId: planBootstrap(installOptions).planId });
+    const target = '.aikido/hard_points/ai-kido.md';
+    writeFileSync(join(root, target), 'Local rule.\n');
+    const action = (keepLocal) => planUpdate({ root, packageRoot: nextPackage, force: true, keepLocal })
+      .files.find((file) => file.target === target);
+    assert.equal(action([]).forced, true);
+    assert.equal(action([target]).action, 'keep-local');
+    const options = { root, packageRoot: nextPackage, force: true, keepLocal: [target] };
+    applyUpdate({ ...options, expectedPlanId: planUpdate(options).planId });
+    assert.equal(readFileSync(join(root, target), 'utf8'), 'Local rule.\n');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('explicit keep-local resolution preserves merged bytes and advances only the upstream baseline', () => {
   const root = newProject();
   try {

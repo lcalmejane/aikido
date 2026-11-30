@@ -32,8 +32,8 @@ if (process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(f
   try {
     const options = parseArgs(process.argv.slice(2));
     const force = options.flags.has('--force');
-    if (force && (options.flags.has('--migrate') || options.flags.has('--uninstall') || options['--recover'] || options['--keep-local'])) {
-      throw new Error('--force is only valid for an existing project update and excludes --keep-local');
+    if (force && (options.flags.has('--migrate') || options.flags.has('--uninstall') || options['--recover'])) {
+      throw new Error('--force is only valid for an existing project update');
     }
     const trust = options['--trust'] ?? 'verified';
     if (!['verified', 'local'].includes(trust)) throw new Error('--trust must be verified or local');
