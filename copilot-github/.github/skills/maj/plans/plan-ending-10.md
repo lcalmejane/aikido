@@ -19,7 +19,7 @@ clear its status, or unblock the update.
 ## Phase 1 – Collect context
 
 ```text
-node /canonical/source/prompts/hard_points/system/maj/scripts/ending-10-diagnostics.mjs collect /canonical/source ending-4 42 "Validation failed"
+node /canonical/source/.aikido/hard_points/system/maj/scripts/ending-10-diagnostics.mjs collect /canonical/source ending-4 42 "Validation failed"
 ```
 
 This prints the failed plan, error, and recent recursive log basenames without
@@ -29,7 +29,7 @@ the original failure and continue to static diagnosis.
 ## Phase 2 – Diagnose
 
 ```text
-node /canonical/source/prompts/hard_points/system/maj/scripts/ending-10-diagnostics.mjs diagnostic ending-4 /canonical/source
+node /canonical/source/.aikido/hard_points/system/maj/scripts/ending-10-diagnostics.mjs diagnostic ending-4 /canonical/source
 ```
 
 Known cases include ending-0, ending-1, ending-3, ending-4, and beginning
@@ -57,7 +57,7 @@ returns the path only on success; missing logs are created safely, symlinked
 descendants are refused, and existing reports are never overwritten.
 
 ```text
-node /canonical/source/prompts/hard_points/system/maj/scripts/ending-10-diagnostics.mjs report-path /canonical/source ending-4 42 "Validation failed"
+node /canonical/source/.aikido/hard_points/system/maj/scripts/ending-10-diagnostics.mjs report-path /canonical/source ending-4 42 "Validation failed"
 ```
 
 Pass the returned path, error data, and SOURCE to the log operation. If report
@@ -67,7 +67,7 @@ status, and do not turn the original update failure into success or unblock
 the update.
 
 ```text
-node /canonical/source/prompts/hard_points/system/maj/scripts/ending-10-diagnostics.mjs log /canonical/source ending-4 42 "Validation failed" /canonical/source/prompts/spec/logs/error-report-unique.md
+node /canonical/source/.aikido/hard_points/system/maj/scripts/ending-10-diagnostics.mjs log /canonical/source ending-4 42 "Validation failed" /canonical/source/.aikido/spec/logs/error-report-unique.md
 ```
 
 ## Limits

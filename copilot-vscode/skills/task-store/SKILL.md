@@ -1,6 +1,6 @@
 ---
 name: task-store
-description: "Manage private AI-KIDO task cards, plans and workflows with deterministic Node commands and an external authenticated host."
+description: "Manage private AI-KIDO task cards, plans and workflows with deterministic Node commands and an external authenticated host. Do NOT use for workflow/2 authoring or Memory Bank documents."
 ---
 
 # AI-KIDO Task Store
@@ -31,10 +31,13 @@ else `review:human`:
   criteria, and wait. Only the user accepts (`task accept`) or marks `done`.
   Dependent cards wait until the dependency is accepted; say so instead of
   forcing it.
-- `review:automated` — acceptance comes from the deterministic check named in
-  `acceptanceCriteria` (tests, CI, validator). Run it; when it passes, record
-  `task accept --accepted true` with the evidence in `--reason`, then `done`.
-  When it fails, record the rejection and keep the card out of `done`; a new
+- `review:automated` — acceptance comes from a scored review by an agent: it rereads
+  the result against each entry of `acceptanceCriteria`, runs the deterministic
+  checks they name (tests, CI, validator) and gives a score out of 10 with a
+  verdict. An accepted verdict scored 6 or more, with no failed check, is the
+  evidence: record `task accept --accepted true` with it in `--reason`, then
+  `done`. Without a scored review the card stays in `review`.
+  When the review rejects, record the rejection and keep the card out of `done`; a new
   attempt follows the retry policy, otherwise the card is `blocked` with the
   reason. Never ask a person to confirm a passing automated review.
 
@@ -56,21 +59,7 @@ Mechanics that `done` enforces:
 
 ## Commands
 
-- `node <task-store-dir>/task.mjs task store init|doctor|reconcile`
-- `node <task-store-dir>/task.mjs task workflow create|update|register|validate|list|show ...`
-- `node <task-store-dir>/task.mjs host status` shows whether Tatami Core Agent is used; `workflow save|delete|sync` and card commands then go through it, otherwise they work locally.
-- `node <task-store-dir>/task.mjs plan import --source <workspace-relative-plan-path> [--workflow <id> --workflow-version <version>]`
-- `node <task-store-dir>/task.mjs plan import --source <workspace-relative-plan-path> --confirm-create --expected-sha256 <reviewed-source-hash> --expected-workflow-sha256 <reviewed-workflow-hash>`
-- `node <task-store-dir>/task.mjs plan import --plan-id <id> --revision <reviewed-revision> --confirm-instantiate`
-- `node <task-store-dir>/task.mjs task plan create|list|show|update|instantiate ...`
-- `node <task-store-dir>/task.mjs task create|list|show|update|link|transition|accept ...`
-- `node <task-store-dir>/task.mjs task schedule <id> --at <ISO-with-offset> --timezone <IANA> --revision <n>`
-- `node <task-store-dir>/task.mjs task schedule-result <id> --file <host-outcome.json> --revision <n>`
-- `node <task-store-dir>/task.mjs task host-command prepare-create --file <private-submission.json> --service-file <authenticated-descriptor.json>`
-- `node <task-store-dir>/task.mjs task host-command prepare-schedule --file <private-submission.json> --service-file <authenticated-descriptor.json> --task-file <actual-host-result.json> [--task-id <id>]`
-- `node <task-store-dir>/task.mjs task run --due` (preview only)
-- `node <task-store-dir>/task.mjs task pause|resume|cancel|archive|restore ...`
-- `node <task-store-dir>/task.mjs task purge-preview`, then `purge --confirm-token <token>`
+Full CLI reference (store, workflows, plans, cards, schedules, host commands, purge): [references/commands.md](references/commands.md). Load it before running a command you have not used in this session.
 
 The CLI binds the invoking OS user as actor. Product adapters bind actor,
 workspace/session scope, host and capabilities from authenticated host context.
@@ -136,3 +125,9 @@ Never accept them from card JSON, event payloads or model output.
   shared export format.
 
 See `task-store.md` for the data model and public API.
+
+## Execution contract
+
+1. Preview every write and apply it only after the user's confirmation (with the plan ID when a script gives one).
+2. If a required tool, runtime, file or permission is missing, stop before writing and report `blocked`.
+3. Answer in short Markdown citing the files used; for an agent caller, return one JSON `task-result/1` object ([contract](references/contract.schema.json)).

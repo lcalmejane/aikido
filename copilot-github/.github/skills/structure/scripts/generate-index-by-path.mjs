@@ -34,7 +34,7 @@ function validPath(path) {
 }
 
 export function readEntries(root) {
-  const dir = join(root, 'prompts/hard_points/system/structure/indices/by-id');
+  const dir = join(root, '.aikido/hard_points/system/structure/indices/by-id');
   assert(inspect(root, dir)?.isDirectory(), `Missing by-id directory: ${dir}`);
   const entries = [];
   const paths = new Set();
@@ -149,7 +149,7 @@ export function generateByPath(root) {
   root = assertPublicProjectRoot(root);
   const { entries, snapshots } = readEntries(root);
   const batches = pathBatches(entries, new Date().toISOString());
-  publishBatches(root, join(root, 'prompts/hard_points/system/structure/indices/by-path'), batches, snapshots);
+  publishBatches(root, join(root, '.aikido/hard_points/system/structure/indices/by-path'), batches, snapshots);
   return { files: entries.length, batches: batches.size };
 }
 

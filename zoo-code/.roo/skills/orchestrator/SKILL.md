@@ -1,15 +1,15 @@
 ---
-name: aikido-orchestrator
-description: "Use when choosing how the AI-KIDO orchestrator coordinates (lead, collaborate with an existing native orchestrator, or work directly), inspecting context Tools/MCP, choosing sequential or parallel batches, validating the JSON exchange contract, or routing by measured cost and acceptance statistics."
+name: orchestrator
+description: "Use when choosing how the AI-KIDO orchestrator coordinates (lead, collaborate with an existing native orchestrator, or work directly), inspecting context Tools/MCP, choosing sequential or parallel batches, validating the JSON exchange contract, or routing by measured cost and acceptance statistics. Do NOT use for single direct tasks the host can run itself, or inventing model costs."
 ---
 
 # Orchestration - System Skill
 
-> **Version**: 2.0 | **Date**: 2026-10-09 | **Status**: Active
+> **Version**: 1.6.0 | **Date**: 2026-10-09 | **Status**: Active
 
 ## Scope
 
-Companion to the [orchestrator persona](../../../prompts/hard_points/agents/agent-aikido-orchestrator.md).
+Companion to the [orchestrator persona](../../../.aikido/hard_points/agents/agent-aikido-orchestrator.md).
 Declare capabilities, choose the coordination mode, plan, route, exchange strict
 JSON ([contract](contract.schema.json)). The orchestrator always works: it never
 returns an "inactive" answer. Do not load this skill for every ordinary
@@ -41,6 +41,14 @@ worker capabilities as inherited.
 
 `native_orchestrator` is optional evidence about the existing orchestrator
 (`supports_parallel`: `true`, `false`, or `null` = unknown).
+
+The `cowork` / `copilot-cowork` profile records dispatch and persona-type
+guidance. It does not authorize or discover tools: scheduling still requires
+the verified inventory. A user model request permits an override only when
+the live snapshot confirms model selection is supported and supplies both
+`user_requested_model: true` and `required_route` with the exact requested
+model and connection. If either is absent, inherit; an unavailable or
+ineligible required route is blocked, never replaced by a cheaper model.
 
 ## Coordination mode
 
@@ -166,8 +174,8 @@ passes that `mode` as the target of the delegation tool and records the route in
 
 ### Price source: a volatile template, not a catalog
 
-[`sources/llm-pricing-5143-2026-10-09.csv`](sources/llm-pricing-5143-2026-10-09.csv)
-lists reference models with a `Score` and input/output prices per million tokens.
+[`sources/llm-pricing-5143-2026-10-09.json`](sources/llm-pricing-5143-2026-10-09.json)
+lists reference models (`name`, `score`, `input_per_million`, `output_per_million`, USD).
 These prices change constantly: the file is only a **template** that lets the
 agent price models it discovers itself in the live context and Tools. It never
 creates, authorizes or enables a model, and a price reported by the host or a
@@ -189,7 +197,7 @@ reported `stale` and must be refreshed or confirmed before being trusted.
    `policy.routing.score_to_quality` (score thresholds, operator-tunable), flagged
    `estimate: true` with empty `stats`. Only `authorized: true` models become routes.
 4. **Route** as usual. `evaluate` accepts `discovered_models` (+ optional `now`,
-   `price_source_csv`) and returns `price_catalog` (`source`, `matched`, `unmatched`)
+   `price_source`) and returns `price_catalog` (`source`, `matched`, `unmatched`)
    next to `route`. A measured row of `routing.models` replaces the estimate.
 
 Save the snapshot using the host's file editor, then pass it explicitly.
@@ -200,7 +208,7 @@ Save the snapshot using the host's file editor, then pass it explicitly.
   "task":{"class":"lookup","input_tokens":1000,"output_tokens":500,"context_tokens":1500}}
 ```
 ```text
-node prompts/hard_points/system/orchestrator/runtime.mjs --input capabilities.json
+node .aikido/hard_points/system/orchestrator/runtime.mjs --input capabilities.json
 ```
 
 **Cold start (bounded).** An `estimate` row has no measurements, so it would never
@@ -228,8 +236,8 @@ requires operator permission; do not store request content or secrets there.
 From the repository root, pass a JSON snapshot on stdin:
 
 ```text
-node prompts/hard_points/system/orchestrator/runtime.mjs --input capabilities.json
-node --test prompts/hard_points/system/orchestrator/runtime.test.mjs
+node .aikido/hard_points/system/orchestrator/runtime.mjs --input capabilities.json
+node --test .aikido/hard_points/system/orchestrator/runtime.test.mjs
 ```
 
 Optional `task` supplies `class`, `input_tokens`, `output_tokens`,
@@ -252,19 +260,19 @@ beyond user permissions) and journals every task and sub-task with
 report token consumption:
 
 ```text
-node prompts/hard_points/system/orchestrator/tracker.mjs init --input request.json
-node prompts/hard_points/system/orchestrator/tracker.mjs start  <req> <task> [aikido|native]
-node prompts/hard_points/system/orchestrator/tracker.mjs run    <req> <task> [--timeout s] -- <cmd> [args]
-node prompts/hard_points/system/orchestrator/tracker.mjs result <req> <task> --input reply.json
-node prompts/hard_points/system/orchestrator/tracker.mjs usage  <req> <task> <in> <out> [model]
-node prompts/hard_points/system/orchestrator/tracker.mjs retry  <req> <task> [--force]
-node prompts/hard_points/system/orchestrator/tracker.mjs status <req>
-node --test prompts/hard_points/system/orchestrator/tracker.test.mjs
+node .aikido/hard_points/system/orchestrator/tracker.mjs init --input request.json
+node .aikido/hard_points/system/orchestrator/tracker.mjs start  <req> <task> [aikido|native]
+node .aikido/hard_points/system/orchestrator/tracker.mjs run    <req> <task> [--timeout s] -- <cmd> [args]
+node .aikido/hard_points/system/orchestrator/tracker.mjs result <req> <task> --input reply.json
+node .aikido/hard_points/system/orchestrator/tracker.mjs usage  <req> <task> <in> <out> [model]
+node .aikido/hard_points/system/orchestrator/tracker.mjs retry  <req> <task> [--force]
+node .aikido/hard_points/system/orchestrator/tracker.mjs status <req>
+node --test .aikido/hard_points/system/orchestrator/tracker.test.mjs
 ```
 
 Each call prints ONE JSON object (errors: JSON on stderr, exit 1; refused retry:
 exit 3). The journal is one append-only JSONL file per request in
-`policy.observability.journal_dir` (`prompts/spec/logs/orchestrator`, git-ignored);
+`policy.observability.journal_dir` (`.aikido/spec/logs/orchestrator`, git-ignored);
 state is rebuilt by replay, so a crash or a new session resumes without loss.
 Override the directory with `AIKIDO_ORCH_DIR`.
 
@@ -363,9 +371,15 @@ or take over only the capability the native one verifiably lacks).
 
 ## Navigation
 
-- [Persona](../../../prompts/hard_points/agents/agent-aikido-orchestrator.md)
+- [Persona](../../../.aikido/hard_points/agents/agent-aikido-orchestrator.md)
 - [Skills registry](../../../skills_list.md)
-- [System skill definition](../../../prompts/hard_points/system/Skills.md)
+- [System skill definition](../../../.aikido/hard_points/system/Skills.md)
 - [Evaluator](runtime.mjs) / [tests](runtime.test.mjs) / [policy](policy.json) / [JSON contract](contract.schema.json)
 - [Task tracker](tracker.mjs) / [tracker tests](tracker.test.mjs)
 - [Managed-agent orchestration reference](https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration)
+
+## Execution contract
+
+1. Preview every write and apply it only after the user's confirmation (with the plan ID when a script gives one).
+2. If a required tool, runtime, file or permission is missing, stop before writing and report `blocked`.
+3. Answer in short Markdown citing the files used; for an agent caller, return one JSON `task-result/1` object ([contract](contract.schema.json)).

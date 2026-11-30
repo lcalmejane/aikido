@@ -11,7 +11,7 @@ const usage = 'Usage: clean-orphans.mjs [--dry-run] [--confirm] [--verbose] [--r
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const assert = (condition, message) => { if (!condition) throw new Error(message); };
 const root = realpathSync(process.cwd());
-const structure = join(root, 'prompts/hard_points/system/structure');
+const structure = join(root, '.aikido/hard_points/system/structure');
 const masterPath = join(structure, 'index.json');
 const batchesDir = join(structure, 'indices/by-id');
 

@@ -3,7 +3,7 @@ import { dirname, extname, isAbsolute, relative, resolve, sep } from 'node:path'
 import { query as configQuery } from './config-query.mjs';
 import {
   assertPublicProjectRoot, isPrivateTaskStorePath, isPrivateTaskStorePathWithin,
-} from '../structure/scripts/lib/private-task-store.mjs';
+} from './_shared/structure/scripts/lib/private-task-store.mjs';
 
 const PRESETS = {
   generic: {

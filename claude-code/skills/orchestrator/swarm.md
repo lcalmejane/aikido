@@ -1,6 +1,6 @@
 # Swarm, peer communication and worker reuse
 
-> **Version**: 1.0 | **Date**: 2026-11-07 | **Status**: Active
+> **Version**: 1.6.0 | **Date**: 2026-11-07 | **Status**: Active
 
 Shared policy for all AI-KIDO agents, including created/compiled agents.
 Companion to the [orchestrator](../../agents/agent-aikido-orchestrator.md),
@@ -45,6 +45,16 @@ Choose Swarm only when context isolation, independent work or early exchange
 reduces duplicate effort or resolves a concrete dependency enough to justify
 launch/message overhead. State the reason and stop conditions. Do not invent
 latency, token savings, transport availability or model-selection rights.
+
+## Batch repeated work
+
+Group independent reads, counts and deterministic transformations over a
+bounded common scope into one authorized batch-capable tool or one reviewed
+script; otherwise use one appropriately scoped worker per batch. Do not group
+conflicting writes, unaccepted prerequisites or work with incompatible
+permissions. Preserve per-item failures, resource locks and acceptance criteria;
+a batch result does not authorize or prove each item succeeded. Use the actual
+executor's exposed tool and schema, never an assumed host-specific script tool.
 
 ## Delegation brief: coordinator responsibility
 

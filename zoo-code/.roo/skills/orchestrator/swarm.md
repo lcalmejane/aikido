@@ -1,11 +1,11 @@
 # Swarm, peer communication and worker reuse
 
-> **Version**: 1.0 | **Date**: 2026-11-07 | **Status**: Active
+> **Version**: 1.6.0 | **Date**: 2026-11-07 | **Status**: Active
 
 Shared policy for all AI-KIDO agents, including created/compiled agents.
-Companion to the [orchestrator](../../../prompts/hard_points/agents/agent-aikido-orchestrator.md),
+Companion to the [orchestrator](../../../.aikido/hard_points/agents/agent-aikido-orchestrator.md),
 [system skill](SKILL.md), [contract](contract.schema.json) and
-[fundamental rules](../../../prompts/hard_points/ai-kido.md). Native host instructions always win.
+[fundamental rules](../../../.aikido/hard_points/ai-kido.md). Native host instructions always win.
 
 ## What Swarm means
 
@@ -45,6 +45,16 @@ Choose Swarm only when context isolation, independent work or early exchange
 reduces duplicate effort or resolves a concrete dependency enough to justify
 launch/message overhead. State the reason and stop conditions. Do not invent
 latency, token savings, transport availability or model-selection rights.
+
+## Batch repeated work
+
+Group independent reads, counts and deterministic transformations over a
+bounded common scope into one authorized batch-capable tool or one reviewed
+script; otherwise use one appropriately scoped worker per batch. Do not group
+conflicting writes, unaccepted prerequisites or work with incompatible
+permissions. Preserve per-item failures, resource locks and acceptance criteria;
+a batch result does not authorize or prove each item succeeded. Use the actual
+executor's exposed tool and schema, never an assumed host-specific script tool.
 
 ## Delegation brief: coordinator responsibility
 
@@ -142,4 +152,4 @@ verify a reset, or authenticate a sender. The host adapter/coordinator must
 verify the descriptor and execute permitted operations. Documentation enables
 reasoned selection, not an unavailable host feature.
 
-Delegation briefs and worker replies also follow [Agent Economy](../../../prompts/hard_points/concepts/agent-economy.md).
+Delegation briefs and worker replies also follow [Agent Economy](../../../.aikido/hard_points/concepts/agent-economy.md).

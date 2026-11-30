@@ -13,7 +13,7 @@ function readJson(path) {
 }
 
 const httpsOrLoopback = url => url.protocol === 'https:' || (url.protocol === 'http:' && LOOPBACK.has(url.hostname));
-const connectionFile = workspace => join(workspace, existsSync(join(workspace, 'prompts')) ? 'prompts/spec/aikido/core-agent.json' : '.tatami/core-agent.json');
+const connectionFile = workspace => join(workspace, existsSync(join(workspace, '.aikido')) ? '.aikido/spec/aikido/core-agent.json' : '.tatami/core-agent.json');
 const secretFile = (workspace, home = homedir()) => join(home, '.aikido', 'core-agent', `${createHash('sha256').update(realpathSync(workspace)).digest('hex').slice(0, 24)}.json`);
 
 function ensureIgnored(workspace, file) {

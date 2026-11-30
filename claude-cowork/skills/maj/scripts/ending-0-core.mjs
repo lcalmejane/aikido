@@ -43,10 +43,10 @@ export function directory(path) {
 }
 
 function validPath(path) {
-  if (typeof path !== 'string' || !path.startsWith('prompts/hard_points/') ||
+  if (typeof path !== 'string' || !path.startsWith('.aikido/hard_points/') ||
     /[\x00-\x1f\x7f\\]/.test(path) || path.split('/').some(part => !part || part === '.' || part === '..') ||
-    path === 'prompts/hard_points/system/structure/index.json' ||
-    path.startsWith('prompts/hard_points/system/structure/indices/')) {
+    path === '.aikido/hard_points/system/structure/index.json' ||
+    path.startsWith('.aikido/hard_points/system/structure/indices/')) {
     throw new Error(`Invalid merge path: ${JSON.stringify(path)}`);
   }
 }
@@ -66,7 +66,7 @@ export function readRegular(root, path, optional = false) {
 }
 
 function walk(root) {
-  const base = join(root, 'prompts/hard_points');
+  const base = join(root, '.aikido/hard_points');
   if (!checked(root, base)?.isDirectory()) throw new Error(`Missing hard_points: ${base}`);
   const result = [];
   const decoder = new TextDecoder('utf-8', { fatal: true });
@@ -75,8 +75,8 @@ function walk(root) {
       let name;
       try { name = decoder.decode(rawName); } catch { throw new Error(`Non-UTF-8 filename in ${path}`); }
       const item = `${path}/${name}`;
-      if (item === 'prompts/hard_points/system/structure/index.json' ||
-          item === 'prompts/hard_points/system/structure/indices') continue;
+      if (item === '.aikido/hard_points/system/structure/index.json' ||
+          item === '.aikido/hard_points/system/structure/indices') continue;
       validPath(item);
       const stat = checked(root, join(root, item));
       if (stat.isDirectory()) visit(item);
@@ -84,7 +84,7 @@ function walk(root) {
       else throw new Error(`Unsupported file: ${item}`);
     }
   }
-  visit('prompts/hard_points');
+  visit('.aikido/hard_points');
   return sort(result);
 }
 
@@ -124,7 +124,7 @@ export function mergeRoots(source, target, dir) {
   source = rootDir(source);
   target = rootDir(target);
   dir = directory(dir);
-  if (inside(target, source) || inside(join(source, 'prompts/hard_points'), target) ||
+  if (inside(target, source) || inside(join(source, '.aikido/hard_points'), target) ||
       inside(source, dir) || inside(target, dir)) throw new Error('Unsafe overlapping SOURCE, TARGET or work directory');
   return { source, target, dir };
 }

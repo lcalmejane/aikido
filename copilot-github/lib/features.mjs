@@ -54,13 +54,27 @@ export function detectKimono(env = process.env) {
   return { status: 'unavailable', flag: 'OFF', tools: null, reason: 'No single exposed provider has the snapshot, search and file tools.' };
 }
 
+export const RTK_OFF_REASON = 'The rtk command is not installed on this machine; command output stays uncompressed.';
+export const RTK_UNCHECKED_REASON = 'RTK is detected only for hosts that install its rules or when detection is requested.';
+
+// C10: every optional feature is reported ON, OFF or unknown, with a reason when it is not ON.
+export function featureReport({ rtk = null, kimono }) {
+  const rtkEntry = rtk === 'ON' ? { status: 'ON' }
+    : rtk === 'OFF' ? { status: 'OFF', reason: RTK_OFF_REASON }
+      : { status: 'unknown', reason: RTK_UNCHECKED_REASON };
+  const kimonoEntry = kimono.flag === 'ON' ? { status: 'ON' }
+    : { status: kimono.flag === 'OFF' ? 'OFF' : 'unknown', reason: kimono.reason };
+  return { rtk: rtkEntry, kimono: kimonoEntry };
+}
+
 export function detectFeatures(env = process.env, { rtk = false } = {}) {
   const kimono = detectKimono(env);
+  const rtkFlag = rtk ? detectRtk(env) : null;
   const featureFlags = {
-    ...(rtk ? { rtk: detectRtk(env) } : {}),
+    ...(rtkFlag ? { rtk: rtkFlag } : {}),
     ...(kimono.flag === null ? {} : { kimono: kimono.flag }),
   };
-  return { featureFlags, kimono };
+  return { featureFlags, kimono, features: featureReport({ rtk: rtkFlag, kimono }) };
 }
 
 function readFlags(root) {

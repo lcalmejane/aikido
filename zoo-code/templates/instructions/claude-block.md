@@ -1,4 +1,4 @@
 ## AI-KIDO
 
 @AGENTS.md
-@prompts/gen/learned.md
+@.aikido/gen/learned.md

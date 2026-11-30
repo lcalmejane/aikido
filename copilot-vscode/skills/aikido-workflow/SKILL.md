@@ -1,6 +1,6 @@
 ---
 name: aikido-workflow
-description: "Use when writing, editing, testing, scoring or publishing an AI-KIDO workflow/2 definition (.workflow.md), from a command, the editor or the file itself."
+description: "Use when writing, editing, testing, scoring or publishing an AI-KIDO workflow/2 definition (.workflow.md), from a command, the editor or the file itself. Do NOT use for task cards themselves; use aikido-tasks."
 ---
 
 # AI-KIDO Workflows (`workflow/2`)
@@ -49,3 +49,11 @@ Run through `aikido task workflow <op>` (Node 24+), or the Core Agent MCP tools 
 3. Before saving, `test` must report `complete: true` (every state covered, no stuck path).
 4. Save with `aikido task workflow save` or the `workflow_save` tool; publishing to a
    remote Core Agent is a separate, confirmed step.
+5. Before any save, show a preview (diagram, diff, `test` report) and get the user's confirmation.
+6. If the `aikido` CLI and the Core Agent workflow tools are both unavailable, stop and report it.
+
+## Execution contract
+
+1. Preview every write and apply it only after the user's confirmation (with the plan ID when a script gives one).
+2. If a required tool, runtime, file or permission is missing, stop before writing and report `blocked`.
+3. Answer in short Markdown citing the files used; for an agent caller, return one JSON `task-result/1` object ([contract](references/contract.schema.json)).

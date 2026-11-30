@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 import { randomBytes } from 'node:crypto';
 import {
-  closeSync, constants, fstatSync, lstatSync, openSync, readSync, readdirSync,
-  realpathSync, renameSync, unlinkSync, writeFileSync,
+  closeSync, constants, fstatSync, lstatSync, openSync, readSync, readdirSync, realpathSync, renameSync, unlinkSync, writeFileSync, existsSync,
 } from 'node:fs';
 import { dirname, basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -113,7 +112,7 @@ function fileMetadata(root, path) {
     }
     let checkStatus = '❌ no-header';
     if (text) {
-      if (!path.startsWith('prompts/')) checkStatus = 'N/A';
+      if (!path.startsWith('.aikido/')) checkStatus = 'N/A';
       else if (['md', 'mdx'].includes(extension)) {
         if (header.includes('last-check:')) checkStatus = '✅';
         else if (/^---\s*$/m.test(header)) checkStatus = '⚠️ no-lastcheck';
@@ -221,7 +220,7 @@ function publish(outputPath, json) {
 
 export function generateProjectTree({
   projectRoot = process.env.PROJECT_ROOT || resolve(scriptDirectory, '../../../../..'),
-  outputFile = 'prompts/hard_points/system/structure/index.json',
+  outputFile = '.aikido/hard_points/system/structure/index.json',
   now = new Date(),
 } = {}) {
   requireNode24();
@@ -290,6 +289,6 @@ function main(args) {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   main(process.argv.slice(2));
 }

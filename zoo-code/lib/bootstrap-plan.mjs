@@ -238,7 +238,7 @@ export function planBootstrap({
   const packagePath = packageRoot ? realpathSync(packageRoot) : null;
   const packageInfo = packagePath ? validatePackage(packagePath, { catalog, trust }) : null;
   const pkg = packageInfo ? JSON.parse(readFileSync(join(packagePath, 'package-manifest.json'), 'utf8')) : null;
-  const { featureFlags, kimono } = detectFeatures(env, { rtk: pkg?.host === 'zoo-code' });
+  const { featureFlags, kimono, features } = detectFeatures(env, { rtk: pkg?.host === 'zoo-code' });
   if (pkg) {
     if (hosts.length && (hosts.length !== 1 || hosts[0] !== pkg.host)) {
       throw new Error(`package host ${pkg.host} must be the only selected host`);
@@ -277,7 +277,7 @@ export function planBootstrap({
   if (pkg) {
     const seen = new Set(files.map((file) => file.target));
     const artifacts = [
-      ...pkg.payloadFiles,
+      ...pkg.payloadFiles.filter((entry) => !entry.modes || entry.modes.includes(mode)),
       ...pkg.projectFiles.filter((artifact) => !artifact.feature || featureFlags[artifact.feature] === 'ON'),
     ];
     for (const artifact of artifacts) {
@@ -350,6 +350,7 @@ export function planBootstrap({
     ...(trust === 'local' && pkg ? { trust, warnings: [...sourceWarnings(pkg.source), ...packageInfo.warnings] } : {}),
     featureFlags,
     kimono,
+    features,
     files,
     summary,
     conflicts,

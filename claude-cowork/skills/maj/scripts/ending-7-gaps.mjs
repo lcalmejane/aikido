@@ -5,14 +5,14 @@ import { join } from 'node:path';
 import { isMainModule } from './ending-1-report-state.mjs';
 
 const dirs = [
-  'prompts/gen/concepts', 'prompts/gen/techniques', 'prompts/gen/personas',
-  'prompts/gen/use_cases', 'prompts/hard_points/concepts',
-  'prompts/hard_points/techniques', 'prompts/hard_points/agents',
-  'prompts/hard_points/commands',
+  '.aikido/gen/concepts', '.aikido/gen/techniques', '.aikido/gen/personas',
+  '.aikido/gen/use_cases', '.aikido/hard_points/concepts',
+  '.aikido/hard_points/techniques', '.aikido/hard_points/agents',
+  '.aikido/hard_points/commands',
 ];
 const files = [
-  'prompts/gen/index.md', 'prompts/gen/concepts/index.md', 'prompts/gen/techniques/index.md',
-  'prompts/gen/personas/index.md', 'prompts/gen/use_cases/index.md',
+  '.aikido/gen/index.md', '.aikido/gen/concepts/index.md', '.aikido/gen/techniques/index.md',
+  '.aikido/gen/personas/index.md', '.aikido/gen/use_cases/index.md',
   'agents_list.md', 'commands_list.md', 'skills_list.md',
 ];
 
@@ -46,7 +46,7 @@ export function populationProposal(source, dirCount, fileCount, tempRoot = tmpdi
     throw new Error('Gap counts must be non-negative safe integers');
   }
   if (dirCount + fileCount === 0) return { status: 'none' };
-  const agent = join(root, 'prompts/hard_points/agents/agent-aikido-bank-populate.md');
+  const agent = join(root, '.aikido/hard_points/agents/agent-aikido-bank-populate.md');
   if (!isKind(agent, 'file')) return { status: 'manual', agent };
   const context = join(mkdtempSync(join(tempRoot, 'aikido-populate-')), 'context.md');
   const content = `# AI-KIDO Memory Bank population\n\n`

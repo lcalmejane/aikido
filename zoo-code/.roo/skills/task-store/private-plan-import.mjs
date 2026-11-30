@@ -4,8 +4,8 @@ import { basename, join, relative, resolve, sep } from 'node:path';
 import { PRIVATE_PLAN_IMPORT_REF_KIND } from './index.mjs';
 
 const SOURCE_ROOTS = Object.freeze([
-  ['prompts/hard_points/system/analyse/plans/', 'analysis'],
-  ['prompts/hard_points/system/search/plans/', 'code-search'],
+  ['.aikido/hard_points/system/analyse/plans/', 'analysis'],
+  ['.aikido/hard_points/system/search/plans/', 'code-search'],
 ]);
 const MAX_SOURCE_BYTES = 1_000_000;
 const INPUT_REF_KIND = PRIVATE_PLAN_IMPORT_REF_KIND;

@@ -13,7 +13,7 @@ const HOSTED_VALUES = new Set(['--session', '--title', '--prompt-file', '--targe
 const WORKFLOW_OPERATIONS = new Set(['list', 'show', 'save', 'delete', 'sync', 'register', 'create', 'update']);
 
 const storeOption = argv => value(argv, '--store') ? ['--store', value(argv, '--store')] : [];
-const hasKnowledgeBase = workspace => existsSync(join(workspace, 'prompts'));
+const hasKnowledgeBase = workspace => existsSync(join(workspace, '.aikido'));
 function fail(code, message) { throw Object.assign(new Error(message), { code }); }
 const ok = (route, value) => ({ exitCode: 0, result: { status: 'ok', route, ...value } });
 

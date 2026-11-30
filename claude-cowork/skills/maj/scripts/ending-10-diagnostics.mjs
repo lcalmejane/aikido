@@ -29,7 +29,7 @@ function context(args) {
 function logsDirectory(source, create = false) {
   let directory = realpathSync(resolve(source));
   if (!lstatSync(directory).isDirectory()) throw new Error(`Not a directory: ${source}`);
-  for (const part of ['prompts', 'spec', 'logs']) {
+  for (const part of ['.aikido', 'spec', 'logs']) {
     directory = join(directory, part);
     if (create) {
       try { mkdirSync(directory); } catch (error) {
@@ -70,7 +70,7 @@ const diagnoses = {
     '❌ Failure: Intelligent merge (ending-0)', '', 'Causes probables :',
     '  1. Agent-aikido-fusion introuvable', '  2. Corrupted source/target files',
     '  3. Invalid JSON differences', '', 'Proposed solutions:',
-    '  - Check agent: ls -la prompts/hard_points/agents/agent-aikido-fusion.md',
+    '  - Check agent: ls -la .aikido/hard_points/agents/agent-aikido-fusion.md',
     '  - Check JSON: ls -la /tmp/aikido/maj_*.json',
     '  - Restaurer agent depuis backups/', '  - Basculer mode MANUAL_LATER',
   ],
@@ -83,10 +83,10 @@ const diagnoses = {
   ],
   'ending-3': [
     '❌ Failure: Index generation (ending-3)', '', 'Causes probables :',
-    '  1. Write permissions on /prompts/', '  2. Project type wrongly detected',
+    '  1. Write permissions on /.aikido/', '  2. Project type wrongly detected',
     '  3. Index.md not created', '', 'Proposed solutions:',
-    '  - Check permissions: ls -ld prompts/',
-    '  - From the project root: node prompts/hard_points/system/maj/scripts/detect-project-type.mjs detect .',
+    '  - Check permissions: ls -ld .aikido/',
+    '  - From the project root: node .aikido/hard_points/system/maj/scripts/detect-project-type.mjs detect .',
     '  - Review the missing index and the ending-3 generation failure',
     '  - Re-run: /maj-aikido (plan ending-3 will run again)',
   ],
@@ -94,8 +94,8 @@ const diagnoses = {
     '❌ Failure: Structure validation (ending-4)', '', 'Causes probables :',
     '  1. Critical files missing (index.md, ai-kido.md)', '  2. Structure non conforme V1.3',
     '  3. Structure validation failed', '', 'Proposed solutions:',
-    '  - Check: ls -la prompts/index.md prompts/hard_points/ai-kido.md',
-    '  - From SOURCE: node prompts/hard_points/system/maj/scripts/validate-structure.mjs --type auto',
+    '  - Check: ls -la .aikido/index.md .aikido/hard_points/ai-kido.md',
+    '  - From SOURCE: node .aikido/hard_points/system/maj/scripts/validate-structure.mjs --type auto',
     '  - Review missing hard points and restore only through an approved procedure',
   ],
   beginning: [
@@ -103,7 +103,7 @@ const diagnoses = {
     '  1. Backup creation/verification failed', '  2. Versions cannot be detected',
     '  3. Permissions backups/', '', 'Proposed solutions:',
     '  - Create directory: mkdir -p backups && chmod 755 backups',
-    '  - Check files: ls -la prompts/hard_points/ai-kido.md',
+    '  - Check files: ls -la .aikido/hard_points/ai-kido.md',
   ],
 };
 
@@ -112,7 +112,7 @@ export function diagnostic(args = []) {
   const key = plan.startsWith('plan-') ? plan.slice(5) : plan;
   const lines = Object.hasOwn(diagnoses, key) ? diagnoses[key] : [
     `❌ Failure: Unknown or unspecified plan (${plan})`, '', 'Generic solutions:',
-    '  - Consulter les logs : cat prompts/spec/logs/phase-*.log',
+    '  - Consulter les logs : cat .aikido/spec/logs/phase-*.log',
     '  - Check project integrity',
     '  - Restaurer backup : tar -xzf backups/aikido-verif-backup-*.tgz',
   ];
@@ -155,7 +155,7 @@ export function writeReport(args = [], date = new Date()) {
       throw error;
     }
     try { writeFileSync(fd, text); } finally { closeSync(fd); }
-    return { path: `${source}/prompts/spec/logs/${name}`, text };
+    return { path: `${source}/.aikido/spec/logs/${name}`, text };
   }
   throw new Error('Too many report name collisions');
 }
@@ -203,7 +203,7 @@ ${border}
     if (!fstatSync(fd).isFile()) throw new Error(`Not a regular log file: ${path}`);
     writeFileSync(fd, text);
   } finally { closeSync(fd); }
-  return `${source}/prompts/spec/logs/phase-10-error.log`;
+  return `${source}/.aikido/spec/logs/phase-10-error.log`;
 }
 
 export function run(mode, args = []) {

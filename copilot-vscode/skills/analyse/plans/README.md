@@ -1,6 +1,6 @@
 # Analysis Plans — Index
 
-> **Version**: 1.0 | **Date**: 2025-12-10 | **Purpose**: Hierarchical Analysis Plan System
+> **Version**: 1.6.0 | **Date**: 2025-12-10 | **Purpose**: Hierarchical Analysis Plan System
 
 ## 📋 Overview
 
@@ -77,7 +77,7 @@ def resolve_analysis_plan(nature: str, depth: int) -> str:
     2. plans/{category}/plan-{depth}.md
     3. plans/plan-{depth}.md (generic fallback)
     """
-    base = "prompts/hard_points/system/analyse/plans"
+    base = ".aikido/hard_points/system/analyse/plans"
     depth_names = {1: "survol", 2: "standard", 3: "approfondi", 4: "expert"}
     depth_name = depth_names[depth]
 
@@ -218,7 +218,7 @@ graph TB
 ## 🔧 Customization & Extension
 
 Add a new analysis type with the host's directory and file actions: create
-`prompts/hard_points/system/analyse/plans/{new_category}/`, then copy each
+`.aikido/hard_points/system/analyse/plans/{new_category}/`, then copy each
 depth template from the plan root using Read and Write. Add a subtype by
 creating its category/subtype directory and copying the selected template.
 Preserve existing files and require approval before replacing one.
@@ -255,10 +255,10 @@ graph TD
 
 ## 📚 References
 
-- **Main command**: `prompts/hard_points/commands/analyse-project.md`
+- **Main command**: `.aikido/hard_points/commands/analyse-project.md`
 - **Generic plans**: `plan-survol.md`, `plan-standard.md`, `plan-approfondi.md`, `plan-expert.md`
-- **AI-KIDO agents**: `prompts/hard_points/agents/agent-aikido-*.md`
-- **AI-KIDO documentation**: `prompts/hard_points/ai-kido.md`
+- **AI-KIDO agents**: `.aikido/hard_points/agents/agent-aikido-*.md`
+- **AI-KIDO documentation**: `.aikido/hard_points/ai-kido.md`
 
 ---
 *Index created 2025-12-10 for AI-KIDO analysis plan system*

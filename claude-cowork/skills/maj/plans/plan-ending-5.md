@@ -12,7 +12,7 @@ The host invokes Node with an argument array and checks each exit status.
 ## Phase 1 – Cleanup assessment
 
 ```text
-node /canonical/source/prompts/hard_points/system/maj/scripts/ending-5-review.mjs cleanup /canonical/source
+node /canonical/source/.aikido/hard_points/system/maj/scripts/ending-5-review.mjs cleanup /canonical/source
 ```
 
 The current engine reports `SKIPPED` and explains that no deletion occurred.
@@ -27,8 +27,8 @@ is `file-count total-bytes`. Preserve `unknown` on failures, never substitute
 zero. An absent shared temp directory yields `0 0`.
 
 ```text
-node /canonical/source/prompts/hard_points/system/maj/scripts/ending-5-review.mjs backups /canonical/source
-node /canonical/source/prompts/hard_points/system/maj/scripts/ending-5-review.mjs temp-info
+node /canonical/source/.aikido/hard_points/system/maj/scripts/ending-5-review.mjs backups /canonical/source
+node /canonical/source/.aikido/hard_points/system/maj/scripts/ending-5-review.mjs temp-info
 ```
 
 Recent backups are less than one hour old; old backups are more than 24 hours
@@ -38,11 +38,11 @@ filesystem changes are not atomic.
 ## Phase 3 – Log and continue
 
 The host records cleanup, backup, and temporary review results in a unique log
-under `SOURCE/prompts/spec/logs/` using `create-log.mjs`. Logging failures are
+under `SOURCE/.aikido/spec/logs/` using `create-log.mjs`. Logging failures are
 reported but do not block ending-6.
 
 ```text
-node /canonical/source/prompts/hard_points/system/maj/scripts/create-log.mjs /canonical/source/prompts/spec/logs/phase-5-unique.log "Plan Ending-5 : Temporary and Backup Review" "Cleanup: SKIPPED; Backups: unknown; Shared temp: unknown"
+node /canonical/source/.aikido/hard_points/system/maj/scripts/create-log.mjs /canonical/source/.aikido/spec/logs/phase-5-unique.log "Plan Ending-5 : Temporary and Backup Review" "Cleanup: SKIPPED; Backups: unknown; Shared temp: unknown"
 ```
 
 This plan never deletes backups, shared temporary files, or arbitrary project

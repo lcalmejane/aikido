@@ -1,0 +1,186 @@
+{
+  "schemaVersion": 1,
+  "name": "aikido",
+  "version": "1.6.0",
+  "host": "copilot-cowork",
+  "description": "AI-KIDO Memory Bank method as grouped Skills.",
+  "license": "MIT",
+  "tools": [
+    "file-read",
+    "file-write",
+    "run-script"
+  ],
+  "skills": [
+    {
+      "name": "aikido-analyse",
+      "path": "skills/aikido-analyse",
+      "files": 19,
+      "packed": false,
+      "tools": [
+        "file-read",
+        "file-write",
+        "run-script"
+      ]
+    },
+    {
+      "name": "aikido-atx",
+      "path": "skills/aikido-atx",
+      "files": 4,
+      "packed": false,
+      "tools": [
+        "file-read",
+        "file-write",
+        "run-script"
+      ]
+    },
+    {
+      "name": "aikido-createur",
+      "path": "skills/aikido-createur",
+      "files": 8,
+      "packed": false,
+      "tools": [
+        "file-read",
+        "file-write"
+      ]
+    },
+    {
+      "name": "aikido-deps",
+      "path": "skills/aikido-deps",
+      "files": 5,
+      "packed": false,
+      "tools": [
+        "file-read",
+        "file-write",
+        "run-script"
+      ]
+    },
+    {
+      "name": "aikido-maj",
+      "path": "skills/aikido-maj",
+      "files": 4,
+      "packed": true,
+      "tools": [
+        "file-read",
+        "file-write",
+        "run-script"
+      ]
+    },
+    {
+      "name": "aikido-memory-bank",
+      "path": "skills/aikido-memory-bank",
+      "files": 4,
+      "packed": false,
+      "tools": [
+        "file-read",
+        "file-write"
+      ]
+    },
+    {
+      "name": "aikido-optimize",
+      "path": "skills/aikido-optimize",
+      "files": 4,
+      "packed": true,
+      "tools": [
+        "file-read",
+        "file-write",
+        "run-script"
+      ]
+    },
+    {
+      "name": "aikido-orchestrator",
+      "path": "skills/aikido-orchestrator",
+      "files": 14,
+      "packed": false,
+      "tools": [
+        "file-read",
+        "file-write",
+        "run-script"
+      ]
+    },
+    {
+      "name": "aikido-projet",
+      "path": "skills/aikido-projet",
+      "files": 12,
+      "packed": false,
+      "tools": [
+        "file-read",
+        "file-write"
+      ]
+    },
+    {
+      "name": "aikido-refactoring",
+      "path": "skills/aikido-refactoring",
+      "files": 6,
+      "packed": false,
+      "tools": [
+        "file-read",
+        "file-write",
+        "run-script"
+      ]
+    },
+    {
+      "name": "aikido-search",
+      "path": "skills/aikido-search",
+      "files": 17,
+      "packed": false,
+      "tools": [
+        "file-read",
+        "file-write",
+        "run-script"
+      ]
+    },
+    {
+      "name": "aikido-structure",
+      "path": "skills/aikido-structure",
+      "files": 4,
+      "packed": true,
+      "tools": [
+        "file-read",
+        "file-write",
+        "run-script"
+      ]
+    },
+    {
+      "name": "aikido-task-store",
+      "path": "skills/aikido-task-store",
+      "files": 15,
+      "packed": false,
+      "tools": [
+        "file-read",
+        "file-write",
+        "run-script"
+      ]
+    },
+    {
+      "name": "aikido-tasks",
+      "path": "skills/aikido-tasks",
+      "files": 11,
+      "packed": false,
+      "tools": [
+        "file-read",
+        "file-write"
+      ]
+    },
+    {
+      "name": "aikido-web",
+      "path": "skills/aikido-web",
+      "files": 6,
+      "packed": false,
+      "tools": [
+        "file-read",
+        "file-write",
+        "run-script"
+      ]
+    },
+    {
+      "name": "aikido-workflow",
+      "path": "skills/aikido-workflow",
+      "files": 10,
+      "packed": false,
+      "tools": [
+        "file-read",
+        "file-write"
+      ]
+    }
+  ]
+}

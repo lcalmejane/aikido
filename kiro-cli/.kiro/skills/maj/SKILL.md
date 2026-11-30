@@ -1,6 +1,6 @@
 ---
 name: maj
-description: "This Skill manages the complete AI-KIDO system update process: it detects the project context, selects the appropriate update plan, runs migration scripts, updates version metadata, and validates the success of the operation."
+description: "Use when updating an installed AI-KIDO project to a newer version: detect the project, pick the update plan, review it, then migrate with backup. Do NOT use for first installation (/init-aikido) or for merging one document (agent-aikido-fusion)."
 ---
 
 # Maj – AI-KIDO Internal Skill
@@ -12,21 +12,22 @@ This Skill manages the complete AI-KIDO system update process: it detects the pr
 | Field          | Value                               |
 |----------------|-------------------------------------|
 | **Name**       | maj                                 |
-| **Version**    | 1.0.0                               |
+| **Version**    | 1.6.0                               |
 | **Author**     | AI-KIDO Team                        |
 | **Category**   | update                              |
 | **Tokens**     | ~100                                |
 | **Created**    | 2025-12-19                          |
 
 ## Instructions
+0. **Move a legacy `prompts/` knowledge base (1.6.0)** – if the project still has `prompts/`, run `node scripts/migrate-aikido-dir.mjs <root> --dry-run`, show the planned moves and link updates, and after explicit approval run it without `--dry-run`. It merges into an existing `.aikido/` with `git mv`, rewrites `prompts/…` links (never `.github/prompts/` or `.codex/prompts/`) and moves nothing on a name clash. No other engine reads `prompts/`; if Node is unavailable, stop and report it.
 1. **Analyse the project context** – with Node.js 24+, run the detector with the explicit project root:
 
    ```text
-   node prompts/hard_points/system/maj/scripts/detect-project-type.mjs detect /path/to/project
+   node .aikido/hard_points/system/maj/scripts/detect-project-type.mjs detect /path/to/project
    ```
 
    Check its exit status before reading stdout as `PROJECT_TYPE`.
-2. **Select the update plan** – check its status and do not execute plans marked historical or blocked. For a managed package installation, use the packaged Node update planner and review its plan before applying.
+2. **Select the update route** – consult the [release index](plans/release-index.md), distinguish release from format version, and stop if no approved route is listed. Do not execute plans marked historical or blocked. Review the packaged Node planner's plan before applying.
 3. **Run the migration engines** – invoke the documented `.mjs` CLI directly.
    For host-dependent review, fusion, or agent work, perform the explicit
    action in the plan; do not generate or invoke shell wrappers.
@@ -37,14 +38,14 @@ This Skill manages the complete AI-KIDO system update process: it detects the pr
 - **Existing scripts**:
   - Read-only Node.js 24+ engines: [`detect-project-type.mjs`](scripts/detect-project-type.mjs), [`detect-version.mjs`](scripts/detect-version.mjs).
   - Version-pair entry point: [`beginning-detect-versions.mjs`](scripts/beginning-detect-versions.mjs).
-  - Node engines in `prompts/hard_points/system/maj/scripts/`; see the relevant plan for supported arguments.
-- **Version plans**: the [`prompts/hard_points/system/maj/plans/`](plans/#L1) directory contains all detailed plans.
-- **Related documentation**: [`prompts/hard_points/system/maj/plans/README.md`](plans/README.md#L1).
+  - Node engines in `.aikido/hard_points/system/maj/scripts/`; see the relevant plan for supported arguments.
+- **Version plans**: the [`.aikido/hard_points/system/maj/plans/`](plans/#L1) directory contains all detailed plans.
+- **Related documentation**: [`.aikido/hard_points/system/maj/plans/README.md`](plans/README.md#L1).
 - **Validation tools**: `agent-aikido-validator` to check compliance after update.
 
 ## Usage
 ```text
-node prompts/hard_points/system/maj/scripts/detect-project-type.mjs detect /path/to/project
+node .aikido/hard_points/system/maj/scripts/detect-project-type.mjs detect /path/to/project
 ```
 The host must select the skill and perform the review and approval steps
 described by the relevant plan. A CLI call does not perform those host actions.
@@ -64,21 +65,28 @@ run `node --test distribution/tests/maj-detection.test.mjs`). No jq dependency.
 
 ### Preserved contracts
 - `detect-project-type`: no arguments means the current project root; `detect
-  [root]` appends `/prompts` (the historical help calls this `prompts_dir`).
+  [root]` appends `/.aikido` (the historical help calls this `prompts_dir`).
   Empty root defaults to `.`; trailing arguments are ignored. `-h`/`--help`
   print help on stdout, exit 0; unknown commands print help, exit 1.
 - Immediate directories except `gen`, `hard_points`, `spec` count as projects,
   including hidden directories and empty directories; child symlinks and files
-  do not count. No project content, including `prompts/spec`, is read.
+  do not count. No project content, including `.aikido/spec`, is read.
   Stdout is `MONO\n` or `MULTI\n` plus one project name per line; colored
   mono/multi diagnostics go to stderr. Missing/non-directory `prompts` keeps
   the historical `ERROR: prompts directory not found\n` on stdout, exit 1.
-- `detect-version [file]`: defaults to `prompts/hard_points/ai-kido.md`,
+- `detect-version [file]`: defaults to `.aikido/hard_points/ai-kido.md`,
   including an empty argument; trailing arguments are ignored. No help/options:
-  `--help` is a literal filename. The first exact `> **Version**:` line wins.
+  `--help` is a literal filename. For canonical project header paths, an
+  installed `.aikido/lock.json` version takes precedence over `.aikido/VERSION`,
+  then the header. Invalid installed metadata fails rather than falling back.
+  If the legacy project header is absent, the `.aikido/hard_points/ai-kido.md`
+  header is used when present.
+  Legacy `-LLM` / `-LIGHT` suffixes and non-breaking hyphens are normalized.
+  Otherwise the first exact `> **Version**:` line wins.
   Extraction before `|` and removal of ASCII spaces are retained;
   tabs/CR are retained for nonempty versions.
-  No semver validation. Success prints one version plus newline, exit 0;
+  Installed metadata must be a version; legacy headers retain their textual
+  extraction rules. Success prints one version plus newline, exit 0;
   missing/non-regular files report `❌ File not found: PATH` on stderr, exit 1.
 - Node CLI entry points receive explicit arguments and return an exit status;
   no shell wrapper is required. Node missing: explicit stderr, exit 127; Node
@@ -127,3 +135,9 @@ Exact equivalence is claimed only for the characterized textual fixtures and
 C-locale project sorting, not arbitrary filesystem races, binary data or
 non-C collation. Tests use isolated Node fixtures and do not execute historical
 shell implementations.
+
+## Execution contract
+
+1. Preview every write and apply it only after the user's confirmation (with the plan ID when a script gives one).
+2. If a required tool, runtime, file or permission is missing, stop before writing and report `blocked`.
+3. Answer in short Markdown citing the files used; for an agent caller, return one JSON `task-result/1` object ([contract](../../../.aikido/hard_points/system/orchestrator/contract.schema.json)).

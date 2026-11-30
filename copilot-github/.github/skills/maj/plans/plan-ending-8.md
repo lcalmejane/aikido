@@ -5,13 +5,14 @@
 
 ## Objective and inputs
 
-Copy approved mappings and supported root configuration from TARGET to SOURCE:
-`.roo/commands/`, `.claude/commands/`, `.claude/agents/`, `AGENTS.md`,
-`CLAUDE.md`, `commands_list.md`, `agents_list.md`, `skills_list.md`, and
-optional `.roomodes`. Direction is TARGET → SOURCE. `README.md` is not copied.
+Copy approved mappings and supported root configuration from TARGET to SOURCE.
+The engine's `MAPPING_DIRS` and `ROOT_FILES` data lists define the supported
+paths. They describe deployment data, not the current execution host; do not
+infer host identity or permissions from their names. Only paths in those lists
+are copied.
 
 Use the Node.js 24+ engine
-`SOURCE/prompts/hard_points/system/maj/scripts/maj-node-migration.mjs`.
+`SOURCE/.aikido/hard_points/system/maj/scripts/maj-node-migration.mjs`.
 The host must use process calls with argument arrays and check each exit code;
 do not use shell, pipelines, or generated wrappers.
 
@@ -34,9 +35,9 @@ destination before replacement, copies only supported files, and never deletes
 unrelated files.
 
 ```text
-node /canonical/source/prompts/hard_points/system/maj/scripts/maj-node-migration.mjs deploy-commands --quiet /canonical/target /canonical/source
-node /canonical/source/prompts/hard_points/system/maj/scripts/maj-node-migration.mjs deploy-agents --quiet /canonical/target /canonical/source
-node /canonical/source/prompts/hard_points/system/maj/scripts/maj-node-migration.mjs deploy-root-files --quiet /canonical/target /canonical/source
+node /canonical/source/.aikido/hard_points/system/maj/scripts/maj-node-migration.mjs deploy-commands --quiet /canonical/target /canonical/source
+node /canonical/source/.aikido/hard_points/system/maj/scripts/maj-node-migration.mjs deploy-agents --quiet /canonical/target /canonical/source
+node /canonical/source/.aikido/hard_points/system/maj/scripts/maj-node-migration.mjs deploy-root-files --quiet /canonical/target /canonical/source
 ```
 
 Destination backups use unique `.bak.<timestamp>` names. Inspect the backups
@@ -51,18 +52,18 @@ are non-blocking but must be reported. A nonzero exit means validation could
 not complete and is blocking.
 
 ```text
-node /canonical/source/prompts/hard_points/system/maj/scripts/maj-node-migration.mjs validate-deployment --quiet /canonical/target /canonical/source
+node /canonical/source/.aikido/hard_points/system/maj/scripts/maj-node-migration.mjs validate-deployment --quiet /canonical/target /canonical/source
 ```
 
 ## Phase 5 – Log
 
 The host records SOURCE, TARGET, counts, validation result, and backup guidance
-in a unique phase-8 log under `SOURCE/prompts/spec/logs/`. Pass the log text as
+in a unique phase-8 log under `SOURCE/.aikido/spec/logs/`. Pass the log text as
 the Node process's stdin (not through a shell) to `write-log`. A nonzero exit
 is blocking; accept the reported path only after exit 0.
 
 ```text
-node /canonical/source/prompts/hard_points/system/maj/scripts/maj-node-migration.mjs write-log --quiet /canonical/source
+node /canonical/source/.aikido/hard_points/system/maj/scripts/maj-node-migration.mjs write-log --quiet /canonical/source
 ```
 
 ## Outcome and limits

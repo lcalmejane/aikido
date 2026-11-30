@@ -14,7 +14,7 @@ Run `ending-6-validation.mjs list SOURCE` to identify critical paths. A
 nonzero exit is reported as a warning. Then prepare the validation context:
 
 ```text
-node /canonical/source/prompts/hard_points/system/maj/scripts/ending-6-validation.mjs prepare /canonical/source
+node /canonical/source/.aikido/hard_points/system/maj/scripts/ending-6-validation.mjs prepare /canonical/source
 ```
 
 Exit 0 returns a unique private directory path. A nonzero exit means status
@@ -31,15 +31,15 @@ no dispatch was possible. Recognized outcomes are `OK`, `KO`, `UNKNOWN`, and
 `MANUAL`.
 
 ```text
-node /canonical/source/prompts/hard_points/system/maj/scripts/ending-6-validation.mjs analyze /private/validation-run-directory
+node /canonical/source/.aikido/hard_points/system/maj/scripts/ending-6-validation.mjs analyze /private/validation-run-directory
 ```
 
 The host records the outcome and validation directory/mode using
-`create-log.mjs` at a unique path under `SOURCE/prompts/spec/logs/`. Log failure
+`create-log.mjs` at a unique path under `SOURCE/.aikido/spec/logs/`. Log failure
 is a warning and does not change the result.
 
 ```text
-node /canonical/source/prompts/hard_points/system/maj/scripts/create-log.mjs /canonical/source/prompts/spec/logs/phase-6-unique.log "Plan Ending-6 : Final Compliance Validation" "Status: UNKNOWN; Validation directory or mode: MANUAL"
+node /canonical/source/.aikido/hard_points/system/maj/scripts/create-log.mjs /canonical/source/.aikido/spec/logs/phase-6-unique.log "Plan Ending-6 : Final Compliance Validation" "Status: UNKNOWN; Validation directory or mode: MANUAL"
 ```
 
 This phase is non-blocking. Missing or ambiguous reports remain `UNKNOWN`;

@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 import { auditCli } from './check-cli.mjs';
 import { loadCatalog } from './catalog.mjs';
 import { detectHosts } from './host-detect.mjs';
-import { HOSTS, LOCK_PATH } from './lock.mjs';
+import { HOSTS, LOCK_PATH, currentHosts } from './lock.mjs';
 import { writeTransaction } from './bootstrap-plan.mjs';
 import { toolInventoryEnvironment } from './features.mjs';
 
@@ -56,6 +56,7 @@ export function readHostState(root) {
   try { state = JSON.parse(previous.toString('utf8')); } catch (error) {
     throw new Error(`Cannot read ${HOST_STATE_PATH}: ${error.message}`);
   }
+  if (state) state.hosts = currentHosts(state.hosts);
   if (state?.schemaVersion !== 1 || !Array.isArray(state.hosts) || state.hosts.some((id) => !HOSTS.includes(id))) {
     throw new Error(`Invalid ${HOST_STATE_PATH}: expected schemaVersion 1 and a list of known host ids`);
   }
@@ -81,7 +82,7 @@ function lockHosts(root) {
   if (!existsSync(path)) return [];
   try {
     const lock = JSON.parse(readFileSync(path, 'utf8'));
-    return Array.isArray(lock.hosts) ? lock.hosts.filter((id) => HOSTS.includes(id)) : [];
+    return Array.isArray(lock.hosts) ? currentHosts(lock.hosts).filter((id) => HOSTS.includes(id)) : [];
   } catch {
     return [];
   }

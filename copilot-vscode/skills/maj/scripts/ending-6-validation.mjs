@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isMainModule } from './ending-1-report-state.mjs';
 
-const critical = ['prompts/hard_points/', 'prompts/gen/', 'AGENTS.md', 'CLAUDE.md', '.roomodes'];
+const critical = ['.aikido/hard_points/', '.aikido/gen/', 'AGENTS.md', 'CLAUDE.md', '.roomodes'];
 const rootOf = source => {
   const root = realpathSync(source);
   if (!statSync(root).isDirectory()) throw new Error(`Not a project directory: ${source}`);
@@ -25,13 +25,13 @@ export function criticalPaths(source) {
 
 export function prepareValidation(source, temp = tmpdir()) {
   const root = rootOf(source);
-  const agent = join(root, 'prompts/hard_points/agents/agent-aikido-validator.md');
+  const agent = join(root, '.aikido/hard_points/agents/agent-aikido-validator.md');
   const stat = statIfPresent(agent);
   if (!stat) return null;
   if (!stat.isFile()) throw new Error(`Invalid validator agent: ${agent}`);
   const directory = mkdtempSync(join(temp, 'aikido-validation-'));
   const context = `# AI-KIDO final validation\n\nProject: ${root}\n\n`
-    + `Validate the changed files against ${join(root, 'prompts/hard_points/ai-kido.md')}.\n`
+    + `Validate the changed files against ${join(root, '.aikido/hard_points/ai-kido.md')}.\n`
     + `Write a detailed report to ${join(directory, 'report.md')} and a summary to ${join(directory, 'summary.txt')}.\n`
     + 'The summary must contain exactly OK or KO on a line by itself. Do not mark incomplete validation OK.\n';
   writeFileSync(join(directory, 'context.md'), context, { flag: 'wx', mode: 0o600 });

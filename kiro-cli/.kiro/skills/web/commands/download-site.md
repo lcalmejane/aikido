@@ -1,14 +1,15 @@
 ---
 name: download-site
-description: Downloads a website and converts its content to Markdown
+description: Downloads a website and converts its content to Markdown Do NOT use for searching the Web or downloading outside the requested prefix.
 category: web
+hosts: all
 ---
 
 # Command: /download-site
 
 ## Description
 
-Recursively downloads the content of a website using `wget`, then converts all HTML files to Markdown format with `pandoc`. The content is stored in `prompts/hard_points/web/<site-name>`.
+Recursively downloads the content of a website using `wget`, then converts all HTML files to Markdown format with `pandoc`. The content is stored in `.aikido/hard_points/web/<site-name>`.
 
 > **HTTP/HTTPS retrieval**: wget honors robots.txt; the command writes local Markdown/media. Public accessibility does not itself authorize reuse.
 
@@ -30,7 +31,7 @@ Recursively downloads the content of a website using `wget`, then converts all H
 
 1. Validates the provided parameters (URL and depth are required)
 2. Checks stable Node.js 24+ and executable `wget` and `pandoc` before effects
-3. Creates a unique private staging directory under `prompts/hard_points/web/`
+3. Creates a unique private staging directory under `.aikido/hard_points/web/`
 4. Downloads the site with `wget`:
    - Recursive up to the specified depth
    - Converts links for local navigation
@@ -43,11 +44,12 @@ Recursively downloads the content of a website using `wget`, then converts all H
 ### Direct engine invocation
 
 ```text
-node prompts/hard_points/system/web/script/download_site.mjs <url> <depth> [prefix]
+node .aikido/hard_points/system/web/script/download_site.mjs <url> <depth> [prefix] [--out directory]
 ```
 
 The former `download_site.sh` entry point has been removed. Call the Node
-engine directly instead.
+engine directly instead. For an installed skill, pass `--out` with the project
+output directory outside the skill; existing destinations are never overwritten.
 
 ## Output
 
@@ -59,7 +61,7 @@ Number of HTML files to convert: 15
 Converted: example.com/index.html -> example.com/index.md
 Published: example.com/index.md
 ...
-Download and conversion complete: /path/to/prompts/hard_points/web/
+Download and conversion complete: /path/to/.aikido/hard_points/web/
 ```
 
 ### Failure
@@ -139,7 +141,7 @@ The following file types are automatically excluded from the download:
 ## Output Structure
 
 ```
-prompts/hard_points/web/
+.aikido/hard_points/web/
 └── example.com/
     ├── index.md
     ├── about.md
@@ -154,7 +156,7 @@ prompts/hard_points/web/
 - **Limits**: Use low depths (1-3) to avoid downloading entire sites
 - **robots.txt compliance**: The script respects site exclusion rules
 - **Performance**: Conversion may take time depending on the number of pages
-- **Storage**: Files are stored persistently in `prompts/hard_points/web/`
+- **Storage**: Files are stored persistently in `.aikido/hard_points/web/`
 - **Media**: Extracted images and media are placed in `*_media/` subdirectories
 
 ## Intentional migration changes and limits
@@ -194,3 +196,9 @@ prompts/hard_points/web/
 2. **Content analysis**: Extract website content for analysis by an LLM
 3. **Archiving**: Save a static version of a website
 4. **Knowledge base**: Integrate web content into the AI-KIDO Memory Bank
+
+## Execution contract
+
+1. Preview every write and apply it only after the user's confirmation (with the plan ID when a script gives one).
+2. If a required tool, runtime, file or permission is missing, stop before writing and report `blocked`.
+3. Answer in short Markdown citing the files used; for an agent caller, return one JSON `task-result/1` object ([contract](../../../../.aikido/hard_points/system/orchestrator/contract.schema.json)).

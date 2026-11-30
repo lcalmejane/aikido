@@ -1,6 +1,6 @@
 ---
 name: aikido-tasks
-description: "Use when creating, launching, scheduling, stopping, deleting or tracking AI-KIDO task cards and workflows, with or without Tatami Core Agent."
+description: "Use when creating, launching, scheduling, stopping, deleting or tracking AI-KIDO task cards and workflows, with or without Tatami Core Agent. Do NOT use for Memory Bank documents or editing the Task Store JSON directly."
 ---
 
 ## Cowork execution boundary
@@ -13,7 +13,7 @@ For `/aikido:init-aikido` without an installed lock, first choose STANDARD, LIGH
 
 If a required path, tool, runtime or permission is unavailable, stop before writing and report `AIKIDO_COWORK_UNAVAILABLE` with the missing prerequisite. Do not install dependencies, change permissions or claim success to bypass the restriction. Never write into the plugin cache. These are prompt instructions, not a host-enforced sandbox.
 
-When the project has `.aikido/lock.json`, prefer its installed `prompts/hard_points/` source. Otherwise read the bundled source at `${CLAUDE_PLUGIN_ROOT}/payload/prompts/hard_points/system/aikido-tasks/SKILL.md`. Never write into the plugin cache.
+When the project has `.aikido/lock.json`, prefer its installed `.aikido/hard_points/` source. Otherwise read the bundled source at `${CLAUDE_PLUGIN_ROOT}/payload/.aikido/hard_points/system/aikido-tasks/SKILL.md`. Never write into the plugin cache.
 
 
 # AI-KIDO Tasks and Workflows
@@ -44,17 +44,25 @@ which needs an execution host. `--local` forces local operation.
 | Move waiting local cards to the Core Agent | `task sync --confirm` |
 
 Keep prompts in private files outside the checkout. Launching requires an explicit
-user request. Confirm with the user before `delete` and `sync`.
+user request. Before any change (`launch`, `schedule`, `stop`, `resume`, `delete`, `sync`),
+show a preview (`task show <id>`, `task list`) and get the user's confirmation.
+If the `aikido` CLI and the installed `task.mjs` (Node 24+) are both unavailable, stop and report it; do not edit card files by hand.
 
 ## Workflows
 
 `workflow list|show <id>`, `workflow save --file <draft.json>`,
 `workflow delete <id> --confirm`, `workflow sync`. Method templates live in
-`prompts/hard_points/workflows/` (read-only), project templates in
-`prompts/gen/workflows/`. Details: [task store contract](../task-store/task-store.md).
+`.aikido/hard_points/workflows/` (read-only), project templates in
+`.aikido/gen/workflows/`. Details: [task store contract](../task-store/task-store.md).
 
 ## Remote Core Agent
 
 `task config core-agent show|set|clear`. Pass the token with `--token-env <VARIABLE>`
 or `--token-file <file>`, never as a value. Environment alternative:
 `AIKIDO_CORE_AGENT_URL`, `AIKIDO_CORE_AGENT_TOKEN`, `AIKIDO_CORE_AGENT_PROJECT`.
+
+## Execution contract
+
+1. Preview every write and apply it only after the user's confirmation (with the plan ID when a script gives one).
+2. If a required tool, runtime, file or permission is missing, stop before writing and report `blocked`.
+3. Answer in short Markdown citing the files used; for an agent caller, return one JSON `task-result/1` object ([contract](references/contract.schema.json)).

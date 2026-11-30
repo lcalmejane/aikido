@@ -1,0 +1,19 @@
+# Task Store CLI commands
+
+Loaded on demand from [SKILL.md](../SKILL.md). Run from the Task Store directory.
+
+- `node <task-store-dir>/task.mjs task store init|doctor|reconcile`
+- `node <task-store-dir>/task.mjs task workflow create|update|register|validate|list|show ...`
+- `node <task-store-dir>/task.mjs host status` shows whether Tatami Core Agent is used; `workflow save|delete|sync` and card commands then go through it, otherwise they work locally.
+- `node <task-store-dir>/task.mjs plan import --source <workspace-relative-plan-path> [--workflow <id> --workflow-version <version>]`
+- `node <task-store-dir>/task.mjs plan import --source <workspace-relative-plan-path> --confirm-create --expected-sha256 <reviewed-source-hash> --expected-workflow-sha256 <reviewed-workflow-hash>`
+- `node <task-store-dir>/task.mjs plan import --plan-id <id> --revision <reviewed-revision> --confirm-instantiate`
+- `node <task-store-dir>/task.mjs task plan create|list|show|update|instantiate ...`
+- `node <task-store-dir>/task.mjs task create|list|show|update|link|transition|accept ...`
+- `node <task-store-dir>/task.mjs task schedule <id> --at <ISO-with-offset> --timezone <IANA> --revision <n>`
+- `node <task-store-dir>/task.mjs task schedule-result <id> --file <host-outcome.json> --revision <n>`
+- `node <task-store-dir>/task.mjs task host-command prepare-create --file <private-submission.json> --service-file <authenticated-descriptor.json>`
+- `node <task-store-dir>/task.mjs task host-command prepare-schedule --file <private-submission.json> --service-file <authenticated-descriptor.json> --task-file <actual-host-result.json> [--task-id <id>]`
+- `node <task-store-dir>/task.mjs task run --due` (preview only)
+- `node <task-store-dir>/task.mjs task pause|resume|cancel|archive|restore ...`
+- `node <task-store-dir>/task.mjs task purge-preview`, then `purge --confirm-token <token>`

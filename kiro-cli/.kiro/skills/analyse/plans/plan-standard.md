@@ -1,6 +1,6 @@
 # Generic Analysis Plan - Standard (Depth 2)
 
-> **Version**: 1.0 | **Date**: 2025-12-10 | **Type**: Analysis Plan | **Nature**: Generic | **Depth**: 2 - Standard
+> **Version**: 1.6.0 | **Date**: 2025-12-10 | **Type**: Analysis Plan | **Nature**: Generic | **Depth**: 2 - Standard
 
 ## 📋 Overview
 
@@ -110,13 +110,13 @@ Expected output:
 
 Parallel Memory Bank + Code search for standard analysis:
 
-Memory Bank (/prompts/gen/):
+Memory Bank (/.aikido/gen/):
 - Documented architecture concepts
 - Documented stack techniques
 - Documented process use cases
 - Business terms glossary
 
-Source Code (outside /prompts/):
+Source Code (outside /.aikido/):
 - Actually implemented architecture
 - Actually used technical stack
 - Actually coded processes
@@ -141,13 +141,19 @@ Expected output:
 **Hierarchy strategy** : INVESTIGATION scenario
 - Code (implementation) > Config (operational) > Docs (intentional) > Memory Bank (historical)
 
+**Specialized prompt** : Evaluate the detected contradictions using the INVESTIGATION hierarchy.
+Return the chosen source of truth, evidence and unresolved conflicts as JSON.
+
 ### RACI Classification (If enabled)
 
-**Condition** : RACI structure enabled in /prompts/hard_points/
+**Condition** : RACI structure enabled in /.aikido/hard_points/
 
 **Agent** : `agent-aikido-raci-delegator`
 
 **Mapping** : Complete classification of extracted documents by domain and role
+
+**Specialized prompt** : Classify the extracted documents by domain and RACI role.
+Return proposed locations and any ambiguous classifications as JSON.
 
 ### Automatic Population (If accepted)
 
@@ -156,6 +162,9 @@ Expected output:
 **Agent** : `agent-aikido-bank-populate`
 
 **Strategy** : Capitalization from code/docs/config with expert personas
+
+**Specialized prompt** : Populate the accepted gaps from the verified code, documentation
+and configuration. Preserve existing context and report changes and unresolved gaps as JSON.
 
 ### Final Validation (Mandatory)
 
@@ -167,6 +176,9 @@ Expected output:
 - Rule 7: Balancing (3-7 children, ≤ 4 levels)
 - Frontmatter present and valid
 - Correct location according to RACI
+
+**Specialized prompt** : Validate the resulting documents against the strict rules above.
+Return JSON with violations, affected paths and validation status; do not silently repair them.
 
 ## 📊 Extraction Strategy
 
@@ -530,8 +542,8 @@ The standard plan is ideal for:
 - **Lower depth plan** : `plan-survol.md` (depth 1)
 - **Higher depth plan** : `plan-approfondi.md` (depth 3)
 - **Main agents** : explore-code, explore-all, truth-evaluator, raci-delegator, bank-populate, validator
-- **Command** : `prompts/hard_points/commands/analyse-project.md`
-- **AI-KIDO documentation** : `prompts/hard_points/ai-kido.md`
+- **Command** : `.aikido/hard_points/commands/analyse-project.md`
+- **AI-KIDO documentation** : `.aikido/hard_points/ai-kido.md`
 
 ---
 *Standard plan created on 2025-12-10 for /analyse-project*

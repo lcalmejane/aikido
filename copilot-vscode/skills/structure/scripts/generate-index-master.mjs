@@ -55,7 +55,7 @@ function groupBy(entries, keyFor) {
 export function generateMaster(root) {
   assert(Number(process.versions.node.split('.')[0]) >= 24, 'Node.js 24 or newer is required');
   root = realpathSync(root);
-  const base = join(root, 'prompts/hard_points/system/structure');
+  const base = join(root, '.aikido/hard_points/system/structure');
   const indices = join(base, 'indices');
   const { entries, snapshots } = readEntries(root);
   const expected = new Map(entries.map(([path, id]) => [path, id]));

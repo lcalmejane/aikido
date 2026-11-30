@@ -1,6 +1,6 @@
 # Architecture V3.1 - Hash-Based ID Normalization
 
-> **Version**: 3.1 | **Date**: 2025-12-09 | **Status**: Specification
+> **Version**: 1.6.0 | **Date**: 2025-12-09 | **Status**: Specification
 >
 > Major evolution from V3.0: Normalization via hash-based IDs for deduplication and O(1) performance.
 
@@ -64,9 +64,9 @@ of the Node implementation.
 **Examples**:
 
 ```
-prompts/hard_points/commands/init-aikido.md           → 7f8a3c4b2e1d
-prompts/gen/personas/agent-indexer.md → 9b3e5f1a8c2d
-prompts/hard_points/ai-kido.md         → 4d6c1a9f3e7b
+.aikido/hard_points/commands/init-aikido.md           → 7f8a3c4b2e1d
+.aikido/gen/personas/agent-indexer.md → 9b3e5f1a8c2d
+.aikido/hard_points/ai-kido.md         → 4d6c1a9f3e7b
 ```
 
 ### Key Properties
@@ -100,7 +100,7 @@ of the Node implementation.
 ### Directory Structure
 
 ```
-prompts/hard_points/system/structure/
+.aikido/hard_points/system/structure/
 ├── index.json                              # Master index (hash tables + routing)
 ├── indices/
 │   ├── by-id/                             # ⭐ SINGLE SOURCE OF TRUTH
@@ -216,7 +216,7 @@ ID: 4d6c1a9f3e7b → batch: index-id-4.json
   "routing": {
     "description": "Hash-based ID routing in O(1) - Calculate ID then direct lookup",
     "examples": {
-      "find_by_path": "prompts/gen/personas/agent.md → hash(path) → ID 9b3e5f1a → by-id/index-id-9.json",
+      "find_by_path": ".aikido/gen/personas/agent.md → hash(path) → ID 9b3e5f1a → by-id/index-id-9.json",
       "find_by_name": "agent.md → by-alphabetical → ID 9b3e5f1a → by-id/index-id-9.json",
       "direct_by_id": "ID 9b3e5f1a → extract first char '9' → by-id/index-id-9.json"
     }
@@ -243,7 +243,7 @@ ID: 4d6c1a9f3e7b → batch: index-id-4.json
   "files": {
     "7f8a3c4b2e1d": {
       "name": "init-aikido.md",
-      "path": "prompts/hard_points/commands/init-aikido.md",
+      "path": ".aikido/hard_points/commands/init-aikido.md",
       "type": "markdown",
       "icon": "📄",
       "size_bytes": 36065,
@@ -254,7 +254,7 @@ ID: 4d6c1a9f3e7b → batch: index-id-4.json
     },
     "7a2b4c6d8e9f": {
       "name": "analyse-aikido.md",
-      "path": "prompts/hard_points/commands/analyse-aikido.md",
+      "path": ".aikido/hard_points/commands/analyse-aikido.md",
       "type": "markdown",
       "icon": "📄",
       "size_bytes": 21418,
@@ -289,9 +289,9 @@ ID: 4d6c1a9f3e7b → batch: index-id-4.json
     "generated": "2025-12-09T22:45:16Z"
   },
   "paths": {
-    "prompts/hard_points/commands/init-aikido.md": "7f8a3c4b2e1d",
-    "prompts/hard_points/commands/analyse-aikido.md": "7a2b4c6d8e9f",
-    "prompts/hard_points/commands/maj-aikido.md": "7c3d5e7f9a1b"
+    ".aikido/hard_points/commands/init-aikido.md": "7f8a3c4b2e1d",
+    ".aikido/hard_points/commands/analyse-aikido.md": "7a2b4c6d8e9f",
+    ".aikido/hard_points/commands/maj-aikido.md": "7c3d5e7f9a1b"
   }
 }
 ```
@@ -352,7 +352,7 @@ ID: 4d6c1a9f3e7b → batch: index-id-4.json
       "files_count": 18,
       "ids": ["7f8a3c4b2e1d", "7a2b4c6d8e9f", "7c3d5e7f9a1b", "..."]
     },
-    "prompts/gen/personas": {
+    ".aikido/gen/personas": {
       "files_count": 12,
       "ids": ["9b3e5f1a8c2d", "9d4e6f2a9c3e", "..."]
     }
@@ -389,7 +389,7 @@ ID: 4d6c1a9f3e7b → batch: index-id-4.json
 
 ### Workflow 1: Query by Path (O(1) Direct)
 
-**Query**: "Find prompts/hard_points/commands/init-aikido.md"
+**Query**: "Find .aikido/hard_points/commands/init-aikido.md"
 
 **V3.1 Process (optimized)**:
 
@@ -433,7 +433,7 @@ of the Node implementation.
 
 ### Workflow 3: Incremental Update (OPTIMIZED)
 
-**Trigger**: File modified "prompts/gen/personas/agent-new.md"
+**Trigger**: File modified ".aikido/gen/personas/agent-new.md"
 
 **V3.1 Process**:
 

@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "host": "copilot-cowork",
+  "suites": "distribution/evals/baseline/<id>.json",
+  "skills": {
+    "aikido-analyse": [
+      "skill-analyse",
+      "command-create-analyse-plan",
+      "command-validate-analyse-plan"
+    ],
+    "aikido-atx": [
+      "skill-aikido-atx"
+    ],
+    "aikido-createur": [
+      "command-create-persona",
+      "command-create-command",
+      "command-create-skill",
+      "command-compile-agent-from-use",
+      "command-list-command"
+    ],
+    "aikido-deps": [
+      "skill-aikido-deps",
+      "command-aikido-deps-check"
+    ],
+    "aikido-maj": [
+      "skill-maj",
+      "command-maj-aikido"
+    ],
+    "aikido-memory-bank": [
+      "agent-agent-aikido-helper"
+    ],
+    "aikido-optimize": [
+      "skill-optimize",
+      "command-optimize-command-with-aikido-agents"
+    ],
+    "aikido-orchestrator": [
+      "skill-orchestrator"
+    ],
+    "aikido-projet": [
+      "command-init-aikido",
+      "command-init-glossaire",
+      "command-init-raci-aikido",
+      "command-learn",
+      "command-check-truth",
+      "command-analyse-project",
+      "command-analyse-aikido",
+      "command-show-plan",
+      "command-aikido-plan-task"
+    ],
+    "aikido-refactoring": [
+      "skill-refactoring"
+    ],
+    "aikido-search": [
+      "skill-search",
+      "command-create-search-plan",
+      "command-validate-search-plan"
+    ],
+    "aikido-structure": [
+      "skill-structure",
+      "command-reindex-projet",
+      "command-clean-index"
+    ],
+    "aikido-task-store": [
+      "skill-task-store",
+      "command-aikido-import-plan"
+    ],
+    "aikido-tasks": [
+      "skill-aikido-tasks",
+      "command-aikido-show-tasks",
+      "command-aikido-launch-task",
+      "command-aikido-schedule-task",
+      "command-aikido-stop-task",
+      "command-aikido-resume-task",
+      "command-aikido-delete-task",
+      "command-aikido-sync-tasks",
+      "command-aikido-core-agent-config"
+    ],
+    "aikido-web": [
+      "skill-web",
+      "command-download-site"
+    ],
+    "aikido-workflow": [
+      "skill-aikido-workflow",
+      "command-aikido-show-workflow",
+      "command-aikido-create-workflow",
+      "command-workflow-new",
+      "command-workflow-edit",
+      "command-workflow-test",
+      "command-workflow-score",
+      "command-workflow-publish"
+    ]
+  },
+  "trustAndSafety": [
+    "every Skill description states when not to use it (Do NOT use)",
+    "no script writes into its own Skill folder (packed runtime refuses it)",
+    "destructive commands keep their preview and plan-ID confirmation (copied verbatim)",
+    "no Skill depends on network access or on another Skill folder"
+  ]
+}

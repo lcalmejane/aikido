@@ -4,8 +4,8 @@ import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, wr
 import { dirname, join } from 'node:path';
 import { linearStates, readWorkflowMarkdown, renderWorkflow, validateWorkflow, WORKFLOW_SCHEMA } from './workflow.mjs';
 
-export const HARD_POINT_WORKFLOWS = 'prompts/hard_points/workflows';
-export const PROJECT_WORKFLOWS = 'prompts/gen/workflows';
+export const HARD_POINT_WORKFLOWS = '.aikido/hard_points/workflows';
+export const PROJECT_WORKFLOWS = '.aikido/gen/workflows';
 const FALLBACK_WORKFLOWS = '.tatami/workflows';
 const DIRECTORIES = [HARD_POINT_WORKFLOWS, PROJECT_WORKFLOWS, FALLBACK_WORKFLOWS];
 export const BUILTIN_WORKFLOW_IDS = ['automatic', 'analysis', 'implementation', 'automatic-with-approval', 'analysis-with-approval', 'implementation-with-approval'];
@@ -29,7 +29,7 @@ function locate(workspace, id) {
 }
 const fileOf = (workspace, directory, id, version) => join(workspace, directory, id, `${version}.workflow.md`);
 const read = (workspace, directory, id, version) => readWorkflowMarkdown(readFileSync(fileOf(workspace, directory, id, version), 'utf8')).definition;
-const writeDirectory = workspace => plainDirectory(join(workspace, 'prompts')) ? PROJECT_WORKFLOWS : FALLBACK_WORKFLOWS;
+const writeDirectory = workspace => plainDirectory(join(workspace, '.aikido')) ? PROJECT_WORKFLOWS : FALLBACK_WORKFLOWS;
 
 const labelOf = label => typeof label === 'string' ? label : label?.en ?? Object.values(label ?? {})[0] ?? '';
 function summary(definition, directory) {

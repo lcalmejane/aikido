@@ -1,13 +1,13 @@
 ---
 name: refactoring
-description: "Use when refactoring or mass-editing a codebase or the Memory Bank: choose the cheapest deterministic route (existing tool, generic Node engine, temporary script outside Git, or direct edit), split large file sets into wide batches, and report only short ok/failure results."
+description: "Use when refactoring or mass-editing a codebase or the Memory Bank: choose the cheapest deterministic route (existing tool, generic Node engine, temporary script outside Git, or direct edit), split large file sets into wide batches, and report only short ok/failure results. Do NOT use for changes that need editorial judgement on many files without a reviewed plan."
 ---
 
 # Refactoring - System Skill
 
 Runtime: Node.js 24+ (`.mjs`, no dependency), per the
-[Default Tooling Standard](../../../prompts/hard_points/system/Skills.md#default-tooling-standard-nodejs).
-Used by [`agent-aikido-refactoring`](../../../prompts/hard_points/agents/agent-aikido-refactoring.md).
+[Default Tooling Standard](../../../.aikido/hard_points/system/Skills.md#default-tooling-standard-nodejs).
+Used by [`agent-aikido-refactoring`](../../../.aikido/hard_points/agents/agent-aikido-refactoring.md).
 
 ## Goal
 
@@ -18,15 +18,15 @@ context: pass counts, batch ids and short samples.
 ## Step 0 - Capabilities (once per task, never assumed)
 
 - **RTK**: follow the runtime gate in
-  [check-cli](../../../prompts/hard_points/commands/check-cli.md#rtk-detection-for-command-optimization).
+  [check-cli](../../../.aikido/hard_points/commands/check-cli.md#rtk-detection-for-command-optimization).
   When ON, use it only for shell output nobody parses; never for the engine's JSON.
 - **Kimono**: follow the
-  [capability gate](../../../prompts/hard_points/system/search/SKILL.md#kimono-capability-gate) to locate
+  [capability gate](../../../.aikido/hard_points/system/search/SKILL.md#kimono-capability-gate) to locate
   call sites, then verify exact text with native reads. Fall back explicitly.
-- **Scope first**: apply [scope-first](../../../prompts/hard_points/system/search/scope-first.md); state paths,
+- **Scope first**: apply [scope-first](../../../.aikido/hard_points/system/search/scope-first.md); state paths,
   extensions and exclusions before any search or plan.
 - **Swarm / parallel workers**: only as described in
-  [swarm.md](../../../prompts/hard_points/system/orchestrator/swarm.md), selected from verified executor tools.
+  [swarm.md](../../../.aikido/hard_points/system/orchestrator/swarm.md), selected from verified executor tools.
 
 ## Step 1 - Choose the route (stop at the first that fits)
 
@@ -43,7 +43,7 @@ sub-agents (Step 4), never to a script that guesses.
 
 ## Step 2 - Engine commands
 
-`node prompts/hard_points/system/refactoring/scripts/refactor.mjs <command> --root <project> [options]`
+`node .aikido/hard_points/system/refactoring/scripts/refactor.mjs <command> --root <project> [options]`
 
 Every command prints one JSON object and exits nonzero unless `status` is `ok`
 (`stale`, `partial`, `error` are failures). State is stored outside the
@@ -77,7 +77,7 @@ project's own tests.
    predicate and the pure `transform`.
 2. Run it without `--apply` first (dry-run default) and read the counters.
 3. Run with `--apply`, then re-run: a second run must change nothing.
-4. Delete the script once accepted. Never commit it or place it in `prompts/`.
+4. Delete the script once accepted. Never commit it or place it in `.aikido/`.
 
 ## Step 4 - Batches and sub-agents
 
@@ -93,7 +93,7 @@ project's own tests.
   paths with a code, never logs or diffs.
 - The coordinator owns integration and acceptance: re-run the project's
   tests/linter, then `report`. Follow the
-  [orchestrator contract](../../../prompts/hard_points/system/orchestrator/SKILL.md) when a plan is exchanged.
+  [orchestrator contract](../../../.aikido/hard_points/system/orchestrator/SKILL.md) when a plan is exchanged.
 
 ## Step 5 - Safety and acceptance
 
@@ -101,8 +101,15 @@ project's own tests.
   publish unasked.
 - `plan` before `apply`; `apply --dry-run` for large scopes; apply batch by
   batch when risk is high.
+- Show the dry-run counters and plan ID and get explicit confirmation before the first real `apply`.
 - A `stale` result means someone changed a file: re-plan, do not force.
 - Accept only after the project's checks pass; otherwise `rollback`.
 - Report: route chosen, scope, files/matches/batches, applied/remaining,
   failures, checks run, RTK/Kimono/Swarm status (ON/OFF/unknown with reason).
   Do not claim token savings that were not measured.
+
+## Execution contract
+
+1. Preview every write and apply it only after the user's confirmation (with the plan ID when a script gives one).
+2. If a required tool, runtime, file or permission is missing, stop before writing and report `blocked`.
+3. Answer in short Markdown citing the files used; for an agent caller, return one JSON `task-result/1` object ([contract](../../../.aikido/hard_points/system/orchestrator/contract.schema.json)).

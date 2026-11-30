@@ -7,7 +7,7 @@ import {
 import { basename, dirname, join, parse, resolve, sep } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { isPrivateTaskStoreLocation } from '../../structure/scripts/lib/private-task-store.mjs';
+import { isPrivateTaskStoreLocation } from '../_shared/structure/scripts/lib/private-task-store.mjs';
 
 const ROOT_FILES = Object.freeze([
   'AGENTS.md', 'CLAUDE.md', 'commands_list.md', 'agents_list.md',
@@ -17,7 +17,8 @@ const MAPPING_DIRS = Object.freeze({
   commands: ['.roo/commands', '.claude/commands'],
   agents: ['.claude/agents'],
 });
-const RESERVED_PROMPT_DIRS = new Set(['gen', 'hard_points', 'spec']);
+// .aikido/ also holds the installer state: a MULTI project may not take those names.
+const RESERVED_PROMPT_DIRS = new Set(['gen', 'hard_points', 'spec', 'state', 'lock', 'backups', 'backup', 'tasks', 'scripts']);
 
 export function requireNode24() {
   const major = Number(process.versions.node.split('.')[0]);
@@ -97,8 +98,8 @@ function projectRoot(path) {
 }
 
 function promptsDirectory(root, { create = false } = {}) {
-  const prompts = join(root, 'prompts');
-  const found = maybeDirectory(prompts, 'prompts');
+  const prompts = join(root, '.aikido');
+  const found = maybeDirectory(prompts, '.aikido');
   if (found) return found;
   if (!create) throw new Error(`Missing prompts directory: ${prompts}`);
   return ensureDirectory(prompts, { create: true });
@@ -128,7 +129,7 @@ function projectNames(root, supplied = []) {
     if (unique.has(key)) throw new Error(`Duplicate project name: ${name}`);
     unique.add(key);
     result.push(name);
-    const directory = join(root, 'prompts', name);
+    const directory = join(root, '.aikido', name);
     maybeDirectory(directory, `project ${name}`);
   }
   return result;
@@ -170,7 +171,7 @@ function writeExclusive(path, content) {
 export function writePhaseLog(sourceDir, content) {
   requireNode24();
   const root = projectRoot(sourceDir);
-  const logs = ensureDirectory(join(root, 'prompts', 'spec', 'logs'), { create: true });
+  const logs = ensureDirectory(join(root, '.aikido', 'spec', 'logs'), { create: true });
   const stem = `phase-8-${timestamp()}.log`;
   for (let attempt = 0; attempt < 64; attempt++) {
     const name = attempt ? `phase-8-${timestamp()}-${attempt}.log` : stem;
@@ -186,7 +187,7 @@ export function writePhaseLog(sourceDir, content) {
 }
 
 function indexPath(root, projectName) {
-  const base = projectName ? join(root, 'prompts', projectName) : join(root, 'prompts');
+  const base = projectName ? join(root, '.aikido', projectName) : join(root, '.aikido');
   if (projectName) ensureDirectory(base, { create: true });
   else promptsDirectory(root);
   return join(base, 'index.md');
@@ -198,7 +199,7 @@ export function generateMonoIndex(sourceDir = '.') {
   const output = indexPath(root);
   const content = `# AI-KIDO Knowledge Base
 
-> **Version**: 1.3 | **Entry Point**: \`/prompts/index.md\` (UNIFIED since V1.3)
+> **Version**: 1.3 | **Entry Point**: \`/.aikido/index.md\` (UNIFIED since V1.3)
 
 This file is the **SINGLE entry point** of the AI‑KIDO project **Truth Tables**.
 
@@ -233,7 +234,7 @@ function globalMultiIndex(names) {
   const list = names.map((name) => `- **[${name}](${name}/index.md)** : Entry point of project ${name}`).join('\n');
   return `# AI-KIDO Knowledge Base – Multi-Projet
 
-> **Version**: 1.3 | **Type**: MULTI-PROJECT | **Entry Point**: \`/prompts/index.md\`
+> **Version**: 1.3 | **Type**: MULTI-PROJECT | **Entry Point**: \`/.aikido/index.md\`
 
 This file is the **global entry point** for an AI‑KIDO **multi-project** environment.
 

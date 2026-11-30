@@ -12,8 +12,8 @@ import { inspect, publishBatches } from './generate-index-by-path.mjs';
 const prefixes = '0123456789abcdef';
 const excludedNames = new Set(['.git', 'node_modules', 'dist', 'build', '.next', '.nuxt',
   '.cache', 'coverage', '.nyc_output', 'temp']);
-const indexRoot = 'prompts/hard_points/system/structure/indices';
-const master = 'prompts/hard_points/system/structure/index.json';
+const indexRoot = '.aikido/hard_points/system/structure/indices';
+const master = '.aikido/hard_points/system/structure/index.json';
 const compare = (a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b));
 
 function excluded(path, name) {
@@ -116,7 +116,7 @@ function metadata(root, path) {
     const [icon, type, extension] = category(path, name);
     let checkStatus = 'N/A';
     if (binary) checkStatus = '❌ binary';
-    else if (path.startsWith('prompts/') && ['md', 'mdx'].includes(extension)) {
+    else if (path.startsWith('.aikido/') && ['md', 'mdx'].includes(extension)) {
       checkStatus = hasLastCheck ? '✅' : startsFrontmatter ? '⚠️ no-lastcheck' : '❌ no-header';
     }
     return { name, path, type, icon, size_bytes: bytes, lines: binary ? 0 : lines,

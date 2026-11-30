@@ -1,0 +1,76 @@
+---
+name: aikido-tasks
+description: "Use when creating, launching, scheduling, stopping, deleting or tracking AI-KIDO task cards and workflows, with or without Tatami Core Agent. Do NOT use for Memory Bank documents or editing the Task Store JSON directly."
+license: MIT (c) 2025-2026 aikido.fr, see LICENSE.txt
+metadata:
+  category: productivity
+  icon: TaskListLtr
+  plugin: aikido
+  source: "AI-KIDO 1.6.0 system skill aikido-tasks; commands aikido-show-tasks, aikido-launch-task, aikido-schedule-task, aikido-stop-task, aikido-resume-task, aikido-delete-task, aikido-sync-tasks, aikido-core-agent-config"
+---
+
+# AI-KIDO Tasks and Workflows
+
+Drive cards and workflows only through `aikido task ...`, or the installed
+`task-store/task.mjs` with Node 24+. Never edit card or workflow files by hand.
+Start with `aikido task host status` to see which modules are present.
+
+## Modules are optional
+
+Each command detects Tatami Core Agent on every run. A card is handled where it
+lives: Core Agent cards are piloted on the Core Agent, local cards stay local.
+Without a Core Agent everything keeps working locally, except launching work,
+which needs an execution host. `--local` forces local operation.
+
+## Cards
+
+| Goal | Command |
+|---|---|
+| List, inspect, history | `task list`, `task show <id>`, `task events <id>` |
+| Create or edit | `task create --file <json>`, `task update <id> --file <json>` |
+| Launch now | `task launch --prompt-file <file> [--title <t>] [--workflow <id>] [--agent <path>] [--target <id>]` |
+| Move a local card to the Core Agent and launch it | `task launch <id>` |
+| Schedule | `task schedule <id> --at <iso> [--timezone <tz>]`, `task unschedule <id>` |
+| Stop, pause, resume, cancel | `task stop <id>`, `task pause <id>`, `task resume <id>`, `task cancel <id>` |
+| Validate, close | `task accept <id> --accepted true`, `task done <id>` |
+| Archive, restore, delete | `task archive <id>`, `task restore <id>`, `task delete <id> --confirm` |
+| Move waiting local cards to the Core Agent | `task sync --confirm` |
+
+Keep prompts in private files outside the checkout. Launching requires an explicit
+user request. Before any change (`launch`, `schedule`, `stop`, `resume`, `delete`, `sync`),
+show a preview (`task show <id>`, `task list`) and get the user's confirmation.
+If the `aikido` CLI and the installed `task.mjs` (Node 24+) are both unavailable, stop and report it; do not edit card files by hand.
+
+## Workflows
+
+`workflow list|show <id>`, `workflow save --file <draft.json>`,
+`workflow delete <id> --confirm`, `workflow sync`. Method templates live in
+`.aikido/hard_points/workflows/` (read-only), project templates in
+`.aikido/gen/workflows/`. Details: [task store contract](.aikido/hard_points/system/task-store/task-store.md).
+
+## Remote Core Agent
+
+`task config core-agent show|set|clear`. Pass the token with `--token-env <VARIABLE>`
+or `--token-file <file>`, never as a value. Environment alternative:
+`AIKIDO_CORE_AGENT_URL`, `AIKIDO_CORE_AGENT_TOKEN`, `AIKIDO_CORE_AGENT_PROJECT`.
+
+## Execution contract
+
+1. Preview every write and apply it only after the user's confirmation (with the plan ID when a script gives one).
+2. If a required tool, runtime, file or permission is missing, stop before writing and report `blocked`.
+3. Answer in short Markdown citing the files used; for an agent caller, return one JSON `task-result/1` object ([contract](references/contract.schema.json)).
+
+## AI-KIDO commands served by this Skill
+
+The user asks in plain words; no slash command is typed.
+
+| Command | Purpose |
+|---|---|
+| [aikido-show-tasks](commands/aikido-show-tasks.md) | List or inspect private task cards without mutating their state. Do NOT use for changing a card state; use the task commands that mutate. |
+| [aikido-launch-task](commands/aikido-launch-task.md) | Launch an explicitly requested private task through a verified authenticated host action. Do NOT use for creating a plan, scheduling for later or resuming a waiting task. |
+| [aikido-schedule-task](commands/aikido-schedule-task.md) | Schedule an explicitly requested private task through a verified authenticated Core host action. Do NOT use for immediate launches or recurring cloud schedules outside the Task Store. |
+| [aikido-stop-task](commands/aikido-stop-task.md) | Stop a running private task, on the Core Agent when it runs there. Do NOT use for deleting a task or undoing work already done. |
+| [aikido-resume-task](commands/aikido-resume-task.md) | Resume a waiting task with a revision-checked state change. Do NOT use for starting a new task, retrying unknown effects blindly or bypassing a rejection acknowledgement. |
+| [aikido-delete-task](commands/aikido-delete-task.md) | Permanently delete a finished, cancelled or archived private task. Do NOT use for running or waiting tasks (stop them first) or editing card files. |
+| [aikido-sync-tasks](commands/aikido-sync-tasks.md) | Move waiting local cards to the Core Agent. Do NOT use for launching work or syncing running cards. |
+| [aikido-core-agent-config](commands/aikido-core-agent-config.md) | Show, save or clear the connection used to reach a remote Tatami Core Agent. Do NOT use for launching tasks or storing tokens in files; tokens stay in environment variables. |

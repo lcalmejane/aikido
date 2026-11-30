@@ -4,8 +4,8 @@
 
 ## Objective and inputs
 
-Generate or update the unified `/prompts/index.md` and, for MULTI projects,
-each `/prompts/{project}/index.md`. Inputs are canonical `SOURCE`,
+Generate or update the unified `/.aikido/index.md` and, for MULTI projects,
+each `/.aikido/{project}/index.md`. Inputs are canonical `SOURCE`,
 `PROJECT_TYPE` (`MONO` or `MULTI`), and for MULTI an explicit list of project
 directory names. The engine does not read the ending-1 report or TARGET.
 
@@ -16,7 +16,7 @@ a shell. Never infer success from output: check each process exit status.
 ## Phase 0 – Runtime and project type
 
 Confirm Node.js is version 24 or newer. Check SOURCE and the engine
-`SOURCE/prompts/hard_points/system/maj/scripts/maj-node-migration.mjs` as
+`SOURCE/.aikido/hard_points/system/maj/scripts/maj-node-migration.mjs` as
 existing regular non-symlink paths using host filesystem APIs. Missing/unsafe
 paths block the plan.
 
@@ -25,7 +25,7 @@ its first stdout line only after exit 0. Nonzero detection reports the engine
 diagnostic and blocks. Reject any type other than MONO/MULTI before writing.
 
 ```text
-node /canonical/source/prompts/hard_points/system/maj/scripts/detect-project-type.mjs detect /canonical/source
+node /canonical/source/.aikido/hard_points/system/maj/scripts/detect-project-type.mjs detect /canonical/source
 ```
 
 ## Phase 1 – Generate indexes
@@ -36,8 +36,8 @@ individual argument in the process argument array. On any nonzero exit,
 report the exact engine error/code and stop; do not continue to validation.
 
 ```text
-node /canonical/source/prompts/hard_points/system/maj/scripts/maj-node-migration.mjs generate-mono /canonical/source
-node /canonical/source/prompts/hard_points/system/maj/scripts/maj-node-migration.mjs generate-multi /canonical/source project-one project-two
+node /canonical/source/.aikido/hard_points/system/maj/scripts/maj-node-migration.mjs generate-mono /canonical/source
+node /canonical/source/.aikido/hard_points/system/maj/scripts/maj-node-migration.mjs generate-multi /canonical/source project-one project-two
 ```
 
 The engine regenerates the known V1.3 templates. Before replacing changed
@@ -53,14 +53,14 @@ names. A nonzero exit is blocking and its diagnostics identify the invalid or
 missing index. Do not report the plan as successful until validation returns 0.
 
 ```text
-node /canonical/source/prompts/hard_points/system/maj/scripts/maj-node-migration.mjs validate-indexes /canonical/source MONO
-node /canonical/source/prompts/hard_points/system/maj/scripts/maj-node-migration.mjs validate-indexes /canonical/source MULTI project-one project-two
+node /canonical/source/.aikido/hard_points/system/maj/scripts/maj-node-migration.mjs validate-indexes /canonical/source MONO
+node /canonical/source/.aikido/hard_points/system/maj/scripts/maj-node-migration.mjs validate-indexes /canonical/source MULTI project-one project-two
 ```
 
 ## Outputs and limits
 
-- MONO: `$SOURCE/prompts/index.md`.
-- MULTI: `$SOURCE/prompts/index.md` plus one index for every supplied project.
+- MONO: `$SOURCE/.aikido/index.md`.
+- MULTI: `$SOURCE/.aikido/index.md` plus one index for every supplied project.
 - Validation checks regular non-symlink files, expected mode markers, project
   indexes, and their links from the global index.
 - The engine preserves changed originals before replacement. Template

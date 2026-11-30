@@ -1,7 +1,7 @@
 # Technical Analysis Plan - Expert Full Audit
 
-> **Path**: `prompts/hard_points/system/analyse/plans/technique/audit-complet/`  
-> **Version**: 1.0 | **Date**: 2026-02-10 | **Type**: Analysis Plan
+> **Path**: `.aikido/hard_points/system/analyse/plans/technique/audit-complet/`  
+> **Version**: 1.6.0 | **Date**: 2026-02-10 | **Type**: Analysis Plan
 
 ## 📋 Overview
 
@@ -117,12 +117,12 @@ audits/
 
 | Agent | Phase | Role | Required |
 |-------|-------|------|----------|
-| [`agent-aikido-explore-code`](../../../../../../prompts/hard_points/agents/agent-aikido-explore-code.md) | 3.1 | Multi-repository source code scan | ✅ Yes |
-| [`agent-aikido-explore-all`](../../../../../../prompts/hard_points/agents/agent-aikido-explore-all.md) | 3.2 | Parallel Memory Bank + Code search | ✅ Yes (depth ≥4) |
-| [`agent-aikido-truth-evaluator`](../../../../../../prompts/hard_points/agents/agent-aikido-truth-evaluator.md) | Resolution | Resolution of doc vs code contradictions | If contradictions |
-| [`agent-aikido-raci-delegator`](../../../../../../prompts/hard_points/agents/agent-aikido-raci-delegator.md) | Classification | Document classification by domain | If RACI enabled |
-| [`agent-aikido-bank-populate`](../../../../../../prompts/hard_points/agents/agent-aikido-bank-populate.md) | Population | Automatic population of detected gaps | If gaps >3 |
-| [`agent-aikido-validator`](../../../../../../prompts/hard_points/agents/agent-aikido-validator.md) | Validation | AI-KIDO compliance validation | ✅ Yes |
+| [`agent-aikido-explore-code`](../../../../../../.aikido/hard_points/agents/agent-aikido-explore-code.md) | 3.1 | Multi-repository source code scan | ✅ Yes |
+| [`agent-aikido-explore-all`](../../../../../../.aikido/hard_points/agents/agent-aikido-explore-all.md) | 3.2 | Parallel Memory Bank + Code search | ✅ Yes (depth ≥4) |
+| [`agent-aikido-truth-evaluator`](../../../../../../.aikido/hard_points/agents/agent-aikido-truth-evaluator.md) | Resolution | Resolution of doc vs code contradictions | If contradictions |
+| [`agent-aikido-raci-delegator`](../../../../../../.aikido/hard_points/agents/agent-aikido-raci-delegator.md) | Classification | Document classification by domain | If RACI enabled |
+| [`agent-aikido-bank-populate`](../../../../../../.aikido/hard_points/agents/agent-aikido-bank-populate.md) | Population | Automatic population of detected gaps | If gaps >3 |
+| [`agent-aikido-validator`](../../../../../../.aikido/hard_points/agents/agent-aikido-validator.md) | Validation | AI-KIDO compliance validation | ✅ Yes |
 
 ## 📤 Output Format
 
@@ -209,9 +209,9 @@ This plan is best suited for:
 
 - **Full plan**: [`plan-expert.md`](plan-expert.md)
 - **Configuration**: [`config-example.yml`](config-example.yml)
-- **Main command**: [`/analyse-project`](../../../../../../prompts/hard_points/commands/analyse-project.md)
-- **AI-KIDO agents**: [`/agents/`](../../../../../../prompts/hard_points/agents)
-- **AI-KIDO documentation**: [`ai-kido.md`](../../../../../../prompts/hard_points/ai-kido.md)
+- **Main command**: [`/analyse-project`](../../../../../../.aikido/hard_points/commands/analyse-project.md)
+- **AI-KIDO agents**: [`/agents/`](../../../../../../.aikido/hard_points/agents)
+- **AI-KIDO documentation**: [`ai-kido.md`](../../../../../../.aikido/hard_points/ai-kido.md)
 
 ## 🔧 Customization
 
@@ -281,7 +281,7 @@ scope:
 
 Questions or issues? See:
 - Full documentation: [`plan-expert.md`](plan-expert.md)
-- AI-KIDO agents: [`/agents/`](../../../../../../prompts/hard_points/agents)
+- AI-KIDO agents: [`/agents/`](../../../../../../.aikido/hard_points/agents)
 - AI-KIDO issues: [GitHub Issues](https://github.com/lcalmejane/aikido/issues)
 
 ---

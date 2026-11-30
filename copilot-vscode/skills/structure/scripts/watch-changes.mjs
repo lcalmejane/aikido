@@ -20,9 +20,9 @@ const excludedNames = new Set([
   'node_modules', '.git', '.DS_Store', 'dist', 'build', '.cache', 'coverage',
   '.nyc_output', 'temp',
 ]);
-const generatedIndex = 'prompts/hard_points/system/structure/index.json';
-const generatedIndices = 'prompts/hard_points/system/structure/indices';
-const cacheRelative = 'prompts/spec/system/structure/cache';
+const generatedIndex = '.aikido/hard_points/system/structure/index.json';
+const generatedIndices = '.aikido/hard_points/system/structure/indices';
+const cacheRelative = '.aikido/spec/system/structure/cache';
 
 function requireNode24() {
   const major = Number(process.versions.node.split('.')[0]);
@@ -106,12 +106,12 @@ export function isGitIgnored(gitIgnore, path) {
 
 export function classifyFile(path) {
   const normalized = path.replaceAll('\\', '/').replace(/^\/+/, '');
-  if (/^prompts\/gen\/concepts\//.test(normalized)) return 'memory_bank_concepts';
-  if (/^prompts\/gen\/techniques\//.test(normalized)) return 'memory_bank_techniques';
-  if (/^prompts\/gen\/use_cases\//.test(normalized)) return 'memory_bank_use_cases';
-  if (/^prompts\/gen\/personas\//.test(normalized)) return 'memory_bank_personas';
-  if (/^prompts\/hard_points\//.test(normalized)) return 'hard_points';
-  if (normalized === 'prompts/index.md') return 'main_index';
+  if (/^\.aikido\/gen\/concepts\//.test(normalized)) return 'memory_bank_concepts';
+  if (/^\.aikido\/gen\/techniques\//.test(normalized)) return 'memory_bank_techniques';
+  if (/^\.aikido\/gen\/use_cases\//.test(normalized)) return 'memory_bank_use_cases';
+  if (/^\.aikido\/gen\/personas\//.test(normalized)) return 'memory_bank_personas';
+  if (/^\.aikido\/hard_points\//.test(normalized)) return 'hard_points';
+  if (normalized === '.aikido/index.md') return 'main_index';
   if (normalized === 'AGENTS.md') return 'agents_config';
   if (/^\.roo\//.test(normalized)) return 'roo_config';
   if (/^\.claude\//.test(normalized)) return 'claude_config';
@@ -316,6 +316,9 @@ export function watchProject(root, options, log, dependencies = {}) {
       return;
     }
 
+    // Windows reports a watched directory as modified when a child changes: the child has its own event,
+    // and an ignored child must not trigger a rebuild.
+    if (directory && event === 'MODIFY' && watchers.has(path)) return;
     if (directory && event !== 'DELETE') {
       try {
         attachDirectory(path);

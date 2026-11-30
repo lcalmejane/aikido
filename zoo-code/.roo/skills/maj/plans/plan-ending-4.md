@@ -15,7 +15,7 @@ detector fails, report its error and stop. Reject an invalid type before
 validation.
 
 ```text
-node /canonical/source/prompts/hard_points/system/maj/scripts/detect-project-type.mjs detect /canonical/source
+node /canonical/source/.aikido/hard_points/system/maj/scripts/detect-project-type.mjs detect /canonical/source
 ```
 
 ## Phase 1 – Run validation
@@ -27,7 +27,7 @@ failure; 2 indicates invalid invocation or operational error. Capture and
 retain the original status and diagnostics.
 
 ```text
-node /canonical/source/prompts/hard_points/system/maj/scripts/ending-4-run-validation.mjs /canonical/source MONO
+node /canonical/source/.aikido/hard_points/system/maj/scripts/ending-4-run-validation.mjs /canonical/source MONO
 ```
 
 ## Phase 2 – Diagnose failures
@@ -37,18 +37,18 @@ SOURCE and type. A diagnostic failure is a warning; it must not overwrite or
 clear the original validation failure.
 
 ```text
-node /canonical/source/prompts/hard_points/system/maj/scripts/ending-4-diagnostic-structure.mjs /canonical/source MONO
+node /canonical/source/.aikido/hard_points/system/maj/scripts/ending-4-diagnostic-structure.mjs /canonical/source MONO
 ```
 
 ## Phase 3 – Log and gate
 
 The host records project type, SOURCE, original validation status/code, and
 the validator path in a uniquely named file under
-`SOURCE/prompts/spec/logs/`, using `create-log.mjs`. Logging is best effort;
+`SOURCE/.aikido/spec/logs/`, using `create-log.mjs`. Logging is best effort;
 report its failure without changing the validation result.
 
 ```text
-node /canonical/source/prompts/hard_points/system/maj/scripts/create-log.mjs /canonical/source/prompts/spec/logs/phase-4-unique.log "Plan Ending-4 : Structure Validation" "Project type: MONO; Status: SUCCESS; Exit code: 0"
+node /canonical/source/.aikido/hard_points/system/maj/scripts/create-log.mjs /canonical/source/.aikido/spec/logs/phase-4-unique.log "Plan Ending-4 : Structure Validation" "Project type: MONO; Status: SUCCESS; Exit code: 0"
 ```
 
 Only exit 0 from validation permits continuation to ending-5. On failure,

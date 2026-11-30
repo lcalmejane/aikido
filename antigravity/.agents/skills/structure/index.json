@@ -76,7 +76,7 @@
   "routing": {
     "description": "Hash-based ID routing en O(1) - Calcul ID puis lookup direct",
     "examples": {
-      "find_by_path": "prompts/gen/personas/agent.md → hash(path) → ID → extract first char → by-id/index-id-X.json",
+      "find_by_path": ".aikido/gen/personas/agent.md → hash(path) → ID → extract first char → by-id/index-id-X.json",
       "find_by_name": "agent.md → by-alphabetical → ID → by-id/index-id-X.json",
       "direct_by_id": "ID → extract first char → by-id/index-id-X.json (O(1))"
     }

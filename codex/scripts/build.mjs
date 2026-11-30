@@ -1,15 +1,18 @@
 #!/usr/bin/env node
 import { createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
 import {
-  existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync,
+  existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync,
 } from 'node:fs';
 import { dirname, join, posix, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   HOSTS, isPrivateTaskStorePath, isPrivateTaskStorePathWithin, isPrivateTaskStoreRoot, isSafeRelativePath,
 } from '../lib/lock.mjs';
-import { loadCatalog } from '../lib/catalog.mjs';
+import { appliesToHost, hostSkills, loadCatalog, parseHostsField } from '../lib/catalog.mjs';
+import { bundleManifest, buildBundles } from './bundle-skills.mjs';
+import {
+  CONTRACT_SOURCE, CONTRACT_TARGET, contractTarget, localizeContract,
+} from '../lib/skill-contract.mjs';
 import { NODE_BASELINE } from '../lib/node-runtime.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -19,14 +22,99 @@ const COMMAND_DELIVERY = new Set([
   'native-plugin-prompt',
   'native-skill-command',
   'fallback-skill',
+  'bundled-skill',
+  'rule-file',
+  'entry-skill',
   'unverified',
 ]);
-const AGENT_FORMATS = new Set(['claude-plugin', 'copilot', 'codex', 'kiro', 'antigravity', 'roomodes']);
+const AGENT_FORMATS = new Set(['claude-plugin', 'copilot', 'codex', 'kiro', 'antigravity', 'roomodes', 'devin', 'cursor', 'opencode']);
 const PLUGIN_AGENT_FORMATS = new Set(['claude-plugin']);
+// T10: a LIGHT project receives the kernels only; detailed references stay readable in the package.
+export const KERNEL_ONLY_EXCLUDED = (path) => /\/references\//.test(path) || path === '.aikido/hard_points/ai-kido_details.md';
+const PACKAGING = new Set(['native-commands', 'skill-per-command', 'bundles', 'rules', 'skills']);
 const CAPABILITIES = ['read', 'write', 'shell', 'delegate'];
-const PRIVATE_BOUNDARY_RUNTIME = [
-  'prompts/hard_points/system/structure/scripts/lib/private-task-store.mjs',
+export const PRIVATE_BOUNDARY_RUNTIME = [
+  '.aikido/hard_points/system/structure/scripts/lib/private-task-store.mjs',
 ];
+export const REFERENCE_PAYLOAD = [
+  '.aikido/hard_points/system/optimize/eval-run.mjs',
+  '.aikido/hard_points/agents/references/agent-aikido-balancer-reporting.md',
+  '.aikido/hard_points/agents/references/agent-aikido-balancer-strategy.md',
+  '.aikido/hard_points/agents/references/agent-aikido-bank-populate-integration.md',
+  '.aikido/hard_points/agents/references/agent-aikido-bank-populate-workflow.md',
+  '.aikido/hard_points/agents/references/agent-aikido-doc-header-operations.md',
+  '.aikido/hard_points/agents/references/agent-aikido-doc-header-reporting.md',
+  '.aikido/hard_points/agents/references/agent-aikido-fusion-merge.md',
+  '.aikido/hard_points/agents/references/agent-aikido-maj-md-index-reporting.md',
+  '.aikido/hard_points/agents/references/agent-aikido-maj-md-index-strategy.md',
+  '.aikido/hard_points/agents/references/agent-aikido-raci-delegator-classification.md',
+  '.aikido/hard_points/agents/references/explore-bank-legacy.md',
+  '.aikido/hard_points/commands/references/check-cli-hosts.md',
+  '.aikido/hard_points/commands/references/create-analyse-plan-template.md',
+  '.aikido/hard_points/commands/references/create-search-plan-template.md',
+  '.aikido/hard_points/commands/references/maj-package-update.md',
+  '.aikido/hard_points/commands/references/maj-source-selection.md',
+  '.aikido/hard_points/commands/references/optimize-command-agents.md',
+  '.aikido/hard_points/system/maj/plans/release-index.md',
+];
+export const SOURCE_EXPORT_EXTRAS = [
+  '.aikido/hard_points/system/optimize/eval-run.test.mjs',
+];
+// OP6/C1/O1: a skill import that leaves its directory (`../<other>/...`) is packaged once under the
+// skill's `_shared/`, mirroring the system layout so shared modules keep their own relative imports.
+const SYSTEM_SOURCE = '.aikido/hard_points/system';
+const RELATIVE_IMPORT = /(\bfrom\s+|\bimport\s*\(\s*)(['"])(\.{1,2}\/[^'"]+)\2/g;
+
+function sharedSource(dependency, exists) {
+  if (!dependency.startsWith('../') || dependency.startsWith('../../')) return null;
+  const source = `${SYSTEM_SOURCE}/${dependency.slice('../'.length)}`;
+  return exists(source) ? source : null;
+}
+
+const readRepoSource = (source) => (existsSync(join(REPO, source)) ? readFileSync(join(REPO, source), 'utf8') : null);
+
+// Adds the modules imported by already-shared modules until the set is closed. `read` returns a
+// source's text or null (check-cli reads the project's canonical copy, the build reads this repository).
+export function closeSharedModules(shared, read = readRepoSource) {
+  const pending = [...shared];
+  while (pending.length) {
+    const [destination, source] = pending.pop();
+    if (!source.endsWith('.mjs')) continue;
+    const text = read(source);
+    if (text === null) continue;
+    for (const [, , , specifier] of text.matchAll(RELATIVE_IMPORT)) {
+      const target = posix.normalize(posix.join(posix.dirname(source), specifier));
+      if (!target.startsWith(`${SYSTEM_SOURCE}/`)) continue;
+      const next = `_shared/${target.slice(SYSTEM_SOURCE.length + 1)}`;
+      if (shared.has(next)) continue;
+      shared.set(next, target);
+      pending.push([next, target]);
+    }
+  }
+  return shared;
+}
+
+export const PLAN_VALIDATION_MODULES = [
+  ['_shared/plan-validation/validate.mjs', '.aikido/hard_points/system/plan-validation/validate.mjs'],
+  ['_shared/structure/scripts/git-ignore.mjs', '.aikido/hard_points/system/structure/scripts/git-ignore.mjs'],
+  ['_shared/structure/scripts/lib/private-task-store.mjs',
+    '.aikido/hard_points/system/structure/scripts/lib/private-task-store.mjs'],
+];
+
+export function packageSkillImports(contents, suffix, shared, exists = (source) => existsSync(join(REPO, source))) {
+  if (!suffix.endsWith('.mjs')) return contents;
+  const text = contents.toString('utf8');
+  return text.replace(/(\bfrom\s+)(['"])(\.\.\/[^'"]+)\2/g, (match, from, quote, specifier) => {
+    const dependency = posix.normalize(posix.join(posix.dirname(suffix), specifier));
+    const source = sharedSource(dependency, exists);
+    if (!source) return match;
+    const destination = `_shared/${dependency.slice('../'.length)}`;
+    shared.set(destination, source);
+    let local = posix.relative(posix.dirname(suffix), destination);
+    if (!local.startsWith('.')) local = `./${local}`;
+    return `${from}${quote}${local}${quote}`;
+  });
+}
 const CANONICAL_TOOLS = {
   Read: 'read', Grep: 'read', Glob: 'read',
   Edit: 'write', Write: 'write',
@@ -41,6 +129,7 @@ const HOST_TOOLS = {
   antigravity: {
     read: ['view_file', 'grep_search'], write: ['replace_file_content'], shell: ['run_command'], delegate: ['invoke_subagent'],
   },
+  devin: { read: ['read', 'grep', 'glob'], write: ['edit'], shell: ['exec'], delegate: [] },
   roomodes: { read: ['read'], write: ['edit'], shell: ['command'], delegate: [] },
 };
 
@@ -80,18 +169,22 @@ function listFiles(directory) {
 }
 
 function trackedPayload(catalog) {
-  const tracked = execFileSync('git', ['ls-files', '-z', '--', 'prompts/hard_points', 'LICENSE', 'TRADEMARK.md'], {
-    cwd: REPO,
-    encoding: 'utf8',
-  }).split('\0').filter(Boolean).filter((path) => !path.endsWith('.test.mjs'))
-    .filter((path) => !isPrivateTaskStorePath(path))
-    .filter((path) => existsSync(join(REPO, path))).sort();
+  const manifest = JSON.parse(readFileSync(join(REPO, 'distribution/payload-files.json'), 'utf8'));
+  if (manifest.schemaVersion !== 1 || !Array.isArray(manifest.files)
+      || manifest.files.some((path) => typeof path !== 'string' || !isSafeRelativePath(path)
+        || isPrivateTaskStorePath(path)
+        || (!path.startsWith('.aikido/hard_points/') && path !== 'LICENSE' && path !== 'TRADEMARK.md'))
+      || new Set(manifest.files).size !== manifest.files.length
+      || manifest.files.some((path, index) => index > 0 && manifest.files[index - 1] >= path)) {
+    throw new Error('Invalid distribution payload file manifest');
+  }
+  for (const path of manifest.files) assertSourcePath(path, 'file');
+  const tracked = manifest.files.filter((path) => !path.endsWith('.test.mjs'));
   const commandSources = catalog.commands.map((command) => command.source);
-  const paths = [...new Set([...tracked, ...commandSources, ...PRIVATE_BOUNDARY_RUNTIME])].sort();
-  const hardPoints = paths.filter((path) => path.startsWith('prompts/hard_points/'));
-  // Include catalog command sources even when newly added and not yet tracked;
-  // all other payload files remain the tracked hard_points tree and legal notices.
-  const legal = paths.filter((path) => !path.startsWith('prompts/hard_points/'));
+  const paths = [...new Set([...tracked, ...commandSources, ...PRIVATE_BOUNDARY_RUNTIME, ...REFERENCE_PAYLOAD])].sort();
+  const hardPoints = paths.filter((path) => path.startsWith('.aikido/hard_points/'));
+  // Include new catalog sources and explicit runtime references before Git tracking.
+  const legal = paths.filter((path) => !path.startsWith('.aikido/hard_points/'));
   if (hardPoints.length === 0 || legal.length !== 2 || !paths.includes('LICENSE') || !paths.includes('TRADEMARK.md')) {
     throw new Error(`Unexpected tracked payload closure: ${hardPoints.length} hard points and ${legal.length} other files`);
   }
@@ -121,7 +214,15 @@ export function validateCatalog(catalog) {
 
   for (const command of catalog.commands ?? []) {
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(command.name ?? '')) errors.push(`Invalid command name: ${command.name}`);
-    try { assertSourcePath(command.source, 'file'); } catch (error) { errors.push(error.message); }
+    try {
+      const text = readFileSync(assertSourcePath(command.source, 'file'), 'utf8');
+      const declared = text.match(/^---\r?\n[\s\S]*?^hosts:\s*(.+?)\s*$/m)?.[1];
+      const header = declared ? parseHostsField(declared) : null;
+      if (!header) errors.push(`${command.name}: command header needs hosts:`);
+      else if (JSON.stringify(header) !== JSON.stringify(command.hosts ?? ['all'])) {
+        errors.push(`${command.name}: catalog hosts ${JSON.stringify(command.hosts ?? ['all'])} differ from header ${JSON.stringify(header)}`);
+      }
+    } catch (error) { errors.push(error.message); }
   }
   for (const skill of catalog.systemSkills ?? []) {
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(skill.name ?? '')) errors.push(`Invalid system skill name: ${skill.name}`);
@@ -150,7 +251,23 @@ export function validateCatalog(catalog) {
     for (const property of ['commandWrapperSource', 'agentWrapperSource', 'agentWrapperSuffix', 'agentConfiguration']) {
       if (property in host) errors.push(`${hostId}: ${property} is obsolete; wrappers are generated from canonical sources`);
     }
-    if (host.enabled && !AGENT_FORMATS.has(host.agentFormat)) errors.push(`${hostId}: enabled hosts need a known agentFormat`);
+    if (host.enabled && !PACKAGING.has(host.packaging)) errors.push(`${hostId}: enabled hosts need a known packaging`);
+    if ((host.packaging === 'bundles') !== (host.commandDelivery === 'bundled-skill')) {
+      errors.push(`${hostId}: bundles packaging and bundled-skill delivery go together`);
+    }
+    if (host.maxFilesPerSkill !== undefined && !(Number.isInteger(host.maxFilesPerSkill) && host.maxFilesPerSkill > 2)) {
+      errors.push(`${hostId}: maxFilesPerSkill must be an integer above 2`);
+    }
+    if ((host.packaging === 'rules') !== (host.commandDelivery === 'rule-file')) {
+      errors.push(`${hostId}: rules packaging and rule-file delivery go together`);
+    }
+    if ((host.packaging === 'skills') !== (host.commandDelivery === 'entry-skill')) {
+      errors.push(`${hostId}: skills packaging and entry-skill delivery go together`);
+    }
+    for (const name of host.systemSkills ?? []) {
+      if (!catalog.systemSkills.some((skill) => skill.name === name)) errors.push(`${hostId}: unknown system skill ${name}`);
+    }
+    if (host.enabled && !host.noAgents && !['bundles', 'rules', 'skills'].includes(host.packaging) && !AGENT_FORMATS.has(host.agentFormat)) errors.push(`${hostId}: enabled hosts need a known agentFormat`);
     if (host.agentFormat && (!host.agentTarget || !isSafeRelativePath(host.agentTarget))) {
       errors.push(`${hostId}: generated agents need a safe agentTarget`);
     }
@@ -163,7 +280,7 @@ export function validateCatalog(catalog) {
       }
       if (host.projectCommandFiles) errors.push(`${hostId}: plugin commands must not also be copied into the project`);
     }
-    if (host.enabled && host.commandDelivery !== 'unverified' && !host.commandTarget) {
+    if (host.enabled && !['unverified', 'rule-file', 'entry-skill'].includes(host.commandDelivery) && !host.commandTarget) {
       errors.push(`${hostId}: enabled command delivery needs commandTarget`);
     }
     for (const property of ['projectCommandFiles', 'projectSystemSkillFiles', 'projectAgentFiles']) {
@@ -184,6 +301,9 @@ export function validateCatalog(catalog) {
             || !['native-command', 'native-prompt', 'native-plugin-prompt', 'native-skill-command', 'fallback-skill'].includes(surface.delivery))) {
           errors.push(`${hostId}: workspace.commands needs a supported layout and delivery`);
         }
+        if (surface.legacyTargets && (!Array.isArray(surface.legacyTargets) || surface.legacyTargets.some((path) => !isSafeRelativePath(path)))) {
+          errors.push(`${hostId}: workspace.${surfaceName}.legacyTargets must be safe relative paths`);
+        }
         if (surfaceName === 'commands' && surface.layout === 'file'
           && !/^\.[a-z]+(?:\.[a-z]+)*$/.test(surface.suffix ?? '')) {
           errors.push(`${hostId}: workspace command files need a dot-prefixed suffix`);
@@ -202,7 +322,7 @@ export function validateCatalog(catalog) {
         }
       }
     }
-    if (host.enabled && host.commandDelivery !== 'unverified' && !/^\.[a-z]+(?:\.[a-z]+)*$/.test(host.commandSuffix ?? '')) {
+    if (host.enabled && !['unverified', 'rule-file', 'entry-skill'].includes(host.commandDelivery) && !/^\.[a-z]+(?:\.[a-z]+)*$/.test(host.commandSuffix ?? '')) {
       if (host.commandDelivery === 'native-command' || host.commandDelivery === 'native-prompt'
         || host.commandDelivery === 'native-plugin-prompt') {
         errors.push(`${hostId}: commandSuffix must be a dot-prefixed extension`);
@@ -224,22 +344,28 @@ function commandDescription(source, name) {
   return (description ?? `Run the AI-KIDO ${name} command`).replaceAll('\\', '\\\\').replaceAll('"', '\\"');
 }
 
-const SEARCH_POLICY = 'Before searching, apply `prompts/hard_points/system/search/SKILL.md#kimono-capability-gate`: '
+const SEARCH_POLICY = 'Before searching, apply `.aikido/hard_points/system/search/SKILL.md#kimono-capability-gate`: '
   + 'prefer Kimono only when its tools are actually exposed to this executor; keep native search for verification or explicit fallback. '
   + 'Never assume parent MCP tools are inherited or widen tool permissions.\n';
+
+// Commands delivered as Skills stay user-invoked, with the field each host documents.
+export function explicitSkill(surface, text) {
+  const field = { 'disable-model-invocation': 'disable-model-invocation: true', triggers: 'triggers:\n  - user' }[surface?.explicitInvocation];
+  return field ? text.replace(/^(---\n[\s\S]*?\n)---\n/, (_, head) => `${head}${field}\n---\n`) : text;
+}
 
 export function canonicalCommandWrapper(command, sourceText, invocation = `/${command.name}`) {
   return `---\nname: ${command.name}\ndescription: "${commandDescription(sourceText, command.name)}"\n---\n\n`
     + `# ${invocation}\n\n`
     + `Read and execute \`${command.source}\` from the initialized project's AI-KIDO Memory Bank.`
-    + `\n\nRun the AI-KIDO bootstrap first if this project has no \`prompts/hard_points/\` directory.\n\n${SEARCH_POLICY}`;
+    + `\n\nRun the AI-KIDO bootstrap first if this project has no \`.aikido/hard_points/\` directory.\n\n${SEARCH_POLICY}`;
 }
 
 export function nativeCommandWrapper(command, sourceText) {
   return `---\ndescription: "${commandDescription(sourceText, command.name)}"\n---\n\n`
     + `# /${command.name}\n\n`
     + `Read and execute \`${command.source}\` from the initialized project's AI-KIDO Memory Bank.`
-    + `\n\nRun the AI-KIDO bootstrap first if this project has no \`prompts/hard_points/\` directory.\n\n${SEARCH_POLICY}`;
+    + `\n\nRun the AI-KIDO bootstrap first if this project has no \`.aikido/hard_points/\` directory.\n\n${SEARCH_POLICY}`;
 }
 
 export function agentProfile(agent, sourceRoot = REPO) {
@@ -279,20 +405,20 @@ function hostTools(format, profile) {
 
 function agentInstructions(profile, format) {
   const collaborationSource = format === 'claude-plugin' && !profile.projectSource
-    ? 'When using the bundled role, read `${CLAUDE_PLUGIN_ROOT}/payload/prompts/hard_points/system/orchestrator/swarm.md`; '
-      + 'for a project-pinned role use `prompts/hard_points/system/orchestrator/swarm.md`.'
-    : 'Read `prompts/hard_points/system/orchestrator/swarm.md` when delegating or receiving a collaboration brief.';
+    ? 'When using the bundled role, read `${CLAUDE_PLUGIN_ROOT}/payload/.aikido/hard_points/system/orchestrator/swarm.md`; '
+      + 'for a project-pinned role use `.aikido/hard_points/system/orchestrator/swarm.md`.'
+    : 'Read `.aikido/hard_points/system/orchestrator/swarm.md` when delegating or receiving a collaboration brief.';
   const collaboration = `${collaborationSource} Consider useful Swarm parallelism and peer/relay communication `
     + 'only with verified executor tools. Retain context for permitted same-task follow-ups; clean reuse requires '
     + 'a real verified host reset, otherwise use a fresh worker. Never widen this role\'s permissions.\n';
   const source = format === 'claude-plugin'
     ? profile.projectSource
       ? `Read \`${profile.source}\` from this project's AI-KIDO Memory Bank. Run the AI-KIDO bootstrap first if this `
-        + 'project has no `prompts/hard_points/` directory.'
+        + 'project has no `.aikido/hard_points/` directory.'
       : `When the project has \`.aikido/lock.json\`, read \`${profile.source}\` from the project. Otherwise read the bundled `
         + `\`\${CLAUDE_PLUGIN_ROOT}/payload/${profile.source}\`. Never write into the plugin cache.`
     : `Read \`${profile.source}\` from this project's AI-KIDO Memory Bank. Run the AI-KIDO bootstrap first if this `
-      + 'project has no `prompts/hard_points/` directory.';
+      + 'project has no `.aikido/hard_points/` directory.';
   const scope = format === 'codex'
     ? `\n\nStay within these capabilities: ${profile.capabilities.join(', ')}.`
       + `${profile.capabilities.includes('write') ? '' : ' Do not edit files.'}`
@@ -325,15 +451,35 @@ export function agentWrapper(format, profile, profiles = []) {
     const availableAgents = profiles
       .filter((candidate) => candidate.name !== profile.name && !candidate.topLevelOnly)
       .map((candidate) => candidate.name);
-    const toolsSettings = profile.capabilities.includes('delegate') || profile.inheritTools
-      ? `toolsSettings:\n  subagent:\n${yamlList('availableAgents', availableAgents.map((agent) => JSON.stringify(agent))).trimEnd().replace(/^/gm, '    ')}\n`
+    // Kiro CLI V3 / IDE 1.0 ignore the 2.x toolsSettings: only the listed subagents may be called, and
+    // the rule grants nothing by itself (deny everything else, never allow silently).
+    const permissions = profile.capabilities.includes('delegate') || profile.inheritTools
+      ? `permissions:\n  rules:\n    - capability: subagent\n      match:\n        - "*"\n${yamlList('exclude', availableAgents.map((agent) => JSON.stringify(agent))).trimEnd().replace(/^/gm, '      ')}\n      effect: deny\n`
       : '';
-    return `---\n${name}${tools}${resources}${toolsSettings}---\n\n${body}`;
+    return `---\n${name}${tools}${resources}${permissions}---\n\n${body}`;
   }
   if (format === 'antigravity') {
     const subagent = profile.topLevelOnly ? 'subagent: false\n' : 'subagent: true\n';
     return `---\n${name}${yamlList('tools', hostTools(format, profile))}`
       + `mainAgent: true\n${subagent}commandExecutionPolicy: sandbox\n---\n\n${body}`;
+  }
+  if (format === 'devin') {
+    const tools = profile.inheritTools ? '' : yamlList('allowed-tools', hostTools(format, profile));
+    const nesting = profile.inheritTools || profile.capabilities.includes('delegate') ? 'max-nesting: 1\n' : '';
+    return `---\n${name}${tools}${nesting}---\n\n${body}`;
+  }
+  if (format === 'cursor') {
+    const readonly = !profile.inheritTools && !['write', 'shell'].some((item) => profile.capabilities.includes(item));
+    return `---\n${name}model: inherit\n${readonly ? 'readonly: true\n' : ''}---\n\n${body}`;
+  }
+  if (format === 'opencode') {
+    // Stable OpenCode 1.x ignores the V2 `permissions` list, which left every tool allowed; V2 translates
+    // this map. A file must not mix both. Only missing capabilities are denied, nothing is granted.
+    const denied = profile.inheritTools ? [] : [['write', 'edit'], ['shell', 'bash'], ['delegate', 'task']]
+      .filter(([capability]) => !profile.capabilities.includes(capability)).map(([, action]) => action);
+    const rules = denied.map((action) => `  ${action}: deny\n`).join('');
+    return `---\ndescription: ${JSON.stringify(profile.description)}\nmode: ${profile.topLevelOnly ? 'primary' : 'all'}\n`
+      + `${rules ? `permission:\n${rules}` : ''}---\n\n${body}`;
   }
   if (format === 'codex') {
     return `name = ${JSON.stringify(profile.name)}\ndescription = ${JSON.stringify(profile.description)}\n`
@@ -469,7 +615,7 @@ function claudePluginReadme(version) {
 function claudePluginSkill(skill, contents) {
   const filename = `${skill.source}/SKILL.md`;
   const guidance = `When the project has \`.aikido/lock.json\`, prefer its installed `
-    + `\`prompts/hard_points/\` source. Otherwise read the bundled source at `
+    + `\`.aikido/hard_points/\` source. Otherwise read the bundled source at `
     + `\`\${CLAUDE_PLUGIN_ROOT}/payload/${filename}\`. Never write into the plugin cache.\n\n`;
   const frontmatter = contents.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n/);
   if (frontmatter) return `${frontmatter[0]}${guidance}${contents.slice(frontmatter[0].length)}`;
@@ -512,7 +658,7 @@ export function buildDistribution({
   outDir,
   catalog = loadCatalog(),
   sourceRevision = 'uncommitted',
-  version = '1.5.0-dev',
+  version = catalog.version,
 }) {
   const errors = validateCatalog(catalog);
   if (errors.length) throw new Error(`Invalid distribution catalog:\n${errors.join('\n')}`);
@@ -575,6 +721,7 @@ export function buildDistribution({
       const packagePath = `payload/${entry.path}`;
       writeUnique(packagePath, entry.contents, 'payload');
       payloadFiles.push({
+        ...(KERNEL_ONLY_EXCLUDED(entry.path) ? { modes: ['STANDARD', 'UNSET'] } : {}),
         source: entry.path,
         target: entry.path,
         packagePath,
@@ -594,6 +741,8 @@ export function buildDistribution({
       'distribution/lib/features.mjs',
       'distribution/lib/sync-hosts.mjs',
       'distribution/lib/lock.mjs',
+      'distribution/lib/paths.mjs',
+      'distribution/lib/skill-contract.mjs',
       'distribution/lib/managed-blocks.mjs',
       'distribution/lib/node-runtime.mjs',
       'distribution/lib/package.mjs',
@@ -602,7 +751,10 @@ export function buildDistribution({
       'distribution/lib/update-plan.mjs',
       'distribution/scripts/bootstrap-plan.mjs',
       'distribution/scripts/build.mjs',
+      'distribution/scripts/bundle-skills.mjs',
       'distribution/scripts/check-cli.mjs',
+      'distribution/scripts/check-aikido-consumer.mjs',
+      'distribution/scripts/sync-aikido.mjs',
       'distribution/scripts/sync-hosts.mjs',
       'distribution/scripts/task.mjs',
       'distribution/scripts/update-plan.mjs',
@@ -613,12 +765,14 @@ export function buildDistribution({
       writeUnique(packagePath, readFileSync(assertSourcePath(path, 'file')), 'runtime');
     }
     for (const file of ['index.mjs', 'index.d.ts', 'cli.mjs', 'private-plan-import.mjs', 'hosted-cli.mjs', 'module-link.mjs', 'workflow-library.mjs', 'workflow.mjs']) {
-      const source = `prompts/hard_points/system/task-store/${file}`;
+      const source = `.aikido/hard_points/system/task-store/${file}`;
       writeUnique(`lib/task-store/${file}`, readFileSync(assertSourcePath(source, 'file')), 'runtime');
     }
-    writeUnique('lib/deps-check.mjs', readFileSync(assertSourcePath('prompts/hard_points/system/aikido-deps/deps-check.mjs', 'file')), 'runtime');
-    // One detection implementation, shared with the project (prompts/.../system/host-sync/).
-    writeUnique('lib/host-detect.mjs', readFileSync(assertSourcePath('prompts/hard_points/system/host-sync/host-detect.mjs', 'file')), 'runtime');
+    // Same link rewrite as the 1.6.0 migration, for sync-aikido.mjs (catalog repositories).
+    writeUnique('lib/migrate-aikido-dir.mjs', readFileSync(assertSourcePath('.aikido/hard_points/system/maj/scripts/migrate-aikido-dir.mjs', 'file')), 'runtime');
+    writeUnique('lib/deps-check.mjs', readFileSync(assertSourcePath('.aikido/hard_points/system/aikido-deps/deps-check.mjs', 'file')), 'runtime');
+    // One detection implementation, shared with the project (.aikido/.../system/host-sync/).
+    writeUnique('lib/host-detect.mjs', readFileSync(assertSourcePath('.aikido/hard_points/system/host-sync/host-detect.mjs', 'file')), 'runtime');
     writeUnique('catalog.json', readFileSync(assertSourcePath('distribution/catalog.json', 'file')), 'runtime');
     writeUnique('RUNTIME.md', `# Runtime requirements\n\n`
       + `The shared project runtime uses stable Node.js ${NODE_BASELINE}+ and a command tool with access `
@@ -660,15 +814,31 @@ export function buildDistribution({
         'rtk',
       );
     }
-    if (hostId === 'roo-code-legacy') {
-      writeUnique('README.md', readFileSync(assertSourcePath('distribution/adapters/roo-code-legacy/README.md', 'file')), 'adapter');
+    if (['devin', 'cursor', 'opencode', 'amazon-q', 'atx', 'pi', 'hermes'].includes(hostId)) {
+      writeUnique('README.md', readFileSync(assertSourcePath(`distribution/adapters/${hostId}/README.md`, 'file')), 'adapter');
     }
     if (hostId === 'antigravity') {
       writeUnique('README.md', readFileSync(assertSourcePath('distribution/adapters/antigravity/README.md', 'file')), 'adapter');
     }
 
+    if (host.packaging === 'bundles') {
+      const bundled = buildBundles({
+        catalog, hostId, host, version, repo: REPO,
+        helpers: {
+          appliesToHost, assertSourcePath, listFiles, packageSkillImports, closeSharedModules,
+          planValidationModules: PLAN_VALIDATION_MODULES,
+        },
+      });
+      writeUnique('README.md', readFileSync(assertSourcePath(`distribution/adapters/${hostId}/README.md`, 'file')), 'adapter');
+      writeUnique('LICENSE', readFileSync(assertSourcePath('LICENSE', 'file')), 'legal');
+      writeUnique('command-map.md', bundled.commandMap, 'adapter');
+      writeUnique('manifest.json', bundleManifest(version, hostId, bundled.skills), 'plugin-manifest');
+      writeUnique('evals.json', bundled.evals, 'adapter');
+      for (const output of bundled.outputs) writeUnique(output.path, output.contents, 'system-skill');
+    }
     const commandPaths = new Set();
-    for (const command of catalog.commands) {
+    for (const command of ['bundles', 'rules', 'skills'].includes(host.packaging) ? [] : catalog.commands) {
+      if (!appliesToHost(command, hostId)) continue;
       let target;
       let contents;
       if (host.commandDelivery === 'native-command') {
@@ -682,11 +852,11 @@ export function buildDistribution({
         contents = canonicalCommandWrapper(command, readFileSync(assertSourcePath(command.source, 'file'), 'utf8'));
       } else if (host.commandDelivery === 'native-skill-command' || host.commandDelivery === 'fallback-skill') {
         target = `${host.commandTarget}/${command.name}/SKILL.md`;
-        contents = canonicalCommandWrapper(
+        contents = explicitSkill(host.workspace?.commands, canonicalCommandWrapper(
           command,
           readFileSync(assertSourcePath(command.source, 'file'), 'utf8'),
           hostId === 'codex' ? `$${command.name}` : undefined,
-        );
+        ));
       }
       if (!target) continue;
       if (commandPaths.has(target)) throw new Error(`${hostId}: duplicate generated target ${target}`);
@@ -701,14 +871,23 @@ export function buildDistribution({
       );
     }
 
-    if (host.systemSkillTarget) {
-      for (const skill of catalog.systemSkills) {
+    if (host.systemSkillTarget && host.packaging !== 'bundles') {
+      if (host.entrySkill) {
+        const target = `${host.systemSkillTarget}/${host.entrySkill.name}/SKILL.md`;
+        writeUnique(target, readFileSync(assertSourcePath(host.entrySkill.source, 'file')), 'adapter', target, 'adapter', 'three-way');
+        writeUnique(`adapters/${hostId}/${host.entrySkill.name}.md`, readFileSync(assertSourcePath(host.entrySkill.source, 'file')), 'adapter');
+      }
+      for (const skill of hostSkills(catalog, host)) {
         const source = assertSourcePath(skill.source, 'directory');
+        const shared = new Map();
+        if (skill.name === 'search' || skill.name === 'analyse') {
+          for (const [destination, dependency] of PLAN_VALIDATION_MODULES) shared.set(destination, dependency);
+        }
         for (const file of listFiles(source)) {
           const suffix = relative(source, file).split(sep).join('/');
           const target = `${host.systemSkillTarget}/${skill.name}/${suffix}`;
-          const contents = readFileSync(file);
-          let skillContents = ['copilot-vscode', 'copilot-github', 'codex', 'kiro-cli', 'antigravity', 'claude-cowork'].includes(hostId) && suffix === 'SKILL.md'
+          const contents = packageSkillImports(readFileSync(file), suffix, shared);
+          let skillContents = ['claude-code', 'copilot-vscode', 'copilot-github', 'codex', 'kiro-cli', 'antigravity', 'claude-cowork', 'zoo-code', 'devin', 'cursor', 'opencode', 'atx', 'pi', 'hermes'].includes(hostId) && suffix === 'SKILL.md'
             ? portableSkill(skill, contents.toString('utf8'))
             : contents;
           if (host.projectSystemSkillFiles && suffix.endsWith('.md')) {
@@ -718,6 +897,12 @@ export function buildDistribution({
               target,
               skill.source,
             );
+          }
+          if (suffix === 'SKILL.md') {
+            if (!host.projectSystemSkillFiles) {
+              skillContents = localizeContract(skillContents.toString('utf8'), '../orchestrator/contract.schema.json',
+                contractTarget(listFiles(source).map((path) => relative(source, path).split(sep).join('/'))));
+            }
           }
           if (host.agentFormat === 'claude-plugin' && suffix === 'SKILL.md') {
             skillContents = claudePluginSkill(skill, skillContents.toString('utf8'));
@@ -731,6 +916,15 @@ export function buildDistribution({
             'adapter',
             'three-way',
           );
+        }
+        if (!host.projectSystemSkillFiles && !existsSync(join(source, 'contract.schema.json'))) {
+          shared.set(CONTRACT_TARGET, CONTRACT_SOURCE);
+        }
+        closeSharedModules(shared);
+        for (const [destination, dependency] of shared) {
+          const target = `${host.systemSkillTarget}/${skill.name}/${destination}`;
+          writeUnique(target, readFileSync(assertSourcePath(dependency, 'file')),
+            'system-skill', host.projectSystemSkillFiles ? target : null, 'adapter', 'three-way');
         }
       }
     }
@@ -808,13 +1002,22 @@ function parseArgs(argv) {
   return parsed;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+function isCli() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (isCli()) {
   try {
     const options = parseArgs(process.argv.slice(2));
     const report = buildDistribution({
       outDir: resolve(options['--out']),
       sourceRevision: options['--revision'] ?? 'uncommitted',
-      version: options['--version'] ?? '1.5.0-dev',
+      ...(options['--version'] ? { version: options['--version'] } : {}),
     });
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
   } catch (error) {

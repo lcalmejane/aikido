@@ -3,7 +3,7 @@ import { readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { isMainModule } from './ending-1-report-state.mjs';
 
-const common = ['prompts/index.md', 'prompts/hard_points/ai-kido.md', 'AGENTS.md'];
+const common = ['.aikido/index.md', '.aikido/hard_points/ai-kido.md', 'AGENTS.md'];
 const ignored = new Set(['gen', 'hard_points', 'spec']);
 
 function statIfPresent(path) {
@@ -18,7 +18,7 @@ export function validateStructure(root, type = 'auto') {
   if (!['auto', 'mono', 'multi'].includes(type)) throw new Error(`Invalid project type: ${type}`);
   root = resolve(root);
   if (!statSync(root).isDirectory()) throw new Error(`Not a project directory: ${root}`);
-  const prompts = join(root, 'prompts');
+  const prompts = join(root, '.aikido');
   const promptsStat = statIfPresent(prompts);
   const projects = promptsStat?.isDirectory()
     ? readdirSync(prompts, { withFileTypes: true })
@@ -26,13 +26,13 @@ export function validateStructure(root, type = 'auto') {
       .map(entry => entry.name).sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)))
     : [];
   if (type === 'auto') {
-    if (statIfPresent(join(root, 'prompts/gen/index.md'))?.isFile()) type = 'mono';
+    if (statIfPresent(join(root, '.aikido/gen/index.md'))?.isFile()) type = 'mono';
     else if (projects.length) type = 'multi';
     else throw new Error('Project type could not be detected');
   }
   const required = type === 'mono'
-    ? [common[0], 'prompts/gen/index.md', ...common.slice(1)]
-    : [...common, ...projects.map(project => `prompts/${project}/index.md`)];
+    ? [common[0], '.aikido/gen/index.md', ...common.slice(1)]
+    : [...common, ...projects.map(project => `.aikido/${project}/index.md`)];
   const present = [];
   const missing = [];
   for (const path of required) {

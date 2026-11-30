@@ -9,15 +9,15 @@ const sort = paths => paths.sort((a, b) => Buffer.compare(Buffer.from(a), Buffer
 const object = value => value && typeof value === 'object' && !Array.isArray(value);
 
 function excluded(path) {
-  return path === 'prompts/hard_points/system/structure/index.json' ||
-    path.startsWith('prompts/hard_points/system/structure/indices/') ||
-    path === 'prompts/hard_points/system/structure/indices' ||
+  return path === '.aikido/hard_points/system/structure/index.json' ||
+    path.startsWith('.aikido/hard_points/system/structure/indices/') ||
+    path === '.aikido/hard_points/system/structure/indices' ||
     path.split('/').some(name => name === 'backups' || name.includes('.bak') ||
       /^\.ending-[01]-/.test(name) || /\.(tgz|tar|tar\.gz|partial|tmp)$/.test(name));
 }
 
 function validPath(path) {
-  if (typeof path !== 'string' || !/^prompts\/(hard_points|gen)\//.test(path) ||
+  if (typeof path !== 'string' || !/^\.aikido\/(hard_points|gen)\//.test(path) ||
       /[\x00-\x1f\x7f\\]/.test(path) || path.split('/').some(name => !name || name === '.' || name === '..') ||
       excluded(path)) throw new Error(`Invalid content snapshot path: ${JSON.stringify(path)}`);
 }
@@ -41,8 +41,8 @@ function paths(root) {
       else throw new Error(`Unsupported content snapshot file: ${child}`);
     }
   }
-  walk('prompts/hard_points');
-  walk('prompts/gen');
+  walk('.aikido/hard_points');
+  walk('.aikido/gen');
   return sort(result);
 }
 

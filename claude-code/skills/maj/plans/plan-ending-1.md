@@ -14,11 +14,11 @@ read structure master indexes and does not call the index generator.
   `{format:"aikido-maj-content-v1",phase:"before"|"after",run:uuid,
   root:canonicalSOURCE,files:{relativePath:{sha256:hex64,size_bytes:integer}}}`.
   AFTER retains BEFORE's run UUID and SOURCE; mismatches fail comparison.
-- Scope: SOURCE regular files under `prompts/hard_points/` and `prompts/gen/`.
-  Exclude `prompts/spec/`, directories named `backups`, names containing `.bak`,
+- Scope: SOURCE regular files under `.aikido/hard_points/` and `.aikido/gen/`.
+  Exclude `.aikido/spec/`, directories named `backups`, names containing `.bak`,
   archives ending `.tgz`, `.tar`, `.tar.gz`, staging files ending `.tmp` or
   `.partial`, names beginning `.ending-0-`/`.ending-1-`, and structure-generated
-  `prompts/hard_points/system/structure/index.json` and `indices/`.
+  `.aikido/hard_points/system/structure/index.json` and `indices/`.
 - Missing selected subtrees are empty. Selected symlinks, nonregular files,
   control characters, backslashes, non-UTF-8 names and unsafe paths fail closed.
   Captures rescan the file set and recheck each content hash before publishing.
@@ -42,10 +42,10 @@ same explicit directory for beginning and every ending-1/ending-2 call.
 The corresponding Node CLI calls are:
 
 ```text
-node /canonical/source/prompts/hard_points/system/maj/scripts/ending-1-workflow.mjs check-before --dir /private/maj-work-directory
-node /canonical/source/prompts/hard_points/system/maj/scripts/ending-1-workflow.mjs generate-after /canonical/source --dir /private/maj-work-directory
-node /canonical/source/prompts/hard_points/system/maj/scripts/ending-1-compare-structures.mjs --dir /private/maj-work-directory
-node /canonical/source/prompts/hard_points/system/maj/scripts/ending-1-workflow.mjs statistics --dir /private/maj-work-directory
+node /canonical/source/.aikido/hard_points/system/maj/scripts/ending-1-workflow.mjs check-before --dir /private/maj-work-directory
+node /canonical/source/.aikido/hard_points/system/maj/scripts/ending-1-workflow.mjs generate-after /canonical/source --dir /private/maj-work-directory
+node /canonical/source/.aikido/hard_points/system/maj/scripts/ending-1-compare-structures.mjs --dir /private/maj-work-directory
+node /canonical/source/.aikido/hard_points/system/maj/scripts/ending-1-workflow.mjs statistics --dir /private/maj-work-directory
 ```
 
 Shell wrappers retain their names and executable permissions; the historical

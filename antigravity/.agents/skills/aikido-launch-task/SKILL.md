@@ -1,12 +1,12 @@
 ---
 name: aikido-launch-task
-description: "Launch an explicitly requested private task through a verified authenticated host action."
+description: "Launch an explicitly requested private task through a verified authenticated host action. Do NOT use for creating a plan, scheduling for later or resuming a waiting task."
 ---
 
 # /aikido-launch-task
 
-Read and execute `prompts/hard_points/commands/aikido-launch-task.md` from the initialized project's AI-KIDO Memory Bank.
+Read and execute `.aikido/hard_points/commands/aikido-launch-task.md` from the initialized project's AI-KIDO Memory Bank.
 
-Run the AI-KIDO bootstrap first if this project has no `prompts/hard_points/` directory.
+Run the AI-KIDO bootstrap first if this project has no `.aikido/hard_points/` directory.
 
-Before searching, apply `prompts/hard_points/system/search/SKILL.md#kimono-capability-gate`: prefer Kimono only when its tools are actually exposed to this executor; keep native search for verification or explicit fallback. Never assume parent MCP tools are inherited or widen tool permissions.
+Before searching, apply `.aikido/hard_points/system/search/SKILL.md#kimono-capability-gate`: prefer Kimono only when its tools are actually exposed to this executor; keep native search for verification or explicit fallback. Never assume parent MCP tools are inherited or widen tool permissions.

@@ -3,7 +3,7 @@
   "activation": {
     "self": "agent-aikido-orchestrator",
     "lead_hosts": ["copilot", "copilot-sdk", "copilot-cli", "vscode-copilot"],
-    "native_hosts": ["claude-code", "kiro", "codex", "roo-code", "tatami-core-agent", "tatami-agent"]
+    "native_hosts": ["claude-code", "kiro", "codex", "roo-code", "tatami-core-agent", "tatami-agent", "cowork", "copilot-cowork"]
   },
   "limits": {
     "coordinator_output_tokens": 800,
@@ -11,8 +11,27 @@
     "max_retries_per_task": 1,
     "result_summary_chars": 2000
   },
+  "host_profiles": {
+    "cowork": {
+      "can_select_model": false,
+      "model_override": "user_request_only",
+      "max_parallel_tasks": 4,
+      "dispatch_tool": "task",
+      "wait_tool": "read_agent",
+      "followup_tool": "write_agent",
+      "agent_types": ["explore", "task", "general-purpose", "code-review", "security-review", "research"],
+      "default_agent_type": "general-purpose",
+      "persona_agent_types": [
+        {"match": ["truth-evaluator", "helper", "refactoring"], "agent_type": "general-purpose"},
+        {"match": ["balancer"], "agent_type": "task"},
+        {"match": ["search", "explore", "evaluator", "validator", "review", "audit", "analyse", "analyze"], "agent_type": "explore"},
+        {"match": ["script", "build", "index", "structure", "deps", "test", "maj"], "agent_type": "task"},
+        {"match": ["writer", "refactor", "delegator", "populate", "doc-header", "implement"], "agent_type": "general-purpose"}
+      ]
+    }
+  },
   "observability": {
-    "journal_dir": "prompts/spec/logs/orchestrator",
+    "journal_dir": ".aikido/spec/logs/orchestrator",
     "stale_after_seconds": 900,
     "exec_timeout_seconds": 120,
     "exec_output_chars": 4000,
@@ -27,7 +46,7 @@
     "price_sources": [
       {
         "id": "llm-pricing-5143",
-        "file": "sources/llm-pricing-5143-2026-10-09.csv",
+        "file": "sources/llm-pricing-5143-2026-10-09.json",
         "date": "2026-10-09",
         "max_age_days": 30,
         "volatile": true

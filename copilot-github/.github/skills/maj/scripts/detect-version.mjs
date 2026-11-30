@@ -1,18 +1,72 @@
 // AI-KIDO MAJ detection: read-only Node.js 24+ engine.
 // Contract and deliberate safety differences: ../SKILL.md.
 import { readFileSync, realpathSync, statSync } from 'node:fs';
+import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export function detectVersion(file = 'prompts/hard_points/ai-kido.md') {
-  file ||= 'prompts/hard_points/ai-kido.md';
+function canonicalRoot(file) {
+  const path = resolve(file);
+  for (const tree of ['.aikido', 'prompts']) {
+    if (path.endsWith(`${sep}${tree}${sep}hard_points${sep}ai-kido.md`)) {
+      return dirname(dirname(dirname(path)));
+    }
+  }
+  return null;
+}
+
+function normalizeVersion(value) {
+  return value.replaceAll('\u2011', '-').replace(/-(?:LLM|LIGHT)(?=\r?$)/i, '');
+}
+
+function installedVersion(root) {
+  if (!root) return null;
+  for (const name of ['lock.json', 'VERSION']) {
+    const path = join(root, '.aikido', name);
+    let data;
+    try { data = readFileSync(path, 'utf8'); }
+    catch (error) {
+      if (error.code === 'ENOENT') continue;
+      throw new Error(`❌ Unable to read ${path}: ${error.message}`);
+    }
+    let version;
+    try {
+      version = name === 'lock.json' ? JSON.parse(data).aikido?.version : data.trim();
+    } catch (error) {
+      throw new Error(`❌ Invalid version metadata in ${path}: ${error.message}`);
+    }
+    if (typeof version !== 'string' || !/^\d+\.\d+(?:\.\d+)?(?:-[0-9A-Za-z.-]+)?$/.test(version)) {
+      throw new Error(`❌ Invalid version metadata in ${path}`);
+    }
+    return normalizeVersion(version);
+  }
+  return null;
+}
+
+export function detectVersion(file = '.aikido/hard_points/ai-kido.md') {
+  file ||= '.aikido/hard_points/ai-kido.md';
+  const root = canonicalRoot(file);
+  const installed = installedVersion(root);
+  if (installed !== null) return installed;
   let stat;
   try {
     stat = statSync(file);
   } catch (error) {
     if (error.code === 'ENOENT' || error.code === 'ENOTDIR') {
-      throw new Error(`❌ File not found: ${file}`);
+      if (root && resolve(file).endsWith(`${sep}prompts${sep}hard_points${sep}ai-kido.md`)) {
+        const alternative = join(root, '.aikido', 'hard_points', 'ai-kido.md');
+        try {
+          stat = statSync(alternative);
+          file = alternative;
+        } catch (alternativeError) {
+          if (alternativeError.code !== 'ENOENT' && alternativeError.code !== 'ENOTDIR') {
+            throw new Error(`❌ Unable to read ${alternative}: ${alternativeError.message}`);
+          }
+        }
+      }
+      if (!stat) throw new Error(`❌ File not found: ${file}`);
+    } else {
+      throw new Error(`❌ Unable to read ${file}: ${error.message}`);
     }
-    throw new Error(`❌ Unable to read ${file}: ${error.message}`);
   }
   if (!stat.isFile()) throw new Error(`❌ File not found: ${file}`);
   let text;
@@ -29,7 +83,7 @@ export function detectVersion(file = 'prompts/hard_points/ai-kido.md') {
   // Preserve ASCII-space removal and tabs/CR for nonempty textual versions.
   const version = line.slice('> **Version**:'.length).split('|')[0].replace(/ /g, '');
   if (!version.trim()) throw new Error(`❌ Version not detected in ${file}`);
-  return version;
+  return normalizeVersion(version);
 }
 
 export function main(args = process.argv.slice(2)) {

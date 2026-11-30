@@ -14,10 +14,19 @@ export const HOSTS = [
   'codex',
   'kiro-cli',
   'zoo-code',
-  'roo-code-legacy',
+  'devin',
+  'cursor',
+  'opencode',
+  'amazon-q',
+  'atx',
+  'pi',
+  'hermes',
   'antigravity',
   'copilot-cowork',
 ];
+// Hosts replaced by another one with the same project files: older locks and states keep working.
+const RENAMED_HOSTS = { 'roo-code-legacy': 'zoo-code' };
+export const currentHosts = (hosts) => (Array.isArray(hosts) ? [...new Set(hosts.map((id) => RENAMED_HOSTS[id] ?? id))] : hosts);
 export const SOURCE_TYPES = ['git', 'archive', 'local', 'plugin'];
 export const ORIGINS = ['payload', 'template', 'generated', 'adapter'];
 export const POLICIES = ['three-way', 'create-only', 'managed-block'];

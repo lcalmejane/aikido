@@ -1,6 +1,6 @@
 ---
 name: reindex-projet
-description: "Rebuild the V3.1 project structure index using Node.js and Git"
+description: "Rebuild the current project's complete structure index. Do NOT use for subtree-only indexing or to claim structural validation."
 ---
 
 ## Cowork execution boundary
@@ -16,6 +16,6 @@ If a required path, tool, runtime or permission is unavailable, stop before writ
 
 # /aikido:reindex-projet
 
-Check whether the current project has an AI-KIDO installation and read its `.aikido/lock.json` first. If the project has `prompts/hard_points/commands/reindex-projet.md`, use that project-pinned command. Otherwise use the bundled command at `${CLAUDE_PLUGIN_ROOT}/payload/prompts/hard_points/commands/reindex-projet.md`. Never write into the plugin cache.
+Check whether the current project has an AI-KIDO installation and read its `.aikido/lock.json` first. If the project has `.aikido/hard_points/commands/reindex-projet.md`, use that project-pinned command. Otherwise use the bundled command at `${CLAUDE_PLUGIN_ROOT}/payload/.aikido/hard_points/commands/reindex-projet.md`. Never write into the plugin cache.
 
 Follow that command's instructions exactly. A plugin install does not initialize or update the project by itself.

@@ -1,5 +1,5 @@
 import { validateRequest, validateResult as validateExchangeResult } from './exchange.mjs';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 
@@ -30,6 +30,38 @@ function routeId(route) {
     throw new Error('A route requires nonempty model and connection IDs');
   }
   return JSON.stringify([route.model, route.connection]);
+}
+
+function hostKey(snapshot) {
+  const host = typeof snapshot?.host === 'string'
+    ? snapshot.host.trim().toLowerCase().replace(/[ _]+/g, '-') : '';
+  return host === 'copilot-cowork' ? 'cowork' : host;
+}
+
+export function hostProfile(snapshot, config = policy) {
+  return config.host_profiles?.[hostKey(snapshot)] ?? null;
+}
+
+export function personaAgentType(persona, profile) {
+  if (!profile || typeof persona !== 'string' || !persona.trim()) return null;
+  const name = persona.toLowerCase();
+  const rule = profile.persona_agent_types?.find(entry => entry.match.some(word => name.includes(word)));
+  return rule?.agent_type ?? profile.default_agent_type ?? null;
+}
+
+function hostModelAllowed(snapshot, profile) {
+  if (snapshot.can_select_model !== true) return false;
+  if (profile?.can_select_model !== false) return true;
+  if (snapshot.user_requested_model !== true || !snapshot.required_route) return false;
+  routeId(snapshot.required_route);
+  return true;
+}
+
+function withHostModelPolicy(snapshot, profile) {
+  if (typeof snapshot.can_select_model !== 'boolean') {
+    throw new TypeError('can_select_model must be a boolean');
+  }
+  return { ...snapshot, can_select_model: hostModelAllowed(snapshot, profile) };
 }
 
 /**
@@ -378,8 +410,11 @@ export function nextBatch(snapshot, plan, config = policy) {
   const launch = [];
   const waiting = [];
   const blocked = [];
-  const limit = supportsParallel
-    ? integer(config.limits.max_parallel_tasks, 'max_parallel_tasks', 1) : 1;
+  const profile = hostProfile(snapshot, config);
+  const configuredLimit = integer(config.limits.max_parallel_tasks, 'max_parallel_tasks', 1);
+  const limit = supportsParallel ? Math.min(configuredLimit,
+    profile?.max_parallel_tasks === undefined ? configuredLimit
+      : integer(profile.max_parallel_tasks, 'host max_parallel_tasks', 1)) : 1;
   const context = { agents, tools, byId, running, launch, blocked, limit, self: config.activation.self };
   for (const task of ordered) {
     const decision = classifyJob(task, context);
@@ -392,7 +427,20 @@ export function nextBatch(snapshot, plan, config = policy) {
     mode: batchMode(launch, running),
     coordination: gate.coordination,
     launch: launch.map(task => task.id),
-    assignments: assignExecutors(launch, running, gate, supportsParallel),
+    assignments: assignExecutors(launch, running, gate, supportsParallel).map(assignment => {
+      const task = launch.find(item => item.id === assignment.id);
+      if (!profile || task.agent === null || task.dispatch_tool !== profile.dispatch_tool) return assignment;
+      const persona = task.transport?.persona ?? task.persona ?? task.agent;
+      const agentType = profile.agent_types.includes(task.agent)
+        ? task.agent : personaAgentType(persona, profile);
+      if (task.transport?.kind === 'thread' && task.transport.thread_id && agentType !== task.agent) {
+        return assignment;
+      }
+      if (!agentType || toolBlocker({ ...task, agent: agentType }, agents, tools, config.activation.self)) {
+        return assignment;
+      }
+      return { ...assignment, dispatch_tool: task.dispatch_tool, agent_type: agentType };
+    }),
     running: running.map(task => task.id), waiting, blocked
   };
 }
@@ -426,49 +474,22 @@ export function parseResult(text, request = null, config = policy) {
 const nameTokens = value => String(value).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
   .split(' ').filter(Boolean);
 
-function csvCells(line) {
-  const cells = [];
-  let cell = '';
-  let quoted = false;
-  for (let i = 0; i < line.length; i++) {
-    const char = line[i];
-    if (quoted) {
-      if (char !== '"') cell += char;
-      else if (line[i + 1] === '"') { cell += '"'; i++; } else quoted = false;
-    } else if (char === '"') quoted = true;
-    else if (char === ',') { cells.push(cell.trim()); cell = ''; } else cell += char;
-  }
-  cells.push(cell.trim());
-  return cells;
-}
-
-/** Parse the CSV text (BOM tolerated, FR or EN header, `$` prices). Never evaluates anything. */
-export function parsePriceSource(text) {
-  if (typeof text !== 'string') throw new TypeError('Price source must be text');
-  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(line => line.trim());
-  if (lines.length < 2) throw new Error('Price source needs a header and at least one row');
-  const header = csvCells(lines[0]);
-  const column = (pattern, label) => {
-    const index = header.findIndex(cell => pattern.test(cell));
-    if (index === -1) throw new Error(`Price source has no ${label} column`);
-    return index;
-  };
-  const at = {
-    model: column(/model|mod[eè]le/i, 'model'), score: column(/score/i, 'score'),
-    input: column(/entr|input/i, 'input price'), output: column(/sortie|output/i, 'output price')
-  };
-  return lines.slice(1).map((line, offset) => {
-    const cells = csvCells(line);
-    const label = `Price source line ${offset + 2}`;
-    const price = (index, name) => {
-      const value = Number(String(cells[index] ?? '').replace(/[$\s]/g, ''));
-      if (!Number.isFinite(value) || value < 0) throw new Error(`${label}: invalid ${name}`);
+/** Validate the JSON price source (object with `models`, or its JSON text). Never evaluates anything. */
+export function parsePriceSource(source) {
+  const doc = typeof source === 'string' ? JSON.parse(source) : source;
+  if (!doc || typeof doc !== 'object' || !Array.isArray(doc.models)) throw new TypeError('Price source must have a models array');
+  if (doc.models.length === 0) throw new Error('Price source needs at least one model');
+  return doc.models.map((entry, index) => {
+    const label = `Price source model ${index}`;
+    const price = name => {
+      const value = entry?.[name];
+      if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) throw new Error(`${label}: invalid ${name}`);
       return value;
     };
-    const name = cells[at.model];
-    if (!name) throw new Error(`${label}: missing model name`);
-    return { name, tokens: nameTokens(name), score: price(at.score, 'score'),
-      input_per_million: price(at.input, 'input price'), output_per_million: price(at.output, 'output price') };
+    const name = entry?.name;
+    if (typeof name !== 'string' || !name.trim()) throw new Error(`${label}: missing model name`);
+    return { name, tokens: nameTokens(name), score: price('score'),
+      input_per_million: price('input_per_million'), output_per_million: price('output_per_million') };
   });
 }
 
@@ -560,10 +581,10 @@ function withDerivedCatalog(snapshot, config) {
   const now = snapshot.now === undefined ? new Date() : new Date(snapshot.now);
   if (Number.isNaN(now.getTime())) throw new Error('now must be a valid date');
   const file = config.routing.price_sources?.[0]?.file;
-  const text = typeof snapshot.price_source_csv === 'string' ? snapshot.price_source_csv
+  const source = snapshot.price_source !== undefined ? snapshot.price_source
     : file ? readFileSync(new URL(file, import.meta.url), 'utf8') : null;
-  if (text === null) throw new Error('No price source configured');
-  const derived = deriveCatalog(snapshot.discovered_models, parsePriceSource(text), config, now);
+  if (source === null) throw new Error('No price source configured');
+  const derived = deriveCatalog(snapshot.discovered_models, parsePriceSource(source), config, now);
   const measured = new Set(config.routing.models.map(routeId));
   const models = [...config.routing.models, ...derived.models.filter(row => !measured.has(routeId(row)))];
   const routes = snapshot.discovered_models.filter(entry => entry.authorized === true)
@@ -580,11 +601,15 @@ function withDerivedCatalog(snapshot, config) {
 
 export function evaluate(snapshot, config = policy) {
   const gate = activation(snapshot, config);
+  const profile = hostProfile(snapshot, config);
   const routed = withDerivedCatalog(snapshot, config);
   return {
     ...gate,
+    ...(profile ? { host_profile: { host: hostKey(snapshot),
+      can_select_model: hostModelAllowed(snapshot, profile),
+      dispatch_tool: profile.dispatch_tool, max_parallel_tasks: profile.max_parallel_tasks } } : {}),
     ...(routed.price_catalog ? { price_catalog: routed.price_catalog } : {}),
-    ...(snapshot.task ? { route: selectRoute(routed.snapshot, snapshot.task, routed.config) } : {}),
+    ...(snapshot.task ? { route: selectRoute(withHostModelPolicy(routed.snapshot, profile), snapshot.task, routed.config) } : {}),
     ...(snapshot.plan ? { schedule: nextBatch(snapshot, snapshot.plan, config) } : {}),
     ...(snapshot.request ? { request_validation: validateRequest(snapshot.request) } : {}),
     ...(Array.isArray(snapshot.results) ? {
@@ -593,7 +618,7 @@ export function evaluate(snapshot, config = policy) {
   };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   try {
     const args = process.argv.slice(2);
     if (args.length && (args.length !== 2 || args[0] !== '--input')) {

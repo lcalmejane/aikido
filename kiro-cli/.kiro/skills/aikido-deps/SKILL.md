@@ -1,6 +1,6 @@
 ---
 name: aikido-deps
-description: "Use when checking whether the dependencies, images, extensions and tools of any project or workspace are current, or when a pinned version may no longer exist."
+description: "Use when checking whether the dependencies, images, extensions and tools of any project or workspace are current, or when a pinned version may no longer exist. Do NOT use for applying upgrades without approval or sending private package names online."
 ---
 
 # AI-KIDO Dependency Check
@@ -41,3 +41,9 @@ not be read, for example a private registry; never report it as up to date.
   private registry in `.npmrc` are skipped. Use `--offline` for confidential projects.
 - The command never changes a file. Propose upgrades, then build and test each one.
   Major upgrades need an explicit user decision.
+
+## Execution contract
+
+1. Preview every write and apply it only after the user's confirmation (with the plan ID when a script gives one).
+2. If a required tool, runtime, file or permission is missing, stop before writing and report `blocked`.
+3. Answer in short Markdown citing the files used; for an agent caller, return one JSON `task-result/1` object ([contract](../../../.aikido/hard_points/system/orchestrator/contract.schema.json)).

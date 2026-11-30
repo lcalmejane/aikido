@@ -1,6 +1,6 @@
 # Web Skill Installation in AI-KIDO
 
-> **Version**: 2.0.0 | **Date**: 2026-11-07 | **Status**: Active
+> **Version**: 1.6.0 | **Date**: 2026-11-07 | **Status**: Active
 
 ## Prerequisites
 
@@ -20,7 +20,7 @@ and let the operator use an approved package-management interface.
 Use the host's file listing, reading and editing tools, or equivalent Node
 filesystem APIs, for the following actions. Preserve local customizations.
 
-1. List `prompts/hard_points/system/web/` and confirm
+1. List `.aikido/hard_points/system/web/` and confirm
    [the skill](SKILL.md), [command](commands/download-site.md) and
    [Node engine](script/download_site.mjs) exist.
 2. Probe `node --version`, `wget --version` and `pandoc --version` using direct
@@ -47,8 +47,8 @@ Restart or reload the host integration if that host requires it.
 ### Catalog entries
 
 ```markdown
-- **web** – Website download and Markdown conversion. – [Web skill](prompts/hard_points/system/web/SKILL.md)
-- **download-site** – [Download a website](prompts/hard_points/system/web/commands/download-site.md)
+- **web** – Website download and Markdown conversion. – [Web skill](.aikido/hard_points/system/web/SKILL.md)
+- **download-site** – [Download a website](.aikido/hard_points/system/web/commands/download-site.md)
 ```
 
 ### Legacy host mapping
@@ -60,7 +60,7 @@ description: "Downloads a website and converts its content to Markdown"
 
 # /download-site
 
-Read and follow `prompts/hard_points/system/web/commands/download-site.md`.
+Read and follow `.aikido/hard_points/system/web/commands/download-site.md`.
 Use the Node entry point with separate arguments after required approval.
 ```
 
@@ -75,7 +75,7 @@ Invoke the host command:
 Or run the interpreter directly:
 
 ```text
-node prompts/hard_points/system/web/script/download_site.mjs <url> <depth> [prefix]
+node .aikido/hard_points/system/web/script/download_site.mjs <url> <depth> [prefix]
 ```
 
 The former non-Node entry point is removed. No executable bit is necessary

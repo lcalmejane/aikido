@@ -15,7 +15,7 @@ Stdout is `missing-directories missing-files`; missing paths are reported on
 stderr. A nonzero exit means the gap status is unknown, not zero.
 
 ```text
-node /canonical/source/prompts/hard_points/system/maj/scripts/ending-7-gaps.mjs detect /canonical/source
+node /canonical/source/.aikido/hard_points/system/maj/scripts/ending-7-gaps.mjs detect /canonical/source
 ```
 
 ## Phase 2 – Prepare a proposal
@@ -28,7 +28,7 @@ required approval before any file writes. If counts are unavailable or
 proposal preparation fails, report a warning and do not infer zero gaps.
 
 ```text
-node /canonical/source/prompts/hard_points/system/maj/scripts/ending-7-gaps.mjs propose /canonical/source 2 3
+node /canonical/source/.aikido/hard_points/system/maj/scripts/ending-7-gaps.mjs propose /canonical/source 2 3
 ```
 
 The private context is created by the engine in an OS-managed temporary
@@ -38,6 +38,6 @@ approval to populate.
 ## Phase 3 – Log and continue
 
 The host records known/unknown gap counts and proposal status in a unique log
-under `SOURCE/prompts/spec/logs/` using `create-log.mjs`. Logging failures are
+under `SOURCE/.aikido/spec/logs/` using `create-log.mjs`. Logging failures are
 reported but do not block the workflow. Continue only to another applicable
 approved plan; gap analysis alone does not mean the update is complete.

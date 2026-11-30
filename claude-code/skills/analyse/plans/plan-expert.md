@@ -1,6 +1,6 @@
 # Generic Analysis Plan - Expert (Depth 4)
 
-> **Version**: 1.0 | **Date**: 2025-12-10 | **Type**: Analysis Plan | **Nature**: Generic | **Profondeur**: 4 - Expert
+> **Version**: 1.6.0 | **Date**: 2025-12-10 | **Type**: Analysis Plan | **Nature**: Generic | **Profondeur**: 4 - Expert
 
 ## 📋 Overview
 
@@ -636,9 +636,9 @@ The expert plan is ideal for :
 
 - **Lower depth plan** : `plan-approfondi.md` (depth 3)
 - **Agents** : All AI-KIDO agents (6 agents)
-- **Command** : `prompts/hard_points/commands/analyse-project.md`
+- **Command** : `.aikido/hard_points/commands/analyse-project.md`
 - **OWASP Top 10** : https://owasp.org/Top10/
-- **AI-KIDO Documentation** : `prompts/hard_points/ai-kido.md`
+- **AI-KIDO Documentation** : `.aikido/hard_points/ai-kido.md`
 
 ---
 *Expert Plan created on 2025-12-10 for /analyse-project*

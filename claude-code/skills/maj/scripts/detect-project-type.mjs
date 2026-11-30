@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const excluded = new Set(['gen', 'hard_points', 'spec']);
 
 export function detectProjectType(root = '.') {
-  const directory = join(root || '.', 'prompts');
+  const directory = join(root || '.', '.aikido');
   let stat;
   try {
     stat = lstatSync(directory);

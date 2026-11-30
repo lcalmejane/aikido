@@ -8,7 +8,7 @@ export function runValidation(source, type) {
   const root = realpathSync(source);
   if (!statSync(root).isDirectory()) throw new Error(`Not a project directory: ${source}`);
   if (!['MONO', 'MULTI', 'mono', 'multi'].includes(type)) throw new Error(`Invalid project type: ${type}`);
-  const validator = join(root, 'prompts/hard_points/system/maj/scripts/validate-structure.mjs');
+  const validator = join(root, '.aikido/hard_points/system/maj/scripts/validate-structure.mjs');
   if (!statSync(validator).isFile()) throw new Error(`Invalid validator: ${validator}`);
   console.log(`Running structure validation (type: ${type})...`);
   const result = spawnSync(process.execPath, [validator, '--type', type.toLowerCase()], {

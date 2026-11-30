@@ -118,6 +118,27 @@ test('a native host still gets routing and request validation', () => {
   assert.equal(result.coordination, 'collaborate');
   assert.equal(result.route.status, 'selection_unsupported');
 });
+test('Cowork never substitutes a cheaper model for an explicitly requested route', () => {
+  const [capabilities, config] = routing([
+    model('requested'), model('cheaper', { input_per_million: 0.1, output_per_million: 0.1 })
+  ]);
+  const base = { ...capabilities, host: 'copilot-cowork', task: task() };
+  for (const patch of [{}, { user_requested_model: true }]) {
+    const result = evaluate({ ...base, ...patch }, config);
+    assert.equal(result.host_profile.can_select_model, false);
+    assert.equal(result.route.status, 'selection_unsupported');
+  }
+  const requested = { model: 'requested', connection: 'copilot' };
+  const result = evaluate({ ...base, user_requested_model: true, required_route: requested }, config);
+  assert.equal(result.host_profile.can_select_model, true);
+  assert.equal(result.route.model, 'requested');
+  assert.equal(evaluate({ ...base, user_requested_model: true,
+    required_route: { model: 'missing', connection: 'copilot' } }, config).route.status, 'blocked');
+  assert.equal(evaluate({ ...base, can_select_model: false, user_requested_model: true,
+    required_route: requested }, config).route.status, 'selection_unsupported');
+  assert.throws(() => evaluate({ ...base, user_requested_model: true, required_route: {} }, config),
+    /nonempty model and connection/);
+});
 test('operator policy decides which hosts lead; native hosts always collaborate', () => {
   const config = structuredClone(policy);
   config.activation.lead_hosts.push('codex', 'other-harness');
@@ -267,6 +288,40 @@ const job = (id, patch = {}) => ({
 });
 const batch = (jobs, capabilities = multiagent()) =>
   nextBatch(capabilities, { tasks: jobs });
+
+test('Cowork applies verified worker capabilities and keeps retained thread types', () => {
+  const capabilities = {
+    ...multiagent(), host: 'cowork',
+    agents: [
+      { id: 'worker', scope: 'specialist', tools_complete: true, tools: [{ id: 'read', authorized: true }] },
+      { id: 'explore', scope: 'specialist', tools_complete: true, tools: [{ id: 'read', authorized: true }] }
+    ],
+    tools: [{ id: 'task', scope: 'delegation', authorized: true }]
+  };
+  const makeJob = (id, transport) => ({
+    id, depends_on: [], tools: ['read'], resources: { read: [id], write: [] }, transport
+  });
+  const fresh = makeJob('fresh', {
+    kind: 'agent', dispatch_tool: 'task', agent: 'worker', persona: 'agent-aikido-validator'
+  });
+  assert.equal(nextBatch(capabilities, { tasks: [fresh] }).assignments[0].agent_type, 'explore');
+  const unavailable = structuredClone(capabilities);
+  unavailable.agents[1].tools = [];
+  assert.equal(nextBatch(unavailable, { tasks: [fresh] }).assignments[0].agent_type, undefined);
+  const thread = makeJob('retained', {
+    kind: 'thread', dispatch_tool: 'task', agent: 'worker',
+    persona: 'agent-aikido-validator', thread_id: 'existing'
+  });
+  assert.equal(nextBatch(capabilities, { tasks: [thread] }).assignments[0].agent_type, undefined);
+});
+
+test('Cowork parallelism never exceeds the host limit', () => {
+  const config = structuredClone(policy);
+  config.limits.max_parallel_tasks = 10;
+  const capabilities = { ...multiagent(), host: 'cowork' };
+  const tasks = Array.from({ length: 5 }, (_, i) => job(`job-${i}`));
+  assert.equal(nextBatch(capabilities, { tasks }, config).launch.length, 4);
+});
 
 test('dispatch uses actual context Tool IDs, not a required new_task name', () => {
   const result = batch([job('a'), job('b')]);
@@ -520,11 +575,11 @@ test('persona documents never describe an inactive refusal', () => {
   }
 });
 const sourceRows = () => parsePriceSource(readFileSync(
-  new URL('./sources/llm-pricing-5143-2026-10-09.csv', import.meta.url), 'utf8'));
+  new URL('./sources/llm-pricing-5143-2026-10-09.json', import.meta.url), 'utf8'));
 const discovered = (model, extra = {}) => ({
   model, connection: 'copilot', authorized: true, context_tokens: 200000, ...extra
 });
-test('the price source parses (BOM, French header, $ prices) and stays a volatile reference', () => {
+test('the JSON price source parses and stays a volatile reference', () => {
   const rows = sourceRows();
   assert.equal(rows.length, 30);
   assert.deepEqual(rows.find(row => row.name === 'GPT-6 Luna'),
@@ -532,8 +587,9 @@ test('the price source parses (BOM, French header, $ prices) and stays a volatil
   const source = policy.routing.price_sources[0];
   assert.equal(source.volatile, true);
   assert.ok(source.max_age_days > 0);
-  assert.throws(() => parsePriceSource('Model,Score\nA,1'), /input price/);
-  assert.throws(() => parsePriceSource('Model,Score,Prix d\'entrée,Prix de sortie\nA,1,$x,$2'), /invalid input price/);
+  assert.throws(() => parsePriceSource({ models: [{ name: 'A', score: 1 }] }), /invalid input_per_million/);
+  assert.throws(() => parsePriceSource('{"models":[{"name":"A","score":1,"input_per_million":"x","output_per_million":2}]}'), /invalid input_per_million/);
+  assert.throws(() => parsePriceSource({}), /models array/);
 });
 test('discovered model IDs are matched to source rows without borrowing a neighbour price', () => {
   const rows = sourceRows();

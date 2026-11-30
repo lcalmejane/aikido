@@ -16,7 +16,7 @@ const specs = [
   ['by-directory', /^index-dir-\d+\.json$/],
   ['by-type', /^index-type-[a-z_]+(?:-\d+)?\.json$/],
 ];
-const structure = 'prompts/hard_points/system/structure';
+const structure = '.aikido/hard_points/system/structure';
 
 function ensureDirectory(root, path) {
   const found = inspect(root, path);

@@ -1,6 +1,6 @@
 ---
 name: web
-description: "The AI-KIDO **Web Skill** manages interactions with the Web: site downloading, relevant content extraction, HTML normalisation, and generation of structured responses (plain text or JSON). It enables agents (Claude, etc.) to dynamically retrieve online information while respecting access policies."
+description: "Use when downloading a bounded website section and converting it to Markdown or structured JSON in an isolated destination. Do NOT use for searching the Memory Bank or code, or for content whose reuse licence is unknown."
 ---
 
 ## Cowork execution boundary
@@ -13,7 +13,7 @@ For `/aikido:init-aikido` without an installed lock, first choose STANDARD, LIGH
 
 If a required path, tool, runtime or permission is unavailable, stop before writing and report `AIKIDO_COWORK_UNAVAILABLE` with the missing prerequisite. Do not install dependencies, change permissions or claim success to bypass the restriction. Never write into the plugin cache. These are prompt instructions, not a host-enforced sandbox.
 
-When the project has `.aikido/lock.json`, prefer its installed `prompts/hard_points/` source. Otherwise read the bundled source at `${CLAUDE_PLUGIN_ROOT}/payload/prompts/hard_points/system/web/SKILL.md`. Never write into the plugin cache.
+When the project has `.aikido/lock.json`, prefer its installed `.aikido/hard_points/` source. Otherwise read the bundled source at `${CLAUDE_PLUGIN_ROOT}/payload/.aikido/hard_points/system/web/SKILL.md`. Never write into the plugin cache.
 
 
 # Web – AI-KIDO Internal Skill
@@ -23,14 +23,14 @@ The AI-KIDO **Web Skill** manages interactions with the Web: site downloading, r
 
 ## Metadata
 - **Name**: Web
-- **Version**: 1.0.0
+- **Version**: 1.6.0
 - **Author**: AI-KIDO Team
 - **Category**: system / web
 - **Metadata tokens** ≈ 100
 
 ## Instructions
 1. **Identify the target URL** – The agent must detect a URL in the query or receive the URL as a parameter.
-2. **Invoke Node directly** – run `node prompts/hard_points/system/web/script/download_site.mjs <url> <depth> [prefix]`, using [`download_site.mjs`](script/download_site.mjs). Pass arguments separately, never interpolate a shell command.
+2. **Invoke Node directly** – run `node .aikido/hard_points/system/web/script/download_site.mjs <url> <depth> [prefix] [--out directory]`, using [`download_site.mjs`](script/download_site.mjs). Pass arguments separately, never interpolate a shell command. For an installed skill, provide `--out` pointing to the project output directory, outside the installed skill.
 3. **Convert the HTML** – the engine uses real `wget` (including robots.txt and link conversion) and `pandoc` for Markdown; do not simulate their behavior.
 4. **Format the output** – return the result either as plain text or JSON according to the requested `format` parameter.
 
@@ -61,7 +61,7 @@ result = invoke_skill("web", {
 The Skill activates automatically when a query contains a URL or when an agent explicitly invokes `invoke_skill("web", …)`.
 
 ## Notes
-- **Storage**: Markdown/media persist in `prompts/hard_points/web/`, with wget's domain/port hierarchy. Existing site directories, files or symlinks cause an explicit conflict; no overwriting.
+- **Storage**: Markdown/media persist in `.aikido/hard_points/web/` by default, or the explicit `--out` directory, with wget's domain/port hierarchy. The output cannot be inside the installed skill. Existing site directories, files or symlinks cause an explicit conflict; no overwriting.
 - **Limits**: no byte quota is implemented. Prefer depths 1–3; depth 0 means unlimited recursion in wget.
 - **Policy compliance**: wget is explicitly configured with `robots=on`. This does not verify a license or grant permission to reuse content; the caller must check authorization.
 - **Failures**: dependency checks precede filesystem/download effects; any download, conversion, publication or cleanup failure returns nonzero. Conversion failures publish nothing. Only the unique private staging directory is cleaned.
@@ -69,3 +69,9 @@ The Skill activates automatically when a query contains a URL or when an agent e
 
 ## Associated Aikido Agents
 - No Aikido agent currently uses this Skill.
+
+## Execution contract
+
+1. Preview every write and apply it only after the user's confirmation (with the plan ID when a script gives one).
+2. If a required tool, runtime, file or permission is missing, stop before writing and report `blocked`.
+3. Answer in short Markdown citing the files used; for an agent caller, return one JSON `task-result/1` object ([contract](references/contract.schema.json)).

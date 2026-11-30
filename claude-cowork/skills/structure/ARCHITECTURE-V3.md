@@ -1,6 +1,6 @@
 # Architecture V3.0 - Multi-Index Scalable
 
-> **Version**: 3.0 | **Date**: 2025-12-09 | **Status**: Specification
+> **Version**: 1.6.0 | **Date**: 2025-12-09 | **Status**: Specification
 >
 > Scalable multi-index architecture for managing large file volumes (10K+) with constant O(1) performance.
 
@@ -50,7 +50,7 @@
 ### Directory Structure
 
 ```
-prompts/hard_points/system/structure/
+.aikido/hard_points/system/structure/
 ├── index.json                              # MASTER index (metadata + hash tables) ~10-50KB
 ├── indices/                                # Sub-directory for all batch indices
 │   ├── by-path/                           # Index by file path (batches of 1000)
@@ -137,7 +137,7 @@ prompts/hard_points/system/structure/
     },
     "by_directory": {
       ".roo/commands": {"batch": "indices/by-directory/index-dir-000.json", "offset": 0, "files_count": 18},
-      "prompts/gen/personas": {"batch": "indices/by-directory/index-dir-000.json", "offset": 0, "files_count": 12}
+      ".aikido/gen/personas": {"batch": "indices/by-directory/index-dir-000.json", "offset": 0, "files_count": 12}
     },
     "by_type": {
       "agent": {"batch": "indices/by-type/index-type-agent.json", "count": 12},
@@ -148,9 +148,9 @@ prompts/hard_points/system/structure/
   "routing": {
     "description": "Fast O(1) access to relevant index files",
     "examples": {
-      "find_by_path": "prompts/gen/personas/agent.md → hash_tables.by_path['prompts'] → indices/by-path/index-path-001.json",
+      "find_by_path": ".aikido/gen/personas/agent.md → hash_tables.by_path['prompts'] → indices/by-path/index-path-001.json",
       "find_by_name": "agent-aikido-maj-md-index.md → hash_tables.by_alphabetical['a-d'] → indices/by-alphabetical/index-alpha-a-d.json",
-      "find_by_directory": "prompts/gen/personas/ → hash_tables.by_directory['prompts/gen/personas'] → indices/by-directory/index-dir-000.json",
+      "find_by_directory": ".aikido/gen/personas/ → hash_tables.by_directory['.aikido/gen/personas'] → indices/by-directory/index-dir-000.json",
       "find_by_type": "agent → hash_tables.by_type['agent'] → indices/by-type/index-type-agent.json"
     }
   }
@@ -174,9 +174,9 @@ prompts/hard_points/system/structure/
     "generated": "2025-12-09T22:45:16Z"
   },
   "files": {
-    "prompts/hard_points/commands/init-aikido.md": {
+    ".aikido/hard_points/commands/init-aikido.md": {
       "name": "init-aikido.md",
-      "path": "prompts/hard_points/commands/init-aikido.md",
+      "path": ".aikido/hard_points/commands/init-aikido.md",
       "type": "markdown",
       "icon": "📄",
       "size_bytes": 36065,
@@ -185,9 +185,9 @@ prompts/hard_points/system/structure/
       "check_status": "N/A",
       "extension": "md"
     },
-    "prompts/gen/concepts/guideline-prompts.md": {
+    ".aikido/gen/concepts/guideline-prompts.md": {
       "name": "guideline-prompts.md",
-      "path": "prompts/gen/concepts/guideline-prompts.md",
+      "path": ".aikido/gen/concepts/guideline-prompts.md",
       "type": "concept",
       "icon": "💡",
       "size_bytes": 4235,
@@ -202,8 +202,8 @@ prompts/hard_points/system/structure/
 
 **Notes**:
 - `size_human` removed (redundant with `size_bytes`, can be recalculated on demand)
-- `check_status` = "N/A" for files outside `/prompts` (no last-check verification)
-- `check_status` = "✅", "⚠️ no-lastcheck", "❌ no-header", "❌ binary" for files in `/prompts`
+- `check_status` = "N/A" for files outside `/.aikido` (no last-check verification)
+- `check_status` = "✅", "⚠️ no-lastcheck", "❌ no-header", "❌ binary" for files in `/.aikido`
 
 **Splitting strategy**:
 - Sort by full path
@@ -228,7 +228,7 @@ prompts/hard_points/system/structure/
   },
   "files": {
     "agent-aikido-maj-md-index.md": {
-      "paths": ["prompts/hard_points/agents/agent-aikido-maj-md-index.md"],
+      "paths": [".aikido/hard_points/agents/agent-aikido-maj-md-index.md"],
       "metadata": {
         "type": "agent",
         "icon": "🤖",
@@ -239,7 +239,7 @@ prompts/hard_points/system/structure/
       }
     },
     "analyse-aikido.md": {
-      "paths": ["prompts/hard_points/commands/analyse-aikido.md", ".claude/commands/analyse-aikido.md"],
+      "paths": [".aikido/hard_points/commands/analyse-aikido.md", ".claude/commands/analyse-aikido.md"],
       "metadata": {
         "type": "markdown",
         "icon": "📄",
@@ -255,8 +255,8 @@ prompts/hard_points/system/structure/
 
 **Notes**:
 - `size_human` removed throughout the V3.0 JSON format
-- Files in `prompts/hard_points/commands/` and `.claude/commands/`: `check_status` = "N/A"
-- Files in `prompts/`: `check_status` validated based on header last-check presence
+- Files in `.aikido/hard_points/commands/` and `.claude/commands/`: `check_status` = "N/A"
+- Files in `.aikido/`: `check_status` validated based on header last-check presence
 
 **Splitting strategy**:
 - Sort by file name alphabetically
@@ -288,7 +288,7 @@ prompts/hard_points/system/structure/
         {"name": "analyse-aikido.md", "lines": 613, "size_bytes": 21418, "modified": "2025-12-08"}
       ]
     },
-    "prompts/gen/personas": {
+    ".aikido/gen/personas": {
       "files_count": 12,
       "files": [
         {"name": "agent-aikido-maj-md-index.md", "lines": 518, "size_bytes": 26944, "modified": "2025-12-06"},
@@ -328,7 +328,7 @@ prompts/hard_points/system/structure/
   "files": [
     {
       "name": "agent-aikido-maj-md-index.md",
-      "path": "prompts/hard_points/agents/agent-aikido-maj-md-index.md",
+      "path": ".aikido/hard_points/agents/agent-aikido-maj-md-index.md",
       "lines": 518,
       "size_bytes": 26944,
       "modified": "2025-12-06",
@@ -336,7 +336,7 @@ prompts/hard_points/system/structure/
     },
     {
       "name": "agent-aikido-balancer.md",
-      "path": "prompts/hard_points/agents/agent-aikido-balancer.md",
+      "path": ".aikido/hard_points/agents/agent-aikido-balancer.md",
       "lines": 401,
       "size_bytes": 14500,
       "modified": "2025-12-08",
@@ -348,7 +348,7 @@ prompts/hard_points/system/structure/
 
 **Notes**:
 - `size_bytes` (integer) instead of `size` string
-- All agents are in `/prompts`, so `check_status` validated normally
+- All agents are in `/.aikido`, so `check_status` validated normally
 
 **Splitting strategy**:
 - Group by detected type (agent, concept, technique, markdown, config, etc.)
@@ -433,7 +433,7 @@ graph TD
 
 ```mermaid
 graph TD
-    A[File modified: prompts/gen/personas/agent-new.md] --> B[watch-changes.sh detects]
+    A[File modified: .aikido/gen/personas/agent-new.md] --> B[watch-changes.sh detects]
     B --> C[Call update-incremental.sh]
     C --> D[Load master index ~5ms]
     D --> E[Identify impacted batches]

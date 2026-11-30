@@ -1,6 +1,6 @@
 # Technical Analysis Plan - Expert Full Audit
 
-> **Version**: 1.0 | **Date**: 2026-02-10 | **Type**: Analysis Plan | **Nature**: technique/audit-complet | **Depth**: 4 - Expert
+> **Version**: 1.6.0 | **Date**: 2026-02-10 | **Type**: Analysis Plan | **Nature**: technique/audit-complet | **Depth**: 4 - Expert
 
 ## 📋 Overview
 
@@ -272,10 +272,10 @@ host exposes no native audit action, report the check as unavailable.
 **Agent**: `agent-aikido-raci-delegator`
 
 **Mapping**:
-- Architecture → `prompts/{project}/architecte/`
-- Security → `prompts/{project}/securite/`
-- Performance → `prompts/{project}/performance/`
-- Tests → `prompts/{project}/qualite/`
+- Architecture → `.aikido/{project}/architecte/`
+- Security → `.aikido/{project}/securite/`
+- Performance → `.aikido/{project}/performance/`
+- Tests → `.aikido/{project}/qualite/`
 
 ### Automatic Population (Optional)
 
@@ -1389,8 +1389,8 @@ The **Full Technical Audit - Expert** plan is ideal for:
   - `technique/securite/plan-expert.md` (in-depth security focus)
 - **Generic plan**: `plan-expert.md` (fallback)
 - **Agents**: `agent-aikido-explore-code`, `agent-aikido-explore-all`, `agent-aikido-truth-evaluator`, `agent-aikido-validator`
-- **Command**: `prompts/hard_points/commands/analyse-project.md`
-- **AI-KIDO documentation**: `prompts/hard_points/ai-kido.md`
+- **Command**: `.aikido/hard_points/commands/analyse-project.md`
+- **AI-KIDO documentation**: `.aikido/hard_points/ai-kido.md`
 
 ---
 *Full Technical Audit plan created on 2026-02-10 for /analyse-project*

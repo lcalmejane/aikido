@@ -8,8 +8,8 @@ export function detectVersions(source, target) {
     throw new Error('MAJ detection requires Node.js 24 or newer');
   }
   if (!target) throw new Error('Usage: beginning-detect-versions.mjs <source_dir> <target_dir>');
-  const current = detectVersion(join(source || '.', 'prompts/hard_points/ai-kido.md'));
-  const next = detectVersion(join(target, 'prompts/hard_points/ai-kido.md'));
+  const current = detectVersion(join(source || '.', '.aikido/hard_points/ai-kido.md'));
+  const next = detectVersion(join(target, '.aikido/hard_points/ai-kido.md'));
   if (/\s/u.test(current) || /\s/u.test(next)) {
     throw new Error('Versions must be non-empty single tokens without whitespace');
   }

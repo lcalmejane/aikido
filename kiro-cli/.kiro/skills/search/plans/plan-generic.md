@@ -1,6 +1,6 @@
 # Generic Code Search Plan
 
-> **Version**: 1.0 | **Date**: 2025-12-09 | **Type**: Search Plan
+> **Version**: 1.6.0 | **Date**: 2025-12-09 | **Type**: Search Plan
 
 ## 📋 Overview
 

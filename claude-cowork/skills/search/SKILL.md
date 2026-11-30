@@ -1,6 +1,6 @@
 ---
 name: search
-description: "This Skill provides search capabilities across the *Memory Bank* and the project source code."
+description: "Use when searching the Memory Bank or project code: set the scope first, apply the Kimono capability gate, then native search as verification or fallback. Do NOT use for Web pages (web skill) or for reading one known file."
 ---
 
 ## Cowork execution boundary
@@ -13,18 +13,18 @@ For `/aikido:init-aikido` without an installed lock, first choose STANDARD, LIGH
 
 If a required path, tool, runtime or permission is unavailable, stop before writing and report `AIKIDO_COWORK_UNAVAILABLE` with the missing prerequisite. Do not install dependencies, change permissions or claim success to bypass the restriction. Never write into the plugin cache. These are prompt instructions, not a host-enforced sandbox.
 
-When the project has `.aikido/lock.json`, prefer its installed `prompts/hard_points/` source. Otherwise read the bundled source at `${CLAUDE_PLUGIN_ROOT}/payload/prompts/hard_points/system/search/SKILL.md`. Never write into the plugin cache.
+When the project has `.aikido/lock.json`, prefer its installed `.aikido/hard_points/` source. Otherwise read the bundled source at `${CLAUDE_PLUGIN_ROOT}/payload/.aikido/hard_points/system/search/SKILL.md`. Never write into the plugin cache.
 
 
 # Search – AI-KIDO Internal Skill
 
 ## Description
 This Skill provides search capabilities across the *Memory Bank* and the project source code.
-It enables Claude to query, filter, and retrieve relevant information from documents, prompts, and code artifacts.
+It lets the agent query, filter, and retrieve relevant information from documents, prompts, and code artifacts.
 
 ## Metadata
 - **Name**: search
-- **Version**: 1.0.0
+- **Version**: 1.6.0
 - **Author**: AI-KIDO Team
 - **Category**: search / exploration
 - **Metadata tokens** ≈ 100
@@ -32,7 +32,7 @@ It enables Claude to query, filter, and retrieve relevant information from docum
 ## Instructions (level 2)
 1. Receive the search query (keyword, regular expression, or semantic description).
 2. Apply the [Scope-first Search Rule](scope-first.md) and determine the scope:
-   - **Memory Bank**: traverse files under `prompts/` (index, hard_points, gen, etc.).
+   - **Memory Bank**: traverse files under `.aikido/` (index, hard_points, gen, etc.).
    - **Code base**: traverse project source files (e.g. `*.py`, `*.js`, `*.md`).
    Always exclude `.private/`, `.task-store/`, `aikido/tasks/`, and any custom
    directory identified by its Task Store `store.json` schema, even when the
@@ -44,7 +44,8 @@ It enables Claude to query, filter, and retrieve relevant information from docum
    - Simple text search.
    - Regular expression search.
    - Semantic search (via embeddings, if available).
-5. Return a structured result:
+5. Read-only: nothing to preview or confirm. If Kimono and native search tools are unavailable, stop and report it.
+6. Return a structured result:
    ```json
    {
      "matches": [
@@ -59,12 +60,13 @@ It enables Claude to query, filter, and retrieve relevant information from docum
    ```
 
 ## Resources (level 3)
+- In a generated skill package, `_shared/plan-validation/validate.mjs`
+  validates search plans using the project root as its working directory.
+  In a project checkout, use `.aikido/hard_points/system/plan-validation/validate.mjs`.
 - Python libraries: `re`, `fnmatch`, `whoosh` (optional for full-text search).
-- Prompt templates: `templates/search_prompt.txt` (optional).
-- Usage examples: `examples.md` (optional).
 
 ## Usage
-Claude invokes this Skill automatically when an explicit search query is detected.
+The agent invokes this Skill when an explicit search query is detected.
 The Skill first loads metadata, then instructions, and finally additional resources only if needed (progressive disclosure).
 
 ## Notes
@@ -104,6 +106,8 @@ exposed provider or `OFF` for a supplied inventory without one. Missing inventor
 means `unknown`, not `OFF`; it never overwrites a previously saved Kimono flag.
 Flags are machine-local in `.aikido/state/features.json`, not the portable lock.
 Normal `/check-cli` can refresh this flag; `--dry-run` never writes it.
+Every report states RTK and Kimono as ON, OFF or unknown; OFF and unknown
+carry the runtime `features.<name>.reason`, never a silent omission.
 Run detection previews before proposing optimization, and refresh after approval
 before applying changes. Never bake one machine's ON flag into generated prompts.
 
@@ -159,3 +163,9 @@ unless actual evidence exists.
 - `agent-aikido-explore-all` – combines search and analysis, uses the **search** Skill.
 - `agent-aikido-explore-code` – explores source code and uses the **search** Skill to locate information.
 - `agent-aikido-explore-bank` – searches the Memory Bank using the **search** Skill.
+
+## Execution contract
+
+1. Preview every write and apply it only after the user's confirmation (with the plan ID when a script gives one).
+2. If a required tool, runtime, file or permission is missing, stop before writing and report `blocked`.
+3. Answer in short Markdown citing the files used; for an agent caller, return one JSON `task-result/1` object ([contract](references/contract.schema.json)).

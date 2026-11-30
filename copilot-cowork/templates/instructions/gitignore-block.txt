@@ -1,0 +1,9 @@
+# AI-KIDO local state (the method and .aikido/lock.json are versioned)
+.aikido/state/
+.aikido/backups/
+backups/aikido-backup-*.tgz
+backups/aikido-verif-backup-*.tgz
+.aikido/hard_points/system/.backups/
+.aikido/spec/logs/
+.aikido/hard_points/system/structure/indices/
+.aikido/hard_points/system/structure/index.json

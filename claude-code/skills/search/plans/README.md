@@ -1,6 +1,6 @@
 # Code Search Plans Index
 
-> **Version**: 1.0 | **Date**: 2025-12-09 | **Purpose**: Hierarchical Search Plan System
+> **Version**: 1.6.0 | **Date**: 2025-12-09 | **Purpose**: Hierarchical Search Plan System
 
 ## 📋 Overview
 
@@ -64,7 +64,7 @@ def resolve_search_plan(tech: str, version: str = None, framework: str = None) -
     4. plans/{tech}/plan.md
     5. plans/plan-generic.md (fallback)
     """
-    base = "prompts/hard_points/system/search/plans"
+    base = ".aikido/hard_points/system/search/plans"
 
     # Level 1: Tech + Version + Framework (most specific)
     if version and framework:
@@ -207,7 +207,7 @@ See:
 
 Use the host's authorized directory-creation, file-read, and file-write tools:
 
-1. Create `prompts/hard_points/system/search/plans/{new_tech}/`.
+1. Create `.aikido/hard_points/system/search/plans/{new_tech}/`.
 2. Read `plans/plan-generic.md` and author `plans/{new_tech}/plan.md` with the applicable patterns.
 3. Validate examples through the Node search engine and `agent-aikido-explore-code`.
 4. Add optional version/framework plans by creating their directories and writing reviewed content.
@@ -296,10 +296,10 @@ Illustrative, non-executable outcomes:
 
 ## 📚 References
 
-- **Main agent** : `prompts/hard_points/agents/agent-aikido-explore-code.md`
+- **Main agent** : `.aikido/hard_points/agents/agent-aikido-explore-code.md`
 - **Generic plan** : `plan-generic.md`
 - **Plan examples** : `php/plan.md`, `javascript/plan.md`
-- **AI-KIDO documentation** : `prompts/hard_points/ai-kido.md`
+- **AI-KIDO documentation** : `.aikido/hard_points/ai-kido.md`
 
 ---
 *Index created on 2025-12-09 for the AI-KIDO code search plan system*

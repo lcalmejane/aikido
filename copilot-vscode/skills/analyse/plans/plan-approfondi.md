@@ -1,6 +1,6 @@
 # Generic Analysis Plan - In-depth (Depth 3)
 
-> **Version**: 1.0 | **Date**: 2025-12-10 | **Type**: Analysis Plan | **Nature**: Generic | **Depth**: 3 - In-depth
+> **Version**: 1.6.0 | **Date**: 2025-12-10 | **Type**: Analysis Plan | **Nature**: Generic | **Depth**: 3 - In-depth
 
 ## 📋 Overview
 
@@ -112,14 +112,14 @@ Expected output:
 
 Exhaustive parallel Memory Bank + Code search:
 
-Memory Bank (/prompts/gen/):
+Memory Bank (/.aikido/gen/):
 - All architecture concepts
 - All implementation techniques
 - All process use cases
 - Complete glossary
 - Hard points (constraints, rules)
 
-Source Code (outside /prompts/):
+Source Code (outside /.aikido/):
 - Exhaustive real implementation
 - Detected patterns vs documented
 - Deviation from standards
@@ -544,8 +544,8 @@ The in-depth plan is ideal for:
 - **Lower depth plan** : `plan-standard.md` (depth 2)
 - **Higher depth plan** : `plan-expert.md` (depth 4)
 - **Agents** : All AI-KIDO agents (6 agents mobilized)
-- **Command** : `prompts/hard_points/commands/analyse-project.md`
-- **AI-KIDO documentation** : `prompts/hard_points/ai-kido.md`
+- **Command** : `.aikido/hard_points/commands/analyse-project.md`
+- **AI-KIDO documentation** : `.aikido/hard_points/ai-kido.md`
 
 ---
 *In-depth Plan created on 2025-12-10 for /analyse-project*

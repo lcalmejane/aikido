@@ -18,18 +18,18 @@ export function diagnostic(source, type) {
   if (!statSync(root).isDirectory()) throw new Error(`Not a project directory: ${source}`);
   if (!['MONO', 'MULTI'].includes(type)) throw new Error(`Invalid project type: ${type}`);
   const paths = [
-    ['prompts/hard_points/ai-kido.md', 'file', false],
-    ['prompts/hard_points/ai-kido-light.md', 'file', true],
-    ['prompts/index.md', 'file', false],
-    ['prompts/gen', 'directory', false],
-    ['prompts/hard_points', 'directory', false],
-    ['prompts/spec', 'directory', false],
+    ['.aikido/hard_points/ai-kido.md', 'file', false],
+    ['.aikido/hard_points/ai-kido-light.md', 'file', true],
+    ['.aikido/index.md', 'file', false],
+    ['.aikido/gen', 'directory', false],
+    ['.aikido/hard_points', 'directory', false],
+    ['.aikido/spec', 'directory', false],
   ].map(([path, kind, optional]) => ({ path, optional, present: isKind(join(root, path), kind) }));
   const projects = [];
-  if (type === 'MULTI' && isKind(join(root, 'prompts'), 'directory')) {
-    for (const entry of readdirSync(join(root, 'prompts'), { withFileTypes: true })) {
-      if (entry.isDirectory() && isKind(join(root, 'prompts', entry.name, 'index.md'), 'file')) {
-        projects.push(`prompts/${entry.name}/index.md`);
+  if (type === 'MULTI' && isKind(join(root, '.aikido'), 'directory')) {
+    for (const entry of readdirSync(join(root, '.aikido'), { withFileTypes: true })) {
+      if (entry.isDirectory() && isKind(join(root, '.aikido', entry.name, 'index.md'), 'file')) {
+        projects.push(`.aikido/${entry.name}/index.md`);
       }
     }
     projects.sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)));

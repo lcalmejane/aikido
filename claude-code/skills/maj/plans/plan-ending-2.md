@@ -21,7 +21,7 @@ invalid, or stale data and is a degraded non-blocking result. Operational
 errors are also degraded; report them and do not consume their stdout.
 
 ```text
-node /canonical/source/prompts/hard_points/system/maj/scripts/ending-2-report.mjs check --dir /private/maj-work-directory
+node /canonical/source/.aikido/hard_points/system/maj/scripts/ending-2-report.mjs check --dir /private/maj-work-directory
 ```
 
 Only when present, display and validate the report. The engine verifies the
@@ -29,8 +29,8 @@ receipt and exact hashes for both snapshots and the report. A stale report
 must be treated as unavailable and ending-1 rerun before relying on its data.
 
 ```text
-node /canonical/source/prompts/hard_points/system/maj/scripts/ending-2-report.mjs display --dir /private/maj-work-directory
-node /canonical/source/prompts/hard_points/system/maj/scripts/ending-2-report.mjs validate --dir /private/maj-work-directory
+node /canonical/source/.aikido/hard_points/system/maj/scripts/ending-2-report.mjs display --dir /private/maj-work-directory
+node /canonical/source/.aikido/hard_points/system/maj/scripts/ending-2-report.mjs validate --dir /private/maj-work-directory
 ```
 
 ## Phase 2 – Analyze and scan backups
@@ -41,7 +41,7 @@ The host preserves unknown values on errors and never normalizes unavailable
 data to zero. JSON-escaped path lines are informational and deterministic.
 
 ```text
-node /canonical/source/prompts/hard_points/system/maj/scripts/ending-2-report.mjs analyze --list --dir /private/maj-work-directory
+node /canonical/source/.aikido/hard_points/system/maj/scripts/ending-2-report.mjs analyze --list --dir /private/maj-work-directory
 ```
 
 Scan SOURCE for names containing `.bak` and publish a fresh list in the work
@@ -50,7 +50,7 @@ failure is blocking because a previous list must not be consumed. The scan
 does not follow symlinks; filenames with newlines cannot be represented safely.
 
 ```text
-node /canonical/source/prompts/hard_points/system/maj/scripts/ending-2-report.mjs backups /canonical/source --dir /private/maj-work-directory
+node /canonical/source/.aikido/hard_points/system/maj/scripts/ending-2-report.mjs backups /canonical/source --dir /private/maj-work-directory
 ```
 
 ## Phase 3 – Publish summary and log
@@ -62,7 +62,7 @@ current date. Send that content as stdin to `ending-2-report.mjs summary
 blocking and the old summary must not be treated as current.
 
 ```text
-node /canonical/source/prompts/hard_points/system/maj/scripts/ending-2-report.mjs summary --dir /private/maj-work-directory
+node /canonical/source/.aikido/hard_points/system/maj/scripts/ending-2-report.mjs summary --dir /private/maj-work-directory
 ```
 
 The summary states that ending-3 regenerates templates independently and does
@@ -71,14 +71,14 @@ review. Then create a unique phase-2 log under SOURCE logs with
 `create-log.mjs`; a log-write failure blocks chaining.
 
 ```text
-node /canonical/source/prompts/hard_points/system/maj/scripts/create-log.mjs /canonical/source/prompts/spec/logs/phase-2-unique.log "Plan Ending-2 : Differences Report Analysis" "Analysis status: unavailable; backup files: 0"
+node /canonical/source/.aikido/hard_points/system/maj/scripts/create-log.mjs /canonical/source/.aikido/spec/logs/phase-2-unique.log "Plan Ending-2 : Differences Report Analysis" "Analysis status: unavailable; backup files: 0"
 ```
 
 ## Outputs and continuation
 
 - `ending2_summary.txt`: human-readable review summary.
 - `backup_files_list.txt`: freshly scanned candidates, not deletion authority.
-- A unique phase-2 log under `SOURCE/prompts/spec/logs/`.
+- A unique phase-2 log under `SOURCE/.aikido/spec/logs/`.
 
 Missing/invalid/stale reports remain non-blocking and appear as N/A, not zero.
 An operational report error is recorded as error. Continue to ending-3 only

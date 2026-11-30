@@ -1,11 +1,13 @@
 # AI-KIDO Update Plans
 
-> **Version** : 2.0 | **Date** : 2026-01-05 | **Type** : System Documentation
+> **Version** : 1.6.0 | **Date** : 2026-01-05 | **Type** : System Documentation
 
 ## 🎯 Plans Architecture
 
 AI-KIDO update plans combine action prompts with deterministic Node.js engines.
 Some historical version plans are blocked; see their status before execution.
+Select current routes through the [release index](release-index.md); format
+versions and blocked historical files are not current release plans.
 
 ### Philosophy
 
@@ -45,9 +47,8 @@ the Node entry points and subcommands documented in each active plan.
 ### 2. Version Plans (`plan-V{version}.md`)
 
 **Role** : Version-specific migrations
-**Examples** :
-- `plan-V1.3.0.0.md` : historical index migration — **BLOCKED**
-- `plan-V1.3.1.0.md` : historical command migration — **BLOCKED**
+**Current set** : none. Historical 1.3.x plans were removed in 1.6.0 (O4);
+managed installations use the Node package update planner ([release-index.md](release-index.md)).
 
 **Typical structure** :
 ```markdown
@@ -87,7 +88,7 @@ Success criteria
 | **ending-5** | Optimization | Review backups and temporaries; deletion skipped without proven ownership |
 | **ending-6** | Final validation | Prepare AI-KIDO compliance validation for the host |
 | **ending-7** | Population | Gap population proposal (agent-aikido-bank-populate) |
-| **ending-8** | Deployment | Mappings and config deployment TARGET → SOURCE (.roo/, .claude/, root files) |
+| **ending-8** | Deployment | Mappings and host configuration deployment TARGET → SOURCE, using the engine's data lists |
 
 ---
 
@@ -189,12 +190,12 @@ or reproduce it.
 **Action: Validate AI-KIDO source**
 
 1. **Check mandatory files** in `$SOURCE_PATH`:
-   - `prompts/hard_points/ai-kido.md`
-   - `prompts/hard_points/ai-kido-light.md`
-   - `AGENTS.md`
-   - `CLAUDE.md`
+   - `.aikido/hard_points/ai-kido.md`
+   - `.aikido/hard_points/ai-kido-light.md`
+   - Host-specific files required by the verified host adapter, if any.
+     Deployment paths in the engine's data lists are not evidence of the host.
 
-2. **Extract version** from `$SOURCE_PATH/prompts/hard_points/ai-kido.md`:
+2. **Extract version** from `$SOURCE_PATH/.aikido/hard_points/ai-kido.md`:
    - Look for the line: `> **Version**: X.X.X-MODE`
    - Store in `$SOURCE_VERSION`
 
@@ -240,7 +241,7 @@ Detailed instructions as action prompts:
 
 2. **Second step**: Invoke the relevant documented Node engine directly with
    an argument array and check its exit status before consuming output:
-   `node SOURCE/prompts/hard_points/system/maj/scripts/engine.mjs arguments`.
+   `node SOURCE/.aikido/hard_points/system/maj/scripts/engine.mjs arguments`.
 
 3. **Result**:
    - ✅ Success case: Action
@@ -279,9 +280,8 @@ During `/maj-aikido` execution:
    - Execute each action prompt sequentially
    - Store exported variables ($SOURCE_VERSION, etc.)
 
-2. **Select version plan** according to `$MAJ_TARGET_VERSION`
-   - `1.3.0.0` → `plan-V1.3.0.0.md`
-   - `1.3.1.0` → `plan-V1.3.1.0.md`
+2. **Select version plan** according to `$MAJ_TARGET_VERSION` from
+   [release-index.md](release-index.md); a target it does not list has no route.
 
 3. **Check the selected plan's status before execution**
    - Never execute a blocked or historical plan; stop and report it.
@@ -328,9 +328,9 @@ During `/maj-aikido` execution:
 
 ## 📚 References
 
-- **Main command** : [`/prompts/hard_points/commands/maj-aikido.md`](../../../commands/maj-aikido.md)
-- **Update Skill** : [`/prompts/hard_points/system/maj/SKILL.md`](../SKILL.md)
-- **Technical scripts** : [`/prompts/hard_points/system/maj/scripts/`](../scripts/)
+- **Main command** : [`/.aikido/hard_points/commands/maj-aikido.md`](../../../commands/maj-aikido.md)
+- **Update Skill** : [`/.aikido/hard_points/system/maj/SKILL.md`](../SKILL.md)
+- **Technical scripts** : [`/.aikido/hard_points/system/maj/scripts/`](../scripts/)
 
 ---
 

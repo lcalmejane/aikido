@@ -69,7 +69,7 @@ export function generateSecondary(root, kind) {
     }
   }
   const [directory, prefix] = configs[kind];
-  publishBatches(root, join(root, 'prompts/hard_points/system/structure/indices', directory), batches, snapshots, prefix);
+  publishBatches(root, join(root, '.aikido/hard_points/system/structure/indices', directory), batches, snapshots, prefix);
   return { files: entries.length, batches: batches.size };
 }
 

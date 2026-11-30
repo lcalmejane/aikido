@@ -1,13 +1,14 @@
 import { createHash, randomUUID } from 'node:crypto';
 import {
-  lstatSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync,
+  cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync,
 } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { inspectTarget, writeTransaction } from './bootstrap-plan.mjs';
 import {
-  BASELINE_DIR, LOCK_PATH, LOCK_SCHEMA_VERSION, MODES, classify, isSafeRelativePath, validateLock,
+  BASELINE_DIR, LOCK_PATH, LOCK_SCHEMA_VERSION, MODES, classify, currentHosts, isSafeRelativePath, validateLock,
 } from './lock.mjs';
 import { loadCatalog, renderCatalogEntries } from './catalog.mjs';
+import { readBaselines } from './check-cli.mjs';
 import { detectFeatures, planFeatureFlags } from './features.mjs';
 import { blockHash, findBlock, removeBlock, upsertBlock } from './managed-blocks.mjs';
 import { validatePackage } from './package.mjs';
@@ -23,6 +24,45 @@ const PLAN_OPERATIONS = new WeakMap();
 const HASH = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const BACKUP_ROOT = '.aikido/backups/updates';
 
+const RUNTIME_PARENT = ['.aikido', 'state', 'cli-runtime'];
+
+/**
+ * Refresh the package runtime used later by /check-cli and host-sync: a stale one would plan to
+ * downgrade the project. Exactly one is kept, as with the npm CLI. A package already inside the
+ * runtime directory is left in place.
+ */
+export function retainRuntime(root, packageRoot) {
+  const source = realpathSync(resolve(packageRoot));
+  let parent = realpathSync(resolve(root));
+  for (const part of RUNTIME_PARENT) {
+    parent = join(parent, part);
+    const info = lstatSync(parent, { throwIfNoEntry: false });
+    if (!info) mkdirSync(parent);
+    else if (info.isSymbolicLink() || !info.isDirectory()) throw new Error(`Unsafe runtime directory: ${parent}`);
+  }
+  if (source.startsWith(parent + sep)) return source;
+  const { host } = JSON.parse(readFileSync(join(source, 'package-manifest.json'), 'utf8'));
+  const target = join(parent, host);
+  const staged = join(parent, `.staged-${randomUUID()}`);
+  try {
+    cpSync(source, staged, { recursive: true });
+    for (const name of readdirSync(parent)) {
+      if (join(parent, name) !== staged) rmSync(join(parent, name), { recursive: true, force: true });
+    }
+    renameSync(staged, target);
+  } finally {
+    rmSync(staged, { recursive: true, force: true });
+  }
+  return target;
+}
+
+// The project update is already applied here: a runtime failure is reported, never raised.
+export function reportRetainedRuntime(root, packageRoot) {
+  try { return { runtime: retainRuntime(root, packageRoot) }; } catch (error) {
+    return { runtime: null, runtimeError: error.message };
+  }
+}
+
 function readLock(root) {
   const target = inspectTarget(root, LOCK_PATH);
   if (target.state !== 'file') throw new Error(`A valid installed ${LOCK_PATH} is required before updating`);
@@ -32,6 +72,7 @@ function readLock(root) {
   } catch (error) {
     throw new Error(`Cannot read ${LOCK_PATH}: ${error.message}`);
   }
+  if (lock?.hosts) lock.hosts = currentHosts(lock.hosts);
   const errors = validateLock(lock);
   if (errors.length) throw new Error(`Invalid ${LOCK_PATH}:\n${errors.join('\n')}`);
   return { lock, bytes: readFileSync(target.absolute) };
@@ -57,10 +98,46 @@ function candidateFromArtifact(packageRoot, artifact, trust = 'verified') {
   };
 }
 
+// Generated lists describe the whole workspace: every host synchronised for it (not only the lock's
+// own), and Skills installed beside the catalog (skill-manage) with their commands.
+function workspaceHosts(root, hosts, catalog) {
+  try {
+    const state = JSON.parse(readFileSync(join(root, '.aikido/state/hosts.json'), 'utf8'));
+    const known = Array.isArray(state?.hosts) ? state.hosts.filter((id) => catalog.hosts[id]?.enabled) : [];
+    return [...new Set([...hosts, ...known])].sort();
+  } catch {
+    return hosts;
+  }
+}
+
+function installedSkillEntries(root, kind, catalog) {
+  if (kind !== 'commands' && kind !== 'skills') return [];
+  const system = join(root, '.aikido/hard_points/system');
+  const known = new Set(catalog.systemSkills.map((skill) => skill.name));
+  const knownCommands = new Set(catalog.commands.map((command) => command.name));
+  let directories = [];
+  try { directories = readdirSync(system, { withFileTypes: true }).filter((entry) => entry.isDirectory()); } catch { return []; }
+  const rows = [];
+  for (const { name } of directories.sort((a, b) => (a.name < b.name ? -1 : 1))) {
+    if (known.has(name) || name.startsWith('.') || name === 'plan-validation' || name === 'host-sync' || name === 'skill-manage') continue;
+    const base = `.aikido/hard_points/system/${name}`;
+    if (kind === 'skills' && existsSync(join(system, name, 'SKILL.md'))) rows.push(`- [${name}](${base}/SKILL.md) — Installed Skill`);
+    if (kind === 'commands') {
+      let files = [];
+      try { files = readdirSync(join(system, name, 'commands')).filter((file) => file.endsWith('.md')).sort(); } catch {}
+      for (const file of files) {
+        const command = file.slice(0, -3);
+        if (!knownCommands.has(command)) rows.push(`- [${command}](${base}/commands/${file}) — Installed with the ${name} Skill`);
+      }
+    }
+  }
+  return rows;
+}
+
 function candidatesFromPackage(root, packageRoot, pkg, { mode, hosts, catalog, featureFlags, trust }) {
   const candidates = [];
   for (const artifact of [
-    ...pkg.payloadFiles,
+    ...pkg.payloadFiles.filter((entry) => !entry.modes || entry.modes.includes(mode)),
     ...pkg.projectFiles.filter((entry) => !entry.feature || featureFlags?.[entry.feature] === 'ON'),
   ]) {
     candidates.push(candidateFromArtifact(packageRoot, artifact, trust));
@@ -87,7 +164,10 @@ function candidatesFromPackage(root, packageRoot, pkg, { mode, hosts, catalog, f
       continue;
     }
     const kind = listKinds[template.id];
-    const entries = kind ? renderCatalogEntries(kind, { hosts, catalog }) : '';
+    const entries = kind
+      ? [renderCatalogEntries(kind, { hosts: workspaceHosts(root, hosts, catalog), catalog }),
+        ...installedSkillEntries(root, kind, catalog)].join('\n')
+      : '';
     candidates.push({
       target: template.target,
       source,
@@ -134,8 +214,9 @@ function addDeletion(root, target, files, kind) {
 function processFileCandidate(root, candidate, oldEntryIn, nextFiles, files, operations, keepLocal = false, force = false) {
   const { target, content, policy, origin } = candidate;
   let oldEntry = oldEntryIn;
+  // A named keep-local file is exempt from force, including for a policy change.
   if (oldEntry && (oldEntry.policy !== policy || oldEntry.policy === 'managed-block')) {
-    if (!force) {
+    if (!force || keepLocal) {
       conflict(files, target, 'update policy changed since installation', origin);
       return;
     }
@@ -323,7 +404,6 @@ export function planUpdate({
   force = false,
 }) {
   if (!root || !packageRoot) throw new Error('root and packageRoot are required to plan an update');
-  if (force && keepLocal.length) throw new Error('force and keepLocal are mutually exclusive');
   if (!Array.isArray(keepLocal) || keepLocal.some((path) => !isSafeRelativePath(path))
     || new Set(keepLocal).size !== keepLocal.length) {
     throw new Error('keepLocal must contain unique safe relative file paths');
@@ -331,6 +411,12 @@ export function planUpdate({
   const localResolutions = new Set(keepLocal);
   const projectRoot = realpathSync(resolve(root));
   if (!lstatSync(projectRoot).isDirectory()) throw new Error('Project root must be a directory');
+  // Updating around a legacy knowledge base would install an empty one beside it and hide the project's own.
+  if (existsSync(join(projectRoot, 'prompts', 'hard_points'))) {
+    throw new Error('This project still uses the legacy prompts/ knowledge base. Move it first: '
+      + 'node <package>/payload/.aikido/hard_points/system/maj/scripts/migrate-aikido-dir.mjs <project-root> --dry-run, '
+      + 'review the report, then run it again without --dry-run (the npm CLI "aikido update" does it)');
+  }
   const packagePath = realpathSync(resolve(packageRoot));
   const packageInfo = validatePackage(packagePath, { catalog, trust });
   const { lock, bytes: lockBytes } = readLock(projectRoot);
@@ -351,6 +437,12 @@ export function planUpdate({
   const operations = [];
   const nextFiles = new Map();
   const oldFiles = new Map(lock.files.map((entry) => [entry.path, entry]));
+  // A file synchronised for another host before becoming the lock's own (host replaced) has its baseline there.
+  const synchronised = readBaselines(projectRoot);
+  const known = (candidate) => oldFiles.get(candidate.target)
+    ?? (candidate.policy === 'three-way' && synchronised[candidate.target]
+      ? { path: candidate.target, sha256: synchronised[candidate.target], origin: candidate.origin, policy: candidate.policy }
+      : undefined);
   const candidatePaths = new Set();
   for (const candidate of candidates) {
     if (candidatePaths.has(candidate.target)) {
@@ -361,7 +453,7 @@ export function planUpdate({
     processFileCandidate(
       projectRoot,
       candidate,
-      oldFiles.get(candidate.target),
+      known(candidate),
       nextFiles,
       files,
       operations,
@@ -637,8 +729,8 @@ export function planMigration({
   validatePackage(packagePath, { catalog });
   const lockTarget = inspectTarget(projectRoot, LOCK_PATH);
   if (lockTarget.state !== 'missing') throw new Error(`Migration requires a project without ${LOCK_PATH}`);
-  if (inspectTarget(projectRoot, 'prompts/hard_points/ai-kido.md').state !== 'file') {
-    throw new Error('Migration requires an existing prompts/hard_points/ai-kido.md installation');
+  if (inspectTarget(projectRoot, '.aikido/hard_points/ai-kido.md').state !== 'file') {
+    throw new Error('Migration requires an existing .aikido/hard_points/ai-kido.md installation');
   }
   const pkg = JSON.parse(readFileSync(join(packagePath, 'package-manifest.json'), 'utf8'));
   const { candidates, blocks } = candidatesFromPackage(projectRoot, packagePath, pkg, {

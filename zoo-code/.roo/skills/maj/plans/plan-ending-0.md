@@ -19,9 +19,9 @@ evidence, but cannot authenticate which actor edited files.
 - SOURCE and TARGET are existing canonical directories; the work directory is
   existing, private, canonical, and outside both trees. Node.js 24+ is required.
 - Beginning creates `ending-0-snapshot.json` with SHA-256 for each TARGET
-  regular file in `prompts/hard_points/` and its matching SOURCE file. Generated
-  structure indices are excluded. This does not include `prompts/gen/`,
-  `prompts/spec/`, root mappings, or SOURCE-only files: those are never deleted.
+  regular file in `.aikido/hard_points/` and its matching SOURCE file. Generated
+  structure indices are excluded. This does not include `.aikido/gen/`,
+  `.aikido/spec/`, root mappings, or SOURCE-only files: those are never deleted.
 - This scope deliberately preserves project-specific truth tables and personal
   data. It is not a full-project inventory and cannot replace ending-1's
   before/after data. The old V3.1 master index is not a per-file content map.
@@ -59,7 +59,7 @@ On a resumed turn, **do not rerun beginning, comparison or start** (doing so
 creates a new generation or overwrites pending evidence). Instead run:
 
 ```text
-node /canonical/source/prompts/hard_points/system/maj/scripts/ending-0-fusion.mjs resume --dir /private/maj-work-directory
+node /canonical/source/.aikido/hard_points/system/maj/scripts/ending-0-fusion.mjs resume --dir /private/maj-work-directory
 ```
 
 `resume` checks the same evidence as `status` whenever differences exist. Only
@@ -116,7 +116,7 @@ harness. Do not pretend permissions or worker tools are inherited.
    host dispatch tool (the name is supplied, not discovered or validated by CLI):
 
 ```text
-node /canonical/source/prompts/hard_points/system/maj/scripts/ending-0-fusion.mjs prepare --dir /private/maj-work-directory --dispatch-tool exact-host-dispatch-tool
+node /canonical/source/.aikido/hard_points/system/maj/scripts/ending-0-fusion.mjs prepare --dir /private/maj-work-directory --dispatch-tool exact-host-dispatch-tool
 ```
 
 This exits 2 (pending), writes `ending-0-fusion.request.json`, and binds each task
@@ -140,7 +140,7 @@ If no authorized executor exists, stop pending.
   "request": "<request_id>",
   "request_sha256": "<SHA-256 of exact request file bytes>",
   "files": [{
-    "path": "prompts/hard_points/example.md",
+    "path": ".aikido/hard_points/example.md",
     "sha256": "<SHA-256 of reviewed applied local bytes>",
     "agent": "agent-aikido-fusion",
     "invocation": "<host invocation/audit reference>",
@@ -160,8 +160,8 @@ Every changed path must occur exactly once. No prepared, partial, errored,
 unreviewed or differently attributed result is accepted.
 
 ```text
-node /canonical/source/prompts/hard_points/system/maj/scripts/ending-0-fusion.mjs accept --dir /private/maj-work-directory --manifest acceptance.json
-node /canonical/source/prompts/hard_points/system/maj/scripts/ending-0-fusion.mjs status --dir /private/maj-work-directory
+node /canonical/source/.aikido/hard_points/system/maj/scripts/ending-0-fusion.mjs accept --dir /private/maj-work-directory --manifest acceptance.json
+node /canonical/source/.aikido/hard_points/system/maj/scripts/ending-0-fusion.mjs status --dir /private/maj-work-directory
 ```
 
 Acceptance invalidates its prior fusion receipt before validation; success
@@ -186,4 +186,4 @@ Add this engine/test to catalog and CI in their owning changes; neither is
 modified by this implementation.
 
 See [beginning](plan-beginning.md), [ending-1](plan-ending-1.md), and
-[fusion agent](../../../../prompts/hard_points/agents/agent-aikido-fusion.md).
+[fusion agent](../../../../.aikido/hard_points/agents/agent-aikido-fusion.md).

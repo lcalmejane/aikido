@@ -1,6 +1,6 @@
 # Generic Analysis Plan - Overview (Depth 1)
 
-> **Version**: 1.0 | **Date**: 2025-12-10 | **Type**: Analysis Plan | **Nature**: Generic | **Depth**: 1 - Overview
+> **Version**: 1.6.0 | **Date**: 2025-12-10 | **Type**: Analysis Plan | **Nature**: Generic | **Depth**: 1 - Overview
 
 ## 📋 Overview
 
@@ -210,7 +210,7 @@ graph TB
     GAPS --> ENRICH[Memory Bank Enrichment<br/>General concepts only]
 
     ENRICH --> BALANCE[AI-KIDO Balancing<br/>Basic verification]
-    BALANCE --> INDEX[Index Update<br/>/prompts/index.md]
+    BALANCE --> INDEX[Index Update<br/>/.aikido/index.md]
 
     INDEX --> VALIDATE[🤖 validator<br/>Light validation]
     VALIDATE --> END[✅ Overview complete]
@@ -351,9 +351,9 @@ The overview plan is ideal for:
 ## 📚 References
 
 - **Higher depth plan** : `plan-standard.md` (depth 2)
-- **Main agent** : `prompts/hard_points/agents/agent-aikido-explore-code.md`
-- **Command** : `prompts/hard_points/commands/analyse-project.md`
-- **AI-KIDO documentation** : `prompts/hard_points/ai-kido.md`
+- **Main agent** : `.aikido/hard_points/agents/agent-aikido-explore-code.md`
+- **Command** : `.aikido/hard_points/commands/analyse-project.md`
+- **AI-KIDO documentation** : `.aikido/hard_points/ai-kido.md`
 
 ---
 *Overview plan created on 2025-12-10 for /analyse-project*
