@@ -473,12 +473,13 @@ export function agentWrapper(format, profile, profiles = []) {
     return `---\n${name}model: inherit\n${readonly ? 'readonly: true\n' : ''}---\n\n${body}`;
   }
   if (format === 'opencode') {
-    // Last matching rule wins; only missing capabilities are denied, nothing is granted.
-    const denied = profile.inheritTools ? [] : [['write', 'edit'], ['shell', 'shell'], ['delegate', 'subagent']]
+    // Stable OpenCode 1.x ignores the V2 `permissions` list, which left every tool allowed; V2 translates
+    // this map. A file must not mix both. Only missing capabilities are denied, nothing is granted.
+    const denied = profile.inheritTools ? [] : [['write', 'edit'], ['shell', 'bash'], ['delegate', 'task']]
       .filter(([capability]) => !profile.capabilities.includes(capability)).map(([, action]) => action);
-    const rules = denied.map((action) => `  - action: ${action}\n    resource: "*"\n    effect: deny\n`).join('');
+    const rules = denied.map((action) => `  ${action}: deny\n`).join('');
     return `---\ndescription: ${JSON.stringify(profile.description)}\nmode: ${profile.topLevelOnly ? 'primary' : 'all'}\n`
-      + `${rules ? `permissions:\n${rules}` : ''}---\n\n${body}`;
+      + `${rules ? `permission:\n${rules}` : ''}---\n\n${body}`;
   }
   if (format === 'codex') {
     return `name = ${JSON.stringify(profile.name)}\ndescription = ${JSON.stringify(profile.description)}\n`

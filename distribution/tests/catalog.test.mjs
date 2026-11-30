@@ -443,7 +443,7 @@ test('every enabled host package generates a native wrapper for every agent', ()
     assert.doesNotMatch(dist('cursor/.cursor/agents/agent-aikido-bank-populate.md'), /readonly/);
     assert.match(dist('cursor/.cursor/skills/init-aikido/SKILL.md'), /\ndisable-model-invocation: true\n---/);
     assert.match(dist('opencode/.opencode/commands/init-aikido.md'), /^---\ndescription: ".+"\n---\n/);
-    assert.match(dist('opencode/.opencode/agents/agent-aikido-helper.md'), /\nmode: all\npermissions:\n  - action: edit\n    resource: "\*"\n    effect: deny\n/);
+    assert.match(dist('opencode/.opencode/agents/agent-aikido-helper.md'), /\nmode: all\npermission:\n  edit: deny\n  bash: deny\n  task: deny\n---/);
     assert.match(dist('opencode/.opencode/agents/agent-aikido-orchestrator.md'), /\nmode: primary\n---/);
     assert.match(dist('pi/.pi/prompts/init-aikido.md'), /^---\ndescription: ".+"\n---\n/);
     for (const command of catalog.commands.filter((item) => appliesToHost(item, 'pi'))) {
