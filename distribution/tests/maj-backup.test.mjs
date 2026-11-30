@@ -90,7 +90,7 @@ test('Node-only writer creates a tar-compatible tgz with long Unicode paths and 
   mkdirSync(deep, { recursive: true });
   const requestedName = 'déjà-世界-📦.txt';
   const unicodeName = requestedName.normalize('NFD');
-  writeFileSync(join(deep, requestedName), 'long-path fixture');
+  writeFileSync(join(deep, unicodeName), 'long-path fixture'); // same bytes on every file system
   chmodSync(join(deep, unicodeName), 0o604);
   const outside = join(root, 'outside-secret');
   writeFileSync(outside, 'must not be dereferenced');
@@ -276,8 +276,10 @@ test('CLI reports unsupported source types as failure without stdout or success 
   mkdirSync(join(project, '.claude'));
   const socket = join(project, '.claude', 'unsupported.sock');
   const server = net.createServer();
-  server.listen(socket);
-  await once(server, 'listening');
+  // Relative: socket paths are limited to about 100 bytes and CI temporary folders are long.
+  const previous = process.cwd();
+  process.chdir(join(project, '.claude'));
+  try { server.listen('unsupported.sock'); await once(server, 'listening'); } finally { process.chdir(previous); }
   try {
     const result = run(engine, [project], root);
     assert.equal(result.status, 1, result.stderr);

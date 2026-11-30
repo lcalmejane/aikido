@@ -15,7 +15,7 @@ const PACK_ENTRY = 'runtime.mjs';
 const CONTRACT_REFERENCE = '.aikido/hard_points/system/maj/SKILL.md';
 
 function baseContract(repo) {
-  const text = readFileSync(join(repo, CONTRACT_REFERENCE), 'utf8');
+  const text = readFileSync(join(repo, CONTRACT_REFERENCE), 'utf8').replace(/\r\n/g, '\n');
   const start = text.indexOf(`\n${CONTRACT_HEADING}\n`);
   if (start < 0) throw new Error(`${CONTRACT_REFERENCE} has no ${CONTRACT_HEADING} section`);
   return localizeContract(text.slice(start + 1).replace(/\s*$/, '\n'), '../orchestrator/contract.schema.json', CONTRACT_TARGET);
