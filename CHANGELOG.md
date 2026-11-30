@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 | Version | Date | Highlights |
 |---------|------|-----------|
-| **1.6.0** | 2026-11-30 | Knowledge base in `.aikido/`, lighter prompts with safety contracts, Microsoft Copilot Cowork and seven new hosts, resolvable `/check-cli` conflicts |
+| **1.6.0** | 2026-12-01 | Knowledge base in `.aikido/`, lighter prompts with safety contracts, Microsoft Copilot Cowork and seven new hosts, resolvable `/check-cli` conflicts |
 | **1.5.5** | 2026-11-24 | Task Store `workflow/2` format with workflow simulation, scoring and publishing tools, task commands, `/aikido-review` and `aikido deps` |
 | **1.5.4** | 2026-11-08 | npm scope `@aikido-method/cli` and token-free GitHub Actions trusted publishing |
 | **1.5.3** | 2026-11-08 | Node.js tooling standard, multi-host AI-KIDO CLI and integrations, deterministic workflows, and task-store support |
@@ -35,7 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [1.6.0] - 2026-11-30
+## [1.6.0] - 2026-12-01
 
 ### Added
 
