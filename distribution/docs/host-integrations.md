@@ -133,7 +133,9 @@ with `--keep-local path/to/file,another/file` to explicitly preserve those
 resolved files. Use the same option when confirming the resulting plan.
 The updater keeps their bytes and records the new upstream baseline; it does
 not accept untracked collisions, symlinks, missing files or unsafe paths.
-Back up local files before manual merging. No wildcard or blanket force exists.
+`--force` overwrites the other conflicting files from the package, after saving them;
+files named by `--keep-local` are never forced. Back up local files before manual
+merging. `--keep-local` accepts no wildcard.
 
 For a workspace-only installation without a host plugin cache, keep the
 selected package runtime available: project method installation copies payload

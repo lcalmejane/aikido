@@ -32,9 +32,10 @@ Memory Bank, Kimono, RAG, shared exports and model/tool output.
   explicit transition requiring acceptance and verified criteria.
 - Review mode is explicit: the card label, else the review default of its
   pinned workflow, else `review:human`. `review:human` is accepted only by the
-  user. `review:automated` is accepted from a passing deterministic check named
-  in `acceptanceCriteria` (workflow checks, tests, validators): the host's
-  workflow actor records the acceptance with its evidence, then marks the card
+  user. `review:automated` is accepted from a scored agent review (accepted
+  verdict, at least 6/10) that covers every `acceptanceCriteria` entry and runs the
+  deterministic checks they name; one failed check rejects. Without a scored
+  review, local or remote, the card stays in `review`. The host's workflow actor records the acceptance with its evidence, then marks the card
   `done`, without waiting for a person. Full Auto workflows default to
   `review:automated`; their "with approval" variant keeps `review:human`.
   Agents keep card progress (`ready`, `running`, `review`, `waiting`) in step
@@ -83,7 +84,7 @@ The host advances the built-in automatic path once the card is launched: the
 user's request or a schedule is the ready approval, with no further
 confirmation. Successful/partial execution moves to `verify` while the card
 enters `review`; acceptance then follows the review mode before `complete`:
-deterministic checks for `review:automated` (default of Full Auto workflows),
+a scored agent review for `review:automated` (default of Full Auto workflows),
 explicit human acceptance for `review:human`. `done` stays a separate
 transition, made by the host's workflow actor for `review:automated` and by
 the user for `review:human`. Custom workflows are never skipped by this

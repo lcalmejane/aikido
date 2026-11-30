@@ -31,10 +31,13 @@ else `review:human`:
   criteria, and wait. Only the user accepts (`task accept`) or marks `done`.
   Dependent cards wait until the dependency is accepted; say so instead of
   forcing it.
-- `review:automated` — acceptance comes from the deterministic check named in
-  `acceptanceCriteria` (tests, CI, validator). Run it; when it passes, record
-  `task accept --accepted true` with the evidence in `--reason`, then `done`.
-  When it fails, record the rejection and keep the card out of `done`; a new
+- `review:automated` — acceptance comes from a scored review by an agent: it rereads
+  the result against each entry of `acceptanceCriteria`, runs the deterministic
+  checks they name (tests, CI, validator) and gives a score out of 10 with a
+  verdict. An accepted verdict scored 6 or more, with no failed check, is the
+  evidence: record `task accept --accepted true` with it in `--reason`, then
+  `done`. Without a scored review the card stays in `review`.
+  When the review rejects, record the rejection and keep the card out of `done`; a new
   attempt follows the retry policy, otherwise the card is `blocked` with the
   reason. Never ask a person to confirm a passing automated review.
 
