@@ -98,7 +98,8 @@ test('Kiro package emits native Skills and CLI custom agents from canonical sour
     assert.ok(frontmatter[1].includes(`file://./${agent.source}`), agent.name);
     assert.ok(text.includes(`\`${agent.source}\``), agent.name);
     assert.doesNotMatch(frontmatter[1], /^tools:\s*\n\s*-\s*"\*"$/m);
-    if (frontmatter[1].includes('availableAgents:')) {
+    assert.doesNotMatch(frontmatter[1], /toolsSettings|allowedTools/, 'ignored by Kiro CLI V3');
+    if (frontmatter[1].includes('exclude:')) {
       assert.doesNotMatch(frontmatter[1], new RegExp(`^\\s+- "${agent.name}"$`, 'm'));
       for (const topLevelAgent of catalog.agents.filter((candidate) => candidate.topLevelOnly)) {
         assert.doesNotMatch(frontmatter[1], new RegExp(`^\\s+- "${topLevelAgent.name}"$`, 'm'));
@@ -109,13 +110,13 @@ test('Kiro package emits native Skills and CLI custom agents from canonical sour
   const orchestrator = read(basePackage, '.kiro/agents/agent-aikido-orchestrator.md');
   const orchestratorFrontmatter = orchestrator.match(/^---\n([\s\S]*?)\n---/)[1];
   assert.doesNotMatch(orchestratorFrontmatter, /^tools:/m);
-  assert.match(orchestratorFrontmatter, /^toolsSettings:\n  subagent:\n    availableAgents:/m);
+  assert.match(orchestratorFrontmatter, /^permissions:\n  rules:\n    - capability: subagent\n      match:\n        - "\*"\n      exclude:\n[\s\S]+\n      effect: deny$/m);
   assert.doesNotMatch(orchestratorFrontmatter, /^\s+- "agent-aikido-orchestrator"$/m);
   const validator = read(basePackage, agentPath);
   assert.match(validator, /^tools:\n  - "read"$/m);
   const delegator = read(basePackage, '.kiro/agents/agent-aikido-explore-all.md');
   assert.match(delegator, /^tools:\n  - "read"\n  - "subagent"$/m);
-  assert.match(delegator, /^toolsSettings:\n  subagent:\n    availableAgents:/m);
+  assert.match(delegator, /^permissions:\n  rules:\n    - capability: subagent\n      match:\n        - "\*"\n      exclude:\n[\s\S]+\n      effect: deny$/m);
   assert.doesNotMatch(delegator, /^\s+- "agent-aikido-explore-all"$/m);
   assert.doesNotMatch(delegator, /^\s+- "agent-aikido-orchestrator"$/m);
   assert.match(read(basePackage, '.kiro/skills/orchestrator/SKILL.md'), /name: orchestrator/);

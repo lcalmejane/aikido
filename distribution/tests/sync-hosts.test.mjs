@@ -6,6 +6,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { auditCli } from '../lib/check-cli.mjs';
 import { HOST_STATE_PATH, readHostState, selectHosts, syncHosts } from '../lib/sync-hosts.mjs';
 
 const posixOnly = { skip: process.platform === 'win32' ? 'POSIX executable bits' : false };
@@ -86,7 +87,7 @@ test('reports no-hosts without writing when only shared workspace markers exist'
   mkdirSync(join(workspace, '.roo'));
   const report = syncHosts({ root: workspace, env: environment, home: sandbox });
   assert.equal(report.status, 'no-hosts');
-  assert.deepEqual(report.hints.map(({ host }) => host), ['zoo-code', 'roo-code-legacy']);
+  assert.deepEqual(report.hints.map(({ host }) => host), ['zoo-code']);
   assert.equal(existsSync(join(workspace, '.aikido')), false);
 });
 
@@ -130,4 +131,30 @@ test('script prints structured JSON for detect and sync', posixOnly, () => {
   const bad = spawnSync(process.execPath, [script, '--detect', '--check'], { encoding: 'utf8', env });
   assert.equal(bad.status, 2);
   assert.match(JSON.parse(bad.stdout).error.message, /cannot be combined/);
+});
+
+test('a project remembered for the retired Roo Code host is synchronised as Zoo Code', () => {
+  const root = join(sandbox, 'retired-roo');
+  mkdirSync(join(root, '.aikido/state'), { recursive: true });
+  writeFileSync(join(root, '.aikido/state/hosts.json'), JSON.stringify({ schemaVersion: 1, hosts: ['roo-code-legacy'] }));
+  assert.deepEqual(readHostState(root).hosts, ['zoo-code']);
+});
+
+test('the new hosts are written and stay conformant', () => {
+  const expected = {
+    devin: '.devin/skills/check-cli/SKILL.md', cursor: '.cursor/skills/check-cli/SKILL.md',
+    opencode: '.opencode/commands/check-cli.md', 'amazon-q': '.amazonq/rules/aikido.md',
+    hermes: '.hermes/skills/check-cli/SKILL.md',
+    pi: '.pi/prompts/check-cli.md',
+    atx: '.aws/atx/skills/aikido-memory-bank/SKILL.md',
+  };
+  for (const [host, path] of Object.entries(expected)) {
+    const root = join(sandbox, `new-${host}`);
+    mkdirSync(root, { recursive: true });
+    assert.equal(auditCli({ root, hostId: host, env: {}, repair: true }).status, 'ok', host);
+    assert.ok(existsSync(join(root, path)), path);
+    const again = auditCli({ root, hostId: host, env: {}, repair: true });
+    assert.equal(again.status, 'ok', host);
+    assert.equal(again.created.length + again.updated.length, 0, host);
+  }
 });

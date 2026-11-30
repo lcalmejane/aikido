@@ -360,7 +360,7 @@ export function validatePackage(packageRoot, { catalog = loadCatalog(), trust = 
           error(`Generated agent mode is missing or detached: ${agent.name}`);
         }
       }
-      if (['zoo-code', 'roo-code-legacy'].includes(pkg.host) && !ledger.has('README.md')) {
+      if (pkg.host === 'zoo-code' && !ledger.has('README.md')) {
         error(`${pkg.host} adapter instructions are missing: README.md`);
       }
     }

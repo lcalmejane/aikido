@@ -10,6 +10,8 @@
   "bundles": [
     { "name": "aikido-analyse", "systemSkill": "analyse", "category": "analysis", "icon": "Brain",
       "commands": ["create-analyse-plan", "validate-analyse-plan"] },
+    { "name": "aikido-atx", "systemSkill": "aikido-atx", "category": "analysis", "icon": "Box",
+      "commands": [] },
     { "name": "aikido-deps", "systemSkill": "aikido-deps", "category": "analysis", "icon": "Box",
       "commands": ["aikido-deps-check"] },
     { "name": "aikido-maj", "systemSkill": "maj", "category": "automation", "icon": "ArrowSync",

@@ -5,10 +5,10 @@ import {
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  agentProfile, agentWrapper, canonicalCommandWrapper, closeSharedModules, nativeCommandWrapper, packageSkillImports,
+  agentProfile, agentWrapper, canonicalCommandWrapper, closeSharedModules, explicitSkill, nativeCommandWrapper, packageSkillImports,
   PLAN_VALIDATION_MODULES, portableSkill, rebaseMarkdownLinks, rooModes,
 } from '../scripts/build.mjs';
-import { appliesToHost, loadCatalog } from './catalog.mjs';
+import { appliesToHost, hostSkills, loadCatalog } from './catalog.mjs';
 import { detectFeatures as detectHostFeatures, planFeatureFlags, toolInventoryEnvironment } from './features.mjs';
 import { inspectNodeRuntime } from './node-runtime.mjs';
 import { LOCK_PATH, MODES, isSafeRelativePath } from './lock.mjs';
@@ -23,6 +23,8 @@ const MARKERS = {
   html: { begin: (id) => `<!-- aikido:begin id=${id} -->`, end: (id) => `<!-- aikido:end id=${id} -->` },
   hash: { begin: (id) => `# aikido:begin id=${id}`, end: (id) => `# aikido:end id=${id}` },
 };
+// VS Code converts prompt files to skills by adding this line: a migrated wrapper is not a customization.
+const EXPLICIT_INVOCATION = /^disable-model-invocation: true\r?\n/m;
 const digest = (text) => createHash('sha256').update(text).digest('hex');
 
 function frontMatter(text) {
@@ -221,14 +223,16 @@ function replaceManagedBlock(current, expected, id, style = 'html') {
   const integrity = verifyManagedIntegrity(current, existing, style, currentFrontMatter);
   if (!integrity.valid) return { action: 'conflict', reason: integrity.reason };
   let head = current.slice(0, existing.start);
-  if (expectedMeta) {
-    if (!currentMeta || currentMeta.name !== expectedMeta.name || currentMeta.description !== expectedMeta.description) {
-      // Metadata whose checksum still matches was written by AI-KIDO, not by the user: take the new one.
-      if (!integrity.metadataVerified || !currentFrontMatter) {
-        return { action: 'conflict', reason: 'Existing wrapper metadata differs; customization is preserved.' };
-      }
-      const expectedFrontMatter = frontMatter(expected);
+  const expectedFrontMatter = frontMatter(expected);
+  if (expectedMeta && integrity.metadataVerified && currentFrontMatter) {
+    // Metadata whose checksum still matches was written by AI-KIDO, not by the user: take the new one,
+    // whichever field changed, so that the recorded checksum always describes the written metadata.
+    if (current.slice(0, currentFrontMatter.end).trimEnd() !== expected.slice(0, expectedFrontMatter.end).trimEnd()) {
       head = `${expected.slice(0, expectedFrontMatter.end)}${current.slice(currentFrontMatter.end, existing.start)}`;
+    }
+  } else if (expectedMeta) {
+    if (!currentMeta || currentMeta.name !== expectedMeta.name || currentMeta.description !== expectedMeta.description) {
+      return { action: 'conflict', reason: 'Existing wrapper metadata differs; customization is preserved.' };
     }
   }
   if (existing.text === next.text && head === current.slice(0, existing.start)) return { action: 'unchanged' };
@@ -256,7 +260,8 @@ function verifyManagedIntegrity(current, block, style, metadata = frontMatter(cu
   const body = block.text.slice(contentStart, block.text.lastIndexOf(endMarker)).trimEnd();
   if (digest(body) !== content[1]) return { valid: false, reason: 'Managed block was edited; customization is preserved.' };
   if (metadataHash) {
-    if (!metadata || digest(current.slice(0, metadata.end).trimEnd()) !== metadataHash[1]) {
+    const head = metadata ? current.slice(0, metadata.end).trimEnd() : null;
+    if (head === null || (digest(head) !== metadataHash[1] && digest(head.replace(EXPLICIT_INVOCATION, '')) !== metadataHash[1])) {
       return { valid: false, reason: 'Wrapper metadata was edited; customization is preserved.' };
     }
   }
@@ -403,6 +408,7 @@ function buildExpected(root, host, catalog, skills, unsupported, lock) {
     });
     return expected;
   }
+  if (host.packaging === 'rules') return expected; // instruction files only (addInstructionTemplates)
   const coreProfiles = (catalog.agents ?? []).map(profileFromCatalog);
   const allAgents = [
     ...coreProfiles,
@@ -423,7 +429,17 @@ function buildExpected(root, host, catalog, skills, unsupported, lock) {
     }
   };
 
-  for (const command of (catalog.commands ?? []).filter((item) => appliesToHost(item, host.id))) {
+  const skillsOnly = host.packaging === 'skills';
+  if (host.entrySkill) {
+    const target = `${workspace.skills.target}/${host.entrySkill.name}/SKILL.md`;
+    const packaged = join(DISTRIBUTION_ROOT, 'adapters', host.id, `${host.entrySkill.name}.md`);
+    putExpected(expected, target, {
+      path: target, contents: readFileSync(packaged, 'utf8'), source: host.entrySkill.source, kind: 'distribution-file',
+      lockHash: lock?.files.find((entry) => entry.path === target)?.sha256,
+    });
+  }
+
+  for (const command of skillsOnly ? [] : (catalog.commands ?? []).filter((item) => appliesToHost(item, host.id))) {
     try {
       const { text } = canonicalText(command.source);
       const surface = workspace.commands;
@@ -436,14 +452,14 @@ function buildExpected(root, host, catalog, skills, unsupported, lock) {
         : `${surface.target}/${command.name}${surface.suffix}`;
       const wrapper = surface.delivery === 'native-command'
         ? nativeCommandWrapper(command, text)
-        : canonicalCommandWrapper(command, text, host.id === 'codex' ? `$${command.name}` : `/${command.name}`);
+        : explicitSkill(surface, canonicalCommandWrapper(command, text, host.id === 'codex' ? `$${command.name}` : `/${command.name}`));
       addWrapper(target, wrapper, markerId('core', 'command', command.name), command.source, 'command');
     } catch (error) {
       unsupported.push({ host: host.id, source: command.source, surface: 'commands', reason: error.message });
     }
   }
 
-  for (const skill of catalog.systemSkills ?? []) {
+  for (const skill of hostSkills(catalog, host)) {
     try {
       if (host.projectSystemSkillFiles && host.systemSkillTarget) {
         const source = canonicalDirectory(skill.source);
@@ -455,7 +471,7 @@ function buildExpected(root, host, catalog, skills, unsupported, lock) {
           const target = `${host.systemSkillTarget}/${skill.name}/${file.suffix}`;
           let contents = packageSkillImports(readFileSync(file.absolute), file.suffix, shared, (path) => { try { canonicalText(path); return true; } catch { return false; } }).toString('utf8');
           if (file.suffix === 'SKILL.md'
-            && ['copilot-vscode', 'copilot-github', 'codex', 'kiro-cli', 'antigravity', 'claude-cowork'].includes(host.id)) {
+            && ['claude-code', 'copilot-vscode', 'copilot-github', 'codex', 'kiro-cli', 'antigravity', 'claude-cowork', 'zoo-code', 'devin', 'cursor', 'opencode', 'atx', 'pi', 'hermes'].includes(host.id)) {
             contents = portableSkill(skill, contents);
           }
           if (file.suffix.endsWith('.md')) {
@@ -513,7 +529,7 @@ function buildExpected(root, host, catalog, skills, unsupported, lock) {
     }
   }
 
-  for (const skill of skills) {
+  for (const skill of skillsOnly ? [] : skills) {
     if (workspace.skills?.target) {
       const path = `${workspace.skills.target}/${skill.name}/SKILL.md`;
       const body = `Read and follow the canonical skill at \`${skill.path}\` from this project's AI-KIDO Memory Bank. `
@@ -539,12 +555,13 @@ function buildExpected(root, host, catalog, skills, unsupported, lock) {
       const adapterCommand = { name: command.name, source: command.source };
       const wrapper = surface.delivery === 'native-command'
         ? nativeCommandWrapper(adapterCommand, command.text)
-        : canonicalCommandWrapper(adapterCommand, command.text, `/${command.name}`);
+        : explicitSkill(surface, canonicalCommandWrapper(adapterCommand, command.text, `/${command.name}`));
       addWrapper(path, wrapper, markerId(skill.name, 'command', command.name), command.source, 'command');
     }
   }
 
   const agentSurface = workspace.agents;
+  if (skillsOnly || host.noAgents) return expected;
   for (const agent of coreProfiles) {
     if (!agentSurface) {
       unsupported.push({ host: host.id, source: agent.source, surface: 'agents', reason: 'No agent wrapper target is declared for this host.' });
@@ -621,7 +638,7 @@ function addInstructionTemplates(root, host, expected, lock) {
     AIKIDO_VERSION: projectVersion(root, lock),
   };
   for (const template of selectTemplates(manifest, { mode, hosts: [host.id] })) {
-    if (template.kind !== 'managed-block' || !['AGENTS.md', 'CLAUDE.md'].includes(template.target)) continue;
+    if (template.kind !== 'managed-block' || !['AGENTS.md', 'CLAUDE.md', '.amazonq/rules/aikido.md'].includes(template.target)) continue;
     expected.set(template.target, {
       path: template.target,
       id: template.blockId,
@@ -725,10 +742,59 @@ function writeBaselines(root, files) {
   writeFileSync(absolute, `${JSON.stringify({ schemaVersion: 1, files: sorted }, null, 2)}\n`);
 }
 
-function inspectExpected(root, expected, repair, plan) {
+// Conflicts the user decided to keep, pinned to the kept file and to the AI-KIDO version it was compared with:
+// when either changes, the conflict is reported again.
+const KEPT_PATH = '.aikido/state/cli-kept.json';
+
+function readKept(root) {
+  try {
+    const state = JSON.parse(readFileSync(join(root, KEPT_PATH), 'utf8'));
+    return state?.schemaVersion === 1 && state.files && typeof state.files === 'object' ? state.files : {};
+  } catch {
+    return {};
+  }
+}
+
+function conflictResolver(root, hostId, { accept, keep, write }) {
+  const kept = readKept(root);
+  const backup = `.aikido/backups/check-cli/${new Date().toISOString().replace(/[:.]/g, '-')}`;
+  let backedUp = false;
+  let keptChanged = false;
+  return {
+    /** Resolve a conflict: returns 'accept', 'kept' or null (still a conflict). */
+    decide(path, reference) {
+      const current = readFileSync(assertNoSymlink(root, path), 'utf8');
+      const key = `${hostId}:${path}`;
+      if (accept.has(path)) {
+        if (write) {
+          const copy = `${backup}/${path}`;
+          safeParent(root, copy, true);
+          writeFileSync(safeAbsolute(root, copy), current, { flag: 'wx' });
+          backedUp = true;
+          if (kept[key]) { delete kept[key]; keptChanged = true; }
+        }
+        return 'accept';
+      }
+      const pin = { sha256: digest(current), reference: digest(reference ?? '') };
+      if (keep.has(path)) { kept[key] = pin; keptChanged = true; return 'kept'; }
+      return kept[key]?.sha256 === pin.sha256 && kept[key].reference === pin.reference ? 'kept' : null;
+    },
+    finish() {
+      if (write && keptChanged) {
+        const absolute = assertNoSymlink(root, KEPT_PATH, { allowMissing: true });
+        mkdirSync(dirname(absolute), { recursive: true });
+        writeFileSync(absolute, `${JSON.stringify({ schemaVersion: 1, files: kept }, null, 2)}\n`);
+      }
+      return backedUp ? backup : null;
+    },
+  };
+}
+
+function inspectExpected(root, expected, repair, plan, resolver) {
   const baselines = readBaselines(root);
   let baselinesChanged = false;
   for (const item of expected.values()) {
+    const packaged = item.contents ?? item.content;
     try {
       for (const collision of item.collisions ?? []) {
         plan.push({ path: item.path, action: 'conflict', ...collision });
@@ -826,6 +892,18 @@ function inspectExpected(root, expected, repair, plan) {
           }
         }
       }
+      if (item.action === 'conflict' && item.kind !== 'roomodes') {
+        item.resolvable = true;
+        const decision = resolver.decide(item.path, packaged);
+        if (decision === 'kept') item.action = 'kept';
+        else if (decision === 'accept') {
+          item.contents = item.kind === 'instruction-block'
+            ? upsertBlock(readFileSync(safeAbsolute(root, item.path), 'utf8'), item.id, item.content, item.style)
+            : packaged;
+          item.action = 'update';
+          item.reason = 'Conflict resolved: the AI-KIDO version replaces the local one.';
+        }
+      }
       if (item.action === 'unchanged' || item.action === 'create' || item.action === 'update') {
         applyPlan(root, item, repair);
         if (repair && item.kind === 'distribution-file') {
@@ -833,7 +911,7 @@ function inspectExpected(root, expected, repair, plan) {
           if (baselines[item.path] !== hash) { baselines[item.path] = hash; baselinesChanged = true; }
         }
       }
-      if (item.action === 'conflict' && item.reason) plan.push({ path: item.path, action: 'conflict', reason: item.reason });
+      if (item.action === 'conflict' && item.reason) plan.push({ path: item.path, action: 'conflict', reason: item.reason, resolvable: item.resolvable });
       if (item.action !== 'conflict') plan.push(item);
     } catch (error) {
       plan.push({ path: item.path, action: 'conflict', reason: error.message });
@@ -842,9 +920,20 @@ function inspectExpected(root, expected, repair, plan) {
   if (repair && baselinesChanged) writeBaselines(root, baselines);
 }
 
-function removeOrphans(root, expected, host, repair, plan) {
+function removeOrphans(root, expected, host, repair, plan, resolver) {
   const knownIds = new Set([...expected.values()].flatMap(({ id, ids = [] }) => [id, ...ids].filter(Boolean)));
   const directories = new Set();
+  const legacy = [host.workspace?.commands, host.workspace?.skills, host.workspace?.agents]
+    .flatMap((surface) => surface?.legacyTargets ?? []);
+  const isLegacy = (path) => legacy.some((target) => path.startsWith(`${target}/`));
+  const orphanConflict = (item) => {
+    const decision = resolver.decide(item.path, item.id);
+    if (decision === 'accept') {
+      const resolved = { ...item, action: 'remove', reason: 'Conflict resolved: the obsolete wrapper is removed.' };
+      try { applyPlan(root, resolved, repair); plan.push(resolved); } catch (error) { plan.push({ ...item, reason: error.message }); }
+    } else plan.push({ ...item, action: decision ?? 'conflict', resolvable: true });
+  };
+  for (const target of legacy) directories.add(target);
   for (const surface of [host.workspace?.commands, host.workspace?.skills, host.workspace?.agents]) {
     if (surface?.target && surface.layout !== 'modes') directories.add(surface.target);
   }
@@ -858,7 +947,7 @@ function removeOrphans(root, expected, host, repair, plan) {
         : /^# aikido:begin id=(check-cli:\S+)$/gm;
       for (const match of text.matchAll(matcher)) {
         const id = match[1];
-        if (knownIds.has(id)) continue;
+        if (knownIds.has(id) && !isLegacy(path)) continue;
         orphanBlocks.push({ id, style });
       }
     }
@@ -872,7 +961,7 @@ function removeOrphans(root, expected, host, repair, plan) {
         }
         const integrity = verifyManagedIntegrity(updated, block, style, frontMatter(updated));
         if (!integrity.valid) {
-          plan.push({ path, id, action: 'conflict', reason: integrity.reason });
+          orphanConflict({ path, id, action: 'conflict', reason: integrity.reason });
           continue;
         }
         if (host.workspace?.agents?.layout === 'modes' && path === host.workspace.agents.target) {
@@ -892,9 +981,10 @@ function removeOrphans(root, expected, host, repair, plan) {
           id,
           action: clean ? 'remove' : 'conflict',
           reason: clean
-            ? 'Canonical source was removed.'
+            ? (isLegacy(path) ? 'Replaced by the current layout of this host.' : 'Canonical source was removed.')
             : 'Orphan has content outside its verified managed block; customization is preserved.',
         };
+        if (item.action === 'conflict') { orphanConflict(item); continue; }
         if (item.action === 'remove') {
           try { applyPlan(root, item, repair); } catch (error) {
             item.action = 'conflict';
@@ -950,7 +1040,16 @@ export function resolveHost({ hostId, env = process.env, catalog = loadCatalog()
   return { id: selected, source: hostId ? 'override' : 'AIKIDO_HOST', ...catalog.hosts[selected] };
 }
 
-export function auditCli({ root = process.cwd(), hostId, env = process.env, repair = false, dryRun = false, detectFeatures = false, catalog = loadCatalog() } = {}) {
+export function auditCli({ root = process.cwd(), hostId, env = process.env, repair = false, dryRun = false, detectFeatures = false, catalog = loadCatalog(), accept = [], keep = [] } = {}) {
+  if (accept.length || keep.length) {
+    if (!repair) throw new Error('--accept and --keep need --repair');
+    const requested = [...accept, ...keep];
+    if (new Set(requested).size !== requested.length) throw new Error('--accept and --keep must name each path once');
+    const open = new Set(auditCli({ root, hostId, env, repair: true, dryRun: true, catalog }).conflicts
+      .filter(({ resolutions }) => resolutions).map(({ path }) => path));
+    const unknown = requested.filter((path) => !open.has(path));
+    if (unknown.length) throw new Error(`Not a resolvable conflict: ${unknown.join(', ')}`);
+  }
   const resolvedRoot = resolve(root);
   const rootInfo = lstatSync(resolvedRoot);
   if (rootInfo.isSymbolicLink() || !rootInfo.isDirectory()) throw new Error('Workspace root must be a real directory.');
@@ -960,6 +1059,7 @@ export function auditCli({ root = process.cwd(), hostId, env = process.env, repa
   const plan = [];
   const unsupported = [];
   const lock = host.workspace ? projectLock(workspaceRoot) : null;
+  const resolver = conflictResolver(workspaceRoot, host.id, { accept: new Set(accept), keep: new Set(keep), write: repair && !dryRun });
   if (Object.keys(featureFlags).length) {
     const featureState = planFeatureFlags(workspaceRoot, featureFlags);
     if (featureState.operation && !dryRun) writeTransaction(workspaceRoot, [featureState.operation]);
@@ -975,7 +1075,7 @@ export function auditCli({ root = process.cwd(), hostId, env = process.env, repa
     for (const issue of issues) plan.push({ ...issue, action: 'conflict' });
     const expected = buildExpected(workspaceRoot, host, catalog, skills, unsupported, lock);
     addInstructionTemplates(workspaceRoot, host, expected, lock);
-    inspectExpected(workspaceRoot, expected, repair && !dryRun, plan);
+    inspectExpected(workspaceRoot, expected, repair && !dryRun, plan, resolver);
     if (issues.length) {
       unsupported.push({
         host: host.id,
@@ -983,11 +1083,13 @@ export function auditCli({ root = process.cwd(), hostId, env = process.env, repa
         reason: 'Skipped removal because one or more canonical skill sources are invalid.',
       });
     } else {
-      removeOrphans(workspaceRoot, expected, host, repair && !dryRun, plan);
+      removeOrphans(workspaceRoot, expected, host, repair && !dryRun, plan, resolver);
     }
   }
-  const group = (action) => plan.filter((item) => item.action === action).map(({ path, id, reason }) => (
-    { path, ...(id ? { id } : {}), ...(reason ? { reason } : {}) }
+  const backup = resolver.finish();
+  const group = (action) => plan.filter((item) => item.action === action).map(({ path, id, reason, resolvable }) => (
+    { path, ...(id ? { id } : {}), ...(reason ? { reason } : {}),
+      ...(action === 'conflict' && resolvable ? { resolutions: ['accept', 'keep'] } : {}) }
   ));
   const conflicts = group('conflict');
   return {
@@ -1006,7 +1108,9 @@ export function auditCli({ root = process.cwd(), hostId, env = process.env, repa
     updated: group('update'),
     unchanged: group('unchanged'),
     removed: group('remove'),
+    kept: group('kept'),
     conflicts,
+    ...(backup ? { backup } : {}),
     unsupported,
     runtimeDiscovery: {
       status: 'not-verified',
@@ -1019,7 +1123,7 @@ export function auditCli({ root = process.cwd(), hostId, env = process.env, repa
 export function parseCheckCliArgs(argv) {
   const options = {};
   const flags = new Set(['--check', '--repair', '--dry-run', '--detect-features', '--help']);
-  const values = new Set(['--root', '--host', '--tools-file']);
+  const values = new Set(['--root', '--host', '--tools-file', '--accept', '--keep']);
   for (let index = 0; index < argv.length; index += 1) {
     const key = argv[index];
     if (!flags.has(key) && !values.has(key)) throw new Error(`Unknown option: ${key}`);
@@ -1045,7 +1149,7 @@ export function runCheckCli(argv = process.argv.slice(2), env = process.env) {
       result = {
         schemaVersion: 1,
         status: 'ok',
-        usage: 'check-cli.mjs [--check | --repair] [--dry-run] [--detect-features] [--tools-file JSON] [--root DIR] --host HOST',
+        usage: 'check-cli.mjs [--check | --repair [--accept FILE,...] [--keep FILE,...]] [--dry-run] [--detect-features] [--tools-file JSON] [--root DIR] --host HOST',
         hostSource: 'Use an explicit --host or AIKIDO_HOST; host directories are never used to guess the caller.',
       };
     } else {
@@ -1056,6 +1160,8 @@ export function runCheckCli(argv = process.argv.slice(2), env = process.env) {
         repair: options['--repair'] === true,
         dryRun: options['--dry-run'] === true,
         detectFeatures: options['--detect-features'] === true,
+        accept: options['--accept']?.split(',') ?? [],
+        keep: options['--keep']?.split(',') ?? [],
       });
     }
     process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);

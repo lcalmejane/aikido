@@ -48,6 +48,7 @@
     { "name": "workflow-test", "source": ".aikido/hard_points/commands/workflow-test.md" }
   ],
   "systemSkills": [
+    { "name": "aikido-atx", "source": ".aikido/hard_points/system/aikido-atx" },
     { "name": "aikido-deps", "source": ".aikido/hard_points/system/aikido-deps" },
     { "name": "aikido-tasks", "source": ".aikido/hard_points/system/aikido-tasks" },
     { "name": "aikido-workflow", "source": ".aikido/hard_points/system/aikido-workflow" },
@@ -129,7 +130,7 @@
       "projectSystemSkillFiles": false,
       "projectAgentFiles": false,
       "workspace": {
-        "commands": { "target": ".github/prompts", "layout": "file", "suffix": ".prompt.md", "delivery": "native-plugin-prompt" },
+        "commands": { "target": ".github/skills", "layout": "skill", "delivery": "native-skill-command", "explicitInvocation": "disable-model-invocation", "legacyTargets": [".github/prompts"] },
         "skills": { "target": ".github/skills" },
         "agents": { "target": ".github/agents", "layout": "file", "suffix": ".agent.md", "format": "copilot" }
       }
@@ -207,23 +208,132 @@
         "agents": { "target": ".roomodes", "layout": "modes", "format": "roomodes" }
       }
     },
-    "roo-code-legacy": {
+    "devin": {
       "enabled": true,
-      "qualification": "legacy-format-not-tested",
-      "commandDelivery": "native-command",
-      "packaging": "native-commands",
-      "commandTarget": ".roo/commands",
-      "commandSuffix": ".md",
-      "systemSkillTarget": null,
-      "agentFormat": "roomodes",
-      "agentTarget": ".roomodes",
+      "qualification": "qualified-not-tested",
+      "commandDelivery": "native-skill-command",
+      "packaging": "skill-per-command",
+      "commandTarget": ".devin/skills",
+      "systemSkillTarget": ".devin/skills",
+      "agentFormat": "devin",
+      "agentTarget": ".devin/agents",
       "projectCommandFiles": true,
-      "projectSystemSkillFiles": false,
+      "projectSystemSkillFiles": true,
       "projectAgentFiles": true,
       "workspace": {
-        "commands": { "target": ".roo/commands", "layout": "file", "suffix": ".md", "delivery": "native-command" },
+        "commands": {"target":".devin/skills","layout":"skill","delivery":"native-skill-command","explicitInvocation":"triggers"},
+        "skills": {"target":".devin/skills"},
+        "agents": {"target":".devin/agents","layout":"file","suffix":".md","format":"devin"}
+      }
+    },
+    "cursor": {
+      "enabled": true,
+      "qualification": "qualified-not-tested",
+      "commandDelivery": "native-skill-command",
+      "packaging": "skill-per-command",
+      "commandTarget": ".cursor/skills",
+      "systemSkillTarget": ".cursor/skills",
+      "agentFormat": "cursor",
+      "agentTarget": ".cursor/agents",
+      "projectCommandFiles": true,
+      "projectSystemSkillFiles": true,
+      "projectAgentFiles": true,
+      "workspace": {
+        "commands": {"target":".cursor/skills","layout":"skill","delivery":"native-skill-command","explicitInvocation":"disable-model-invocation"},
+        "skills": {"target":".cursor/skills"},
+        "agents": {"target":".cursor/agents","layout":"file","suffix":".md","format":"cursor"}
+      }
+    },
+    "opencode": {
+      "enabled": true,
+      "qualification": "qualified-not-tested",
+      "commandDelivery": "native-command",
+      "packaging": "native-commands",
+      "commandTarget": ".opencode/commands",
+      "commandSuffix": ".md",
+      "systemSkillTarget": ".opencode/skills",
+      "agentFormat": "opencode",
+      "agentTarget": ".opencode/agents",
+      "projectCommandFiles": true,
+      "projectSystemSkillFiles": true,
+      "projectAgentFiles": true,
+      "workspace": {
+        "commands": {"target":".opencode/commands","layout":"file","suffix":".md","delivery":"native-command"},
+        "skills": {"target":".opencode/skills"},
+        "agents": {"target":".opencode/agents","layout":"file","suffix":".md","format":"opencode"}
+      }
+    },
+    "hermes": {
+      "enabled": true,
+      "qualification": "qualified-not-tested",
+      "commandDelivery": "native-skill-command",
+      "packaging": "skill-per-command",
+      "commandTarget": ".hermes/skills",
+      "systemSkillTarget": ".hermes/skills",
+      "agentFormat": null,
+      "noAgents": true,
+      "projectCommandFiles": true,
+      "projectSystemSkillFiles": true,
+      "projectAgentFiles": false,
+      "workspace": {
+        "commands": { "target": ".hermes/skills", "layout": "skill", "delivery": "native-skill-command" },
+        "skills": { "target": ".hermes/skills" },
+        "agents": null
+      }
+    },
+    "pi": {
+      "enabled": true,
+      "qualification": "qualified-not-tested",
+      "commandDelivery": "native-command",
+      "packaging": "native-commands",
+      "commandTarget": ".pi/prompts",
+      "commandSuffix": ".md",
+      "systemSkillTarget": ".pi/skills",
+      "agentFormat": null,
+      "noAgents": true,
+      "projectCommandFiles": true,
+      "projectSystemSkillFiles": true,
+      "projectAgentFiles": false,
+      "workspace": {
+        "commands": { "target": ".pi/prompts", "layout": "file", "suffix": ".md", "delivery": "native-command" },
+        "skills": { "target": ".pi/skills" },
+        "agents": null
+      }
+    },
+    "atx": {
+      "enabled": true,
+      "qualification": "qualified-not-tested",
+      "commandDelivery": "entry-skill",
+      "packaging": "skills",
+      "commandTarget": null,
+      "systemSkillTarget": ".aws/atx/skills",
+      "systemSkills": ["aikido-deps", "analyse", "refactoring", "search", "structure"],
+      "entrySkill": { "name": "aikido-memory-bank", "source": "distribution/adapters/atx/aikido-memory-bank.md" },
+      "agentFormat": null,
+      "projectCommandFiles": false,
+      "projectSystemSkillFiles": true,
+      "projectAgentFiles": false,
+      "workspace": {
+        "commands": null,
+        "skills": { "target": ".aws/atx/skills" },
+        "agents": null
+      }
+    },
+    "amazon-q": {
+      "enabled": true,
+      "qualification": "end-of-support-2027-04-30-not-tested",
+      "commandDelivery": "rule-file",
+      "packaging": "rules",
+      "commandTarget": null,
+      "systemSkillTarget": null,
+      "agentFormat": null,
+      "projectCommandFiles": false,
+      "projectSystemSkillFiles": false,
+      "projectAgentFiles": false,
+      "workspace": {
+        "commands": null,
         "skills": null,
-        "agents": { "target": ".roomodes", "layout": "modes", "format": "roomodes" }
+        "agents": null
       }
     },
     "antigravity": {

@@ -5,7 +5,7 @@ import {
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { inspectTarget, writeTransaction } from './bootstrap-plan.mjs';
 import {
-  BASELINE_DIR, LOCK_PATH, LOCK_SCHEMA_VERSION, MODES, classify, isSafeRelativePath, validateLock,
+  BASELINE_DIR, LOCK_PATH, LOCK_SCHEMA_VERSION, MODES, classify, currentHosts, isSafeRelativePath, validateLock,
 } from './lock.mjs';
 import { loadCatalog, renderCatalogEntries } from './catalog.mjs';
 import { detectFeatures, planFeatureFlags } from './features.mjs';
@@ -71,6 +71,7 @@ function readLock(root) {
   } catch (error) {
     throw new Error(`Cannot read ${LOCK_PATH}: ${error.message}`);
   }
+  if (lock?.hosts) lock.hosts = currentHosts(lock.hosts);
   const errors = validateLock(lock);
   if (errors.length) throw new Error(`Invalid ${LOCK_PATH}:\n${errors.join('\n')}`);
   return { lock, bytes: readFileSync(target.absolute) };

@@ -87,7 +87,7 @@ test('single-host workspace markers and project-local binaries are evidence, sha
     'kiro-cli': ['workspace'],
   });
   const hinted = result.hints.map(({ host }) => host);
-  assert.ok(hinted.includes('zoo-code') && hinted.includes('roo-code-legacy'), 'shared .roo is only a hint');
+  assert.ok(hinted.includes('zoo-code'), 'shared .roo is only a hint');
   assert.ok(!result.hosts.some(({ host }) => host === 'zoo-code'));
 });
 

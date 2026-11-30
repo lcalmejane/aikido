@@ -38,7 +38,7 @@
       "type": "array",
       "uniqueItems": true,
       "items": {
-        "enum": ["claude-code", "claude-cowork", "copilot-vscode", "copilot-github", "codex", "kiro-cli", "zoo-code", "roo-code-legacy", "antigravity", "copilot-cowork"]
+        "enum": ["claude-code", "claude-cowork", "copilot-vscode", "copilot-github", "codex", "kiro-cli", "zoo-code", "devin", "cursor", "opencode", "amazon-q", "atx", "pi", "hermes", "antigravity", "copilot-cowork"]
       }
     },
     "installedAt": { "type": "string", "format": "date-time" },

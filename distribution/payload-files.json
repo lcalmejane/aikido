@@ -90,6 +90,8 @@
     ".aikido/hard_points/index.md",
     ".aikido/hard_points/personas/index.md",
     ".aikido/hard_points/system/Skills.md",
+    ".aikido/hard_points/system/aikido-atx/SKILL.md",
+    ".aikido/hard_points/system/aikido-atx/aikido-atx.mjs",
     ".aikido/hard_points/system/aikido-deps/SKILL.md",
     ".aikido/hard_points/system/aikido-deps/deps-check.mjs",
     ".aikido/hard_points/system/aikido-tasks/SKILL.md",
@@ -237,6 +239,7 @@
     ".aikido/hard_points/techniques/index.md",
     ".aikido/hard_points/use_cases/index.md",
     ".aikido/hard_points/workflows/README.md",
+    ".aikido/hard_points/workflows/atx-transformation/1.0.0.workflow.md",
     "LICENSE",
     "TRADEMARK.md"
   ]

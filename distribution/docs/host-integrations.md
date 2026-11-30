@@ -17,12 +17,18 @@ installed does not establish that its agent can execute the runtime.
 |---|---|---|
 | Claude Code | `claude-code` | Marketplace plugin with slash commands, Skills and agents |
 | Claude Cowork | `claude-cowork` | Account plugin with slash commands, Skills and agents |
-| VS Code / GitHub Copilot | `copilot-vscode` | Agent Plugin with slash prompts, Skills and agents |
+| VS Code / GitHub Copilot | `copilot-vscode` | Agent Plugin with slash prompts, Skills and agents; workspace commands are Skills |
 | GitHub Copilot coding agent | `copilot-github` | Repository Skills, agents and project instructions |
 | Codex CLI and IDE | `codex` | Workspace Skills, custom agents and project instructions |
 | Kiro CLI | `kiro-cli` | Workspace Skills, slash commands, agents and project instructions |
 | Zoo Code | `zoo-code` | Workspace slash commands, custom modes and project instructions |
-| Roo Code | `roo-code-legacy` | Workspace slash commands, custom modes and project instructions |
+| Devin Desktop (formerly Windsurf), CLI, Cloud | `devin` | Workspace Skills, subagents and project instructions |
+| Cursor (Grok Build) | `cursor` | Workspace Skills, subagents and project instructions |
+| OpenCode | `opencode` | Workspace slash commands, Skills, agents and project instructions |
+| Hermes Agent | `hermes` | Workspace Skills (also slash commands) and project instructions; no agent files |
+| Pi Coding Agent | `pi` | Workspace slash commands (prompt templates), Skills and project instructions; no sub-agents |
+| AWS Transform custom | `atx` | Workspace Skills for transformations; no command or agent |
+| Amazon Q Developer (support ends 2027-04-30) | `amazon-q` | Project rule only; prefer Kiro CLI |
 | Google Antigravity | `antigravity` | Workspace Skills, agents and project instructions |
 
 Claude Cowork plugins are installed to the user's Claude account. The same
@@ -81,7 +87,7 @@ git clone --depth 1 --branch aikido-dist-v1.5.3  https://github.com/lcalmejane/a
 
 The package directories are `claude-code/`, `claude-cowork/`,
 `copilot-vscode/`, `copilot-github/`, `codex/`, `kiro-cli/`, `zoo-code/`,
-`roo-code-legacy/` and `antigravity/`.
+`devin/`, `cursor/`, `opencode/`, `amazon-q/`, `atx/`, `pi/`, `hermes/` and `antigravity/`.
 
 For Claude Code, add the pinned marketplace and install the plugin:
 

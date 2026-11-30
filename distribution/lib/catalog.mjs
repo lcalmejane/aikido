@@ -16,7 +16,13 @@ const HOST_LABELS = {
   codex: 'Codex',
   'kiro-cli': 'Kiro CLI',
   'zoo-code': 'Zoo Code',
-  'roo-code-legacy': 'Roo Code (legacy)',
+  devin: 'Devin (Desktop, formerly Windsurf; CLI)',
+  cursor: 'Cursor (Grok Build)',
+  opencode: 'OpenCode',
+  'amazon-q': 'Amazon Q Developer',
+  atx: 'AWS Transform (atx)',
+  pi: 'Pi',
+  hermes: 'Hermes Agent',
   antigravity: 'Antigravity',
   'copilot-cowork': 'Copilot Cowork',
 };
@@ -29,6 +35,8 @@ export function parseHostsField(value) {
   return tokens;
 }
 
+export const hostSkills = (catalog, host) => (catalog.systemSkills ?? []).filter(({ name }) => !host.systemSkills || host.systemSkills.includes(name));
+
 export function appliesToHost(item, hostId) {
   const tokens = item?.hosts ?? ['all'];
   if (tokens.includes(`!${hostId}`)) return false;
@@ -38,6 +46,8 @@ export function appliesToHost(item, hostId) {
 function commandInvocation(name, hostId, delivery) {
   if (delivery === 'bundled-skill') return `ask for \`${name}\` in plain words (bundled Skill)`;
   if (hostId === 'copilot-github') return `ask Copilot to use the \`${name}\` Skill`;
+  if (delivery === 'entry-skill') return 'not available (Skills only)';
+  if (delivery === 'rule-file') return `ask to run \`${name}\` (project rule)`;
   if (hostId === 'codex') return `\`$${name}\` (Skill; also available in \`/skills\`)`;
   if (hostId === 'kiro-cli') return `\`/${name}\` (Skill)`;
   // Claude Code lists the workspace command; the plugin adds its own `aikido:` prefix (see the list header).

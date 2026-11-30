@@ -130,6 +130,8 @@ updated only when the installed lock confirms their unchanged baseline.
 Removed canonical skills cause only clean generated wrappers to be removed;
 customized orphans remain conflicts.
 
+**Conflicts**: never end on one; follow [resolving conflicts](references/check-cli-hosts.md#resolving-conflicts).
+
 ## Other hosts
 
 All installed CLIs (`host-sync`) and the `/check-claude` alias: see

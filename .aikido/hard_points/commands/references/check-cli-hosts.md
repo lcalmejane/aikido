@@ -18,3 +18,15 @@ catalog-declared targets. Use `--check` or `--dry-run` first.
 managed `CLAUDE.md` block and preserve content outside that block; do not run
 a second, independent legacy wrapper-generation workflow.
 
+## Resolving conflicts
+
+Never end on a bare conflict. For each entry with `resolutions`, show the file,
+the reason and the difference with the AI-KIDO version, recommend one choice and
+ask the user: **accept** (`--accept file,...`: the AI-KIDO version replaces it, or an
+obsolete wrapper is removed; the local file is saved first in
+`.aikido/backups/check-cli/`) or **keep** (`--keep file,...`: the local file stays
+and is listed in `kept`, not as a conflict, until it or the AI-KIDO version changes;
+the choice is local to this machine). Preview with `--repair --dry-run` plus these
+options, apply after approval, then run the check again. A conflict without
+`resolutions` (mode file, symlink, malformed block, collision) needs a manual fix:
+name the exact lines.

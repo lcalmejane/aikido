@@ -88,7 +88,13 @@ selection and installation steps. Assistant-specific instructions are available 
 - [Codex CLI and IDE](adapters/codex/README.md)
 - [Kiro CLI](adapters/kiro-cli/README.md)
 - [Zoo Code](adapters/zoo-code/README.md)
-- [Roo Code](adapters/roo-code-legacy/README.md)
+- [Devin / Windsurf](adapters/devin/README.md)
+- [Cursor (Grok Build)](adapters/cursor/README.md)
+- [OpenCode](adapters/opencode/README.md)
+- [Hermes Agent](adapters/hermes/README.md)
+- [Pi Coding Agent](adapters/pi/README.md)
+- [AWS Transform custom (atx)](adapters/atx/README.md)
+- [Amazon Q Developer](adapters/amazon-q/README.md)
 - [Google Antigravity](adapters/antigravity/README.md)
 
 ## Install with npm

@@ -10,7 +10,7 @@ import { buildDistribution } from '../scripts/build.mjs';
 import { appliesToHost, loadCatalog } from '../lib/catalog.mjs';
 import { validatePackage } from '../lib/package.mjs';
 
-const hosts = ['zoo-code', 'roo-code-legacy'];
+const hosts = ['zoo-code'];
 const catalog = loadCatalog();
 const hostCommands = catalog.commands.filter((command) => appliesToHost(command, 'zoo-code'));
 let workspace;

@@ -30,7 +30,7 @@
       "command-create-command", "command-create-persona", "command-create-skill", "command-compile-agent-from-use",
       "command-optimize-command-with-aikido-agents", "command-skill-manage", "command-list-command", "command-check-claude",
       "command-check-cli", "command-aikido-review", "command-aikido-deps-check", "command-aikido-core-agent-config",
-      "command-download-site", "skill-aikido-deps", "skill-optimize", "skill-web"
+      "command-download-site", "skill-aikido-atx", "skill-aikido-deps", "skill-optimize", "skill-web"
     ]
   }
 }

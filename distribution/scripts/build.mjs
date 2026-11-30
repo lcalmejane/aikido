@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import {
   HOSTS, isPrivateTaskStorePath, isPrivateTaskStorePathWithin, isPrivateTaskStoreRoot, isSafeRelativePath,
 } from '../lib/lock.mjs';
-import { appliesToHost, loadCatalog, parseHostsField } from '../lib/catalog.mjs';
+import { appliesToHost, hostSkills, loadCatalog, parseHostsField } from '../lib/catalog.mjs';
 import { bundleManifest, buildBundles } from './bundle-skills.mjs';
 import {
   CONTRACT_SOURCE, CONTRACT_TARGET, contractTarget, localizeContract,
@@ -23,13 +23,15 @@ const COMMAND_DELIVERY = new Set([
   'native-skill-command',
   'fallback-skill',
   'bundled-skill',
+  'rule-file',
+  'entry-skill',
   'unverified',
 ]);
-const AGENT_FORMATS = new Set(['claude-plugin', 'copilot', 'codex', 'kiro', 'antigravity', 'roomodes']);
+const AGENT_FORMATS = new Set(['claude-plugin', 'copilot', 'codex', 'kiro', 'antigravity', 'roomodes', 'devin', 'cursor', 'opencode']);
 const PLUGIN_AGENT_FORMATS = new Set(['claude-plugin']);
 // T10: a LIGHT project receives the kernels only; detailed references stay readable in the package.
 export const KERNEL_ONLY_EXCLUDED = (path) => /\/references\//.test(path) || path === '.aikido/hard_points/ai-kido_details.md';
-const PACKAGING = new Set(['native-commands', 'skill-per-command', 'bundles']);
+const PACKAGING = new Set(['native-commands', 'skill-per-command', 'bundles', 'rules', 'skills']);
 const CAPABILITIES = ['read', 'write', 'shell', 'delegate'];
 export const PRIVATE_BOUNDARY_RUNTIME = [
   '.aikido/hard_points/system/structure/scripts/lib/private-task-store.mjs',
@@ -127,6 +129,7 @@ const HOST_TOOLS = {
   antigravity: {
     read: ['view_file', 'grep_search'], write: ['replace_file_content'], shell: ['run_command'], delegate: ['invoke_subagent'],
   },
+  devin: { read: ['read', 'grep', 'glob'], write: ['edit'], shell: ['exec'], delegate: [] },
   roomodes: { read: ['read'], write: ['edit'], shell: ['command'], delegate: [] },
 };
 
@@ -255,7 +258,16 @@ export function validateCatalog(catalog) {
     if (host.maxFilesPerSkill !== undefined && !(Number.isInteger(host.maxFilesPerSkill) && host.maxFilesPerSkill > 2)) {
       errors.push(`${hostId}: maxFilesPerSkill must be an integer above 2`);
     }
-    if (host.enabled && host.packaging !== 'bundles' && !AGENT_FORMATS.has(host.agentFormat)) errors.push(`${hostId}: enabled hosts need a known agentFormat`);
+    if ((host.packaging === 'rules') !== (host.commandDelivery === 'rule-file')) {
+      errors.push(`${hostId}: rules packaging and rule-file delivery go together`);
+    }
+    if ((host.packaging === 'skills') !== (host.commandDelivery === 'entry-skill')) {
+      errors.push(`${hostId}: skills packaging and entry-skill delivery go together`);
+    }
+    for (const name of host.systemSkills ?? []) {
+      if (!catalog.systemSkills.some((skill) => skill.name === name)) errors.push(`${hostId}: unknown system skill ${name}`);
+    }
+    if (host.enabled && !host.noAgents && !['bundles', 'rules', 'skills'].includes(host.packaging) && !AGENT_FORMATS.has(host.agentFormat)) errors.push(`${hostId}: enabled hosts need a known agentFormat`);
     if (host.agentFormat && (!host.agentTarget || !isSafeRelativePath(host.agentTarget))) {
       errors.push(`${hostId}: generated agents need a safe agentTarget`);
     }
@@ -268,7 +280,7 @@ export function validateCatalog(catalog) {
       }
       if (host.projectCommandFiles) errors.push(`${hostId}: plugin commands must not also be copied into the project`);
     }
-    if (host.enabled && host.commandDelivery !== 'unverified' && !host.commandTarget) {
+    if (host.enabled && !['unverified', 'rule-file', 'entry-skill'].includes(host.commandDelivery) && !host.commandTarget) {
       errors.push(`${hostId}: enabled command delivery needs commandTarget`);
     }
     for (const property of ['projectCommandFiles', 'projectSystemSkillFiles', 'projectAgentFiles']) {
@@ -289,6 +301,9 @@ export function validateCatalog(catalog) {
             || !['native-command', 'native-prompt', 'native-plugin-prompt', 'native-skill-command', 'fallback-skill'].includes(surface.delivery))) {
           errors.push(`${hostId}: workspace.commands needs a supported layout and delivery`);
         }
+        if (surface.legacyTargets && (!Array.isArray(surface.legacyTargets) || surface.legacyTargets.some((path) => !isSafeRelativePath(path)))) {
+          errors.push(`${hostId}: workspace.${surfaceName}.legacyTargets must be safe relative paths`);
+        }
         if (surfaceName === 'commands' && surface.layout === 'file'
           && !/^\.[a-z]+(?:\.[a-z]+)*$/.test(surface.suffix ?? '')) {
           errors.push(`${hostId}: workspace command files need a dot-prefixed suffix`);
@@ -307,7 +322,7 @@ export function validateCatalog(catalog) {
         }
       }
     }
-    if (host.enabled && host.commandDelivery !== 'unverified' && !/^\.[a-z]+(?:\.[a-z]+)*$/.test(host.commandSuffix ?? '')) {
+    if (host.enabled && !['unverified', 'rule-file', 'entry-skill'].includes(host.commandDelivery) && !/^\.[a-z]+(?:\.[a-z]+)*$/.test(host.commandSuffix ?? '')) {
       if (host.commandDelivery === 'native-command' || host.commandDelivery === 'native-prompt'
         || host.commandDelivery === 'native-plugin-prompt') {
         errors.push(`${hostId}: commandSuffix must be a dot-prefixed extension`);
@@ -332,6 +347,12 @@ function commandDescription(source, name) {
 const SEARCH_POLICY = 'Before searching, apply `.aikido/hard_points/system/search/SKILL.md#kimono-capability-gate`: '
   + 'prefer Kimono only when its tools are actually exposed to this executor; keep native search for verification or explicit fallback. '
   + 'Never assume parent MCP tools are inherited or widen tool permissions.\n';
+
+// Commands delivered as Skills stay user-invoked, with the field each host documents.
+export function explicitSkill(surface, text) {
+  const field = { 'disable-model-invocation': 'disable-model-invocation: true', triggers: 'triggers:\n  - user' }[surface?.explicitInvocation];
+  return field ? text.replace(/^(---\n[\s\S]*?\n)---\n/, (_, head) => `${head}${field}\n---\n`) : text;
+}
 
 export function canonicalCommandWrapper(command, sourceText, invocation = `/${command.name}`) {
   return `---\nname: ${command.name}\ndescription: "${commandDescription(sourceText, command.name)}"\n---\n\n`
@@ -430,15 +451,34 @@ export function agentWrapper(format, profile, profiles = []) {
     const availableAgents = profiles
       .filter((candidate) => candidate.name !== profile.name && !candidate.topLevelOnly)
       .map((candidate) => candidate.name);
-    const toolsSettings = profile.capabilities.includes('delegate') || profile.inheritTools
-      ? `toolsSettings:\n  subagent:\n${yamlList('availableAgents', availableAgents.map((agent) => JSON.stringify(agent))).trimEnd().replace(/^/gm, '    ')}\n`
+    // Kiro CLI V3 / IDE 1.0 ignore the 2.x toolsSettings: only the listed subagents may be called, and
+    // the rule grants nothing by itself (deny everything else, never allow silently).
+    const permissions = profile.capabilities.includes('delegate') || profile.inheritTools
+      ? `permissions:\n  rules:\n    - capability: subagent\n      match:\n        - "*"\n${yamlList('exclude', availableAgents.map((agent) => JSON.stringify(agent))).trimEnd().replace(/^/gm, '      ')}\n      effect: deny\n`
       : '';
-    return `---\n${name}${tools}${resources}${toolsSettings}---\n\n${body}`;
+    return `---\n${name}${tools}${resources}${permissions}---\n\n${body}`;
   }
   if (format === 'antigravity') {
     const subagent = profile.topLevelOnly ? 'subagent: false\n' : 'subagent: true\n';
     return `---\n${name}${yamlList('tools', hostTools(format, profile))}`
       + `mainAgent: true\n${subagent}commandExecutionPolicy: sandbox\n---\n\n${body}`;
+  }
+  if (format === 'devin') {
+    const tools = profile.inheritTools ? '' : yamlList('allowed-tools', hostTools(format, profile));
+    const nesting = profile.inheritTools || profile.capabilities.includes('delegate') ? 'max-nesting: 1\n' : '';
+    return `---\n${name}${tools}${nesting}---\n\n${body}`;
+  }
+  if (format === 'cursor') {
+    const readonly = !profile.inheritTools && !['write', 'shell'].some((item) => profile.capabilities.includes(item));
+    return `---\n${name}model: inherit\n${readonly ? 'readonly: true\n' : ''}---\n\n${body}`;
+  }
+  if (format === 'opencode') {
+    // Last matching rule wins; only missing capabilities are denied, nothing is granted.
+    const denied = profile.inheritTools ? [] : [['write', 'edit'], ['shell', 'shell'], ['delegate', 'subagent']]
+      .filter(([capability]) => !profile.capabilities.includes(capability)).map(([, action]) => action);
+    const rules = denied.map((action) => `  - action: ${action}\n    resource: "*"\n    effect: deny\n`).join('');
+    return `---\ndescription: ${JSON.stringify(profile.description)}\nmode: ${profile.topLevelOnly ? 'primary' : 'all'}\n`
+      + `${rules ? `permissions:\n${rules}` : ''}---\n\n${body}`;
   }
   if (format === 'codex') {
     return `name = ${JSON.stringify(profile.name)}\ndescription = ${JSON.stringify(profile.description)}\n`
@@ -773,8 +813,8 @@ export function buildDistribution({
         'rtk',
       );
     }
-    if (hostId === 'roo-code-legacy') {
-      writeUnique('README.md', readFileSync(assertSourcePath('distribution/adapters/roo-code-legacy/README.md', 'file')), 'adapter');
+    if (['devin', 'cursor', 'opencode', 'amazon-q', 'atx', 'pi', 'hermes'].includes(hostId)) {
+      writeUnique('README.md', readFileSync(assertSourcePath(`distribution/adapters/${hostId}/README.md`, 'file')), 'adapter');
     }
     if (hostId === 'antigravity') {
       writeUnique('README.md', readFileSync(assertSourcePath('distribution/adapters/antigravity/README.md', 'file')), 'adapter');
@@ -796,7 +836,7 @@ export function buildDistribution({
       for (const output of bundled.outputs) writeUnique(output.path, output.contents, 'system-skill');
     }
     const commandPaths = new Set();
-    for (const command of host.packaging === 'bundles' ? [] : catalog.commands) {
+    for (const command of ['bundles', 'rules', 'skills'].includes(host.packaging) ? [] : catalog.commands) {
       if (!appliesToHost(command, hostId)) continue;
       let target;
       let contents;
@@ -811,11 +851,11 @@ export function buildDistribution({
         contents = canonicalCommandWrapper(command, readFileSync(assertSourcePath(command.source, 'file'), 'utf8'));
       } else if (host.commandDelivery === 'native-skill-command' || host.commandDelivery === 'fallback-skill') {
         target = `${host.commandTarget}/${command.name}/SKILL.md`;
-        contents = canonicalCommandWrapper(
+        contents = explicitSkill(host.workspace?.commands, canonicalCommandWrapper(
           command,
           readFileSync(assertSourcePath(command.source, 'file'), 'utf8'),
           hostId === 'codex' ? `$${command.name}` : undefined,
-        );
+        ));
       }
       if (!target) continue;
       if (commandPaths.has(target)) throw new Error(`${hostId}: duplicate generated target ${target}`);
@@ -831,7 +871,12 @@ export function buildDistribution({
     }
 
     if (host.systemSkillTarget && host.packaging !== 'bundles') {
-      for (const skill of catalog.systemSkills) {
+      if (host.entrySkill) {
+        const target = `${host.systemSkillTarget}/${host.entrySkill.name}/SKILL.md`;
+        writeUnique(target, readFileSync(assertSourcePath(host.entrySkill.source, 'file')), 'adapter', target, 'adapter', 'three-way');
+        writeUnique(`adapters/${hostId}/${host.entrySkill.name}.md`, readFileSync(assertSourcePath(host.entrySkill.source, 'file')), 'adapter');
+      }
+      for (const skill of hostSkills(catalog, host)) {
         const source = assertSourcePath(skill.source, 'directory');
         const shared = new Map();
         if (skill.name === 'search' || skill.name === 'analyse') {
@@ -841,7 +886,7 @@ export function buildDistribution({
           const suffix = relative(source, file).split(sep).join('/');
           const target = `${host.systemSkillTarget}/${skill.name}/${suffix}`;
           const contents = packageSkillImports(readFileSync(file), suffix, shared);
-          let skillContents = ['copilot-vscode', 'copilot-github', 'codex', 'kiro-cli', 'antigravity', 'claude-cowork'].includes(hostId) && suffix === 'SKILL.md'
+          let skillContents = ['claude-code', 'copilot-vscode', 'copilot-github', 'codex', 'kiro-cli', 'antigravity', 'claude-cowork', 'zoo-code', 'devin', 'cursor', 'opencode', 'atx', 'pi', 'hermes'].includes(hostId) && suffix === 'SKILL.md'
             ? portableSkill(skill, contents.toString('utf8'))
             : contents;
           if (host.projectSystemSkillFiles && suffix.endsWith('.md')) {

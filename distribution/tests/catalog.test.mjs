@@ -132,7 +132,7 @@ test('catalog lists every canonical command, system skill and agent', () => {
 });
 
 test('a command has exactly one delivery per host and unverified targets stay disabled', () => {
-  const nativeAndFallback = ['native-command', 'native-prompt', 'native-plugin-prompt', 'native-skill-command', 'fallback-skill', 'bundled-skill'];
+  const nativeAndFallback = ['native-command', 'native-prompt', 'native-plugin-prompt', 'native-skill-command', 'fallback-skill', 'bundled-skill', 'rule-file', 'entry-skill'];
   for (const [hostId, host] of Object.entries(catalog.hosts)) {
     if (!host.enabled) {
       assert.ok(['unverified'].includes(host.commandDelivery), hostId);
@@ -192,7 +192,7 @@ test('generated command files follow exactly one declared route per enabled host
   try {
     buildDistribution({ outDir: join(root, 'dist'), catalog, sourceRevision: 'a'.repeat(40) });
     for (const [hostId, host] of Object.entries(catalog.hosts)) {
-      if (!host.enabled || host.packaging === 'bundles') continue;
+      if (!host.enabled || ['bundles', 'rules', 'skills'].includes(host.packaging)) continue;
       const manifestPath = join(root, 'dist', hostId, 'package-manifest.json');
       const packageManifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
       const commandPaths = packageManifest.files.map((entry) => entry.path).filter((path) => {
@@ -437,9 +437,20 @@ test('every enabled host package generates a native wrapper for every agent', ()
     assert.match(dist('antigravity/.agents/agents/agent-aikido-explore-all.md'), /tools:\n  - view_file\n  - grep_search\n  - invoke_subagent\nmainAgent: true\nsubagent: true\ncommandExecutionPolicy: sandbox\n---/);
     assert.match(dist('antigravity/.agents/agents/agent-aikido-orchestrator.md'), /mainAgent: true\nsubagent: false\ncommandExecutionPolicy: sandbox/);
     assert.match(dist('zoo-code/.roo/commands/init-aikido.md'), /^---\ndescription: ".+"\n---\n\n# \/init-aikido\n/);
-    assert.match(dist('roo-code-legacy/.roo/commands/init-aikido.md'), /^---\ndescription: ".+"\n---\n\n# \/init-aikido\n/);
+    assert.match(dist('devin/.devin/agents/agent-aikido-helper.md'), /\nallowed-tools:\n  - read\n  - grep\n  - glob\n---/);
+    assert.match(dist('devin/.devin/skills/init-aikido/SKILL.md'), /\ntriggers:\n  - user\n---/);
+    assert.match(dist('cursor/.cursor/agents/agent-aikido-helper.md'), /\nmodel: inherit\nreadonly: true\n---/);
+    assert.doesNotMatch(dist('cursor/.cursor/agents/agent-aikido-bank-populate.md'), /readonly/);
+    assert.match(dist('cursor/.cursor/skills/init-aikido/SKILL.md'), /\ndisable-model-invocation: true\n---/);
+    assert.match(dist('opencode/.opencode/commands/init-aikido.md'), /^---\ndescription: ".+"\n---\n/);
+    assert.match(dist('opencode/.opencode/agents/agent-aikido-helper.md'), /\nmode: all\npermissions:\n  - action: edit\n    resource: "\*"\n    effect: deny\n/);
+    assert.match(dist('opencode/.opencode/agents/agent-aikido-orchestrator.md'), /\nmode: primary\n---/);
+    assert.match(dist('pi/.pi/prompts/init-aikido.md'), /^---\ndescription: ".+"\n---\n/);
+    for (const command of catalog.commands.filter((item) => appliesToHost(item, 'pi'))) {
+      assert.doesNotMatch(dist(`pi/.pi/prompts/${command.name}.md`), /\$(?:\d|@|ARGUMENTS|\{)/, 'Pi would substitute arguments');
+    }
+    assert.match(dist('amazon-q/README.md'), /30 April 2027/);
     assert.match(dist('zoo-code/README.md'), /AI-KIDO for Zoo Code/);
-    assert.match(dist('roo-code-legacy/README.md'), /existing Roo Code project/);
     assert.deepEqual(agentProfile(catalog.agents.find((agent) => agent.name === 'agent-aikido-helper')).capabilities, ['read']);
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -455,5 +466,23 @@ test('build refuses to overwrite an existing non-empty output directory', () => 
     assert.equal(readFileSync(join(root, 'keep.txt'), 'utf8'), 'user file\n');
   } finally {
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('packaged Skills match their folder name, as every host standard requires', () => {
+  const out = mkdtempSync(join(tmpdir(), 'aikido-skill-names-'));
+  try {
+    buildDistribution({ outDir: out, sourceRevision: 'uncommitted' });
+    for (const [id, host] of Object.entries(catalog.hosts).filter(([, host]) => host.enabled && host.systemSkillTarget)) {
+      const root = join(out, id, host.systemSkillTarget);
+      for (const name of readdirSync(root)) {
+        const head = /^---\r?\n([\s\S]*?)\r?\n---/.exec(readFileSync(join(root, name, 'SKILL.md'), 'utf8'))?.[1] ?? '';
+        assert.equal(/^name: (.+)$/m.exec(head)?.[1], name, `${id}/${name}`);
+        const description = /^description: (.+)$/m.exec(head)?.[1] ?? '';
+        assert.ok(description && description.length <= 1026, `${id}/${name} description`);
+      }
+    }
+  } finally {
+    rmSync(out, { recursive: true, force: true });
   }
 });

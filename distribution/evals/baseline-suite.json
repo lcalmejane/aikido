@@ -61,6 +61,7 @@
     "baseline/command-workflow-publish.json",
     "baseline/command-workflow-score.json",
     "baseline/command-workflow-test.json",
+    "baseline/skill-aikido-atx.json",
     "baseline/skill-aikido-deps.json",
     "baseline/skill-aikido-tasks.json",
     "baseline/skill-aikido-workflow.json",
