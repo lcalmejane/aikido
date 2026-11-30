@@ -21,7 +21,8 @@ plan lists the project files that will be installed.
 
 ## Use in Hermes
 
-The project must be a Git repository. Run `hermes skills trust` once from it, then type `/` and the command name, for example `/init-aikido`. Hermes scans project Skills and quarantines any it judges dangerous.
+The project must be a Git repository. Run `hermes skills trust` once from it, then type `/` and the command name, for example `/init-aikido`. Hermes already has a
+built-in `/learn`: run the AI-KIDO one with `/skill learn`. Hermes scans project Skills and quarantines any it judges dangerous.
 
 ## Update or remove
 
