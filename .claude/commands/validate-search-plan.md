@@ -3,5 +3,5 @@ description: "Validates the structure and consistency of a code search plan agai
 ---
 
 # /validate-search-plan
-Executes `prompts/hard_points/commands/validate-search-plan.md`.
+Executes `.aikido/hard_points/commands/validate-search-plan.md`.
 **EXECUTION**: Read and apply the instructions from the target file.

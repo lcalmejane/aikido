@@ -30,7 +30,7 @@ test('traversal, duplicate or unknown hosts and short commits are rejected', () 
 });
 
 test('portable path rules', () => {
-  for (const ok of ['AGENTS.md', 'prompts/hard_points/ai-kido.md', '.aikido/lock.json']) assert.ok(isSafeRelativePath(ok), ok);
+  for (const ok of ['AGENTS.md', '.aikido/hard_points/ai-kido.md', '.aikido/lock.json']) assert.ok(isSafeRelativePath(ok), ok);
   for (const ko of ['', '/abs', '~/x', 'C:/x', 'a\\b', 'a/../b', './a', 'a//b', 'a/']) assert.ok(!isSafeRelativePath(ko), ko);
 });
 

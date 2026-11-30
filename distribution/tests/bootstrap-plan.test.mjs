@@ -19,7 +19,7 @@ test('plans all selected initial files without changing the project', () => {
     assert.equal(plan.ready, true);
     assert.equal(plan.confirmationRequired, true);
     assert.equal(plan.applicationAvailable, false);
-    assert.ok(plan.files.some((item) => item.target === 'prompts/index.md' && item.action === 'create'));
+    assert.ok(plan.files.some((item) => item.target === '.aikido/index.md' && item.action === 'create'));
     assert.ok(plan.files.some((item) => item.target === 'CLAUDE.md' && item.action === 'create'));
     assert.deepEqual(readdirSync(root), before);
     assert.throws(() => planBootstrap({ root, mode: 'LIGHT', projectName: 'Example', aikidoVersion: 'latest' }), /semantic version/);
@@ -48,7 +48,7 @@ test('bootstrap list plans are generated from the catalog and selected host rout
     const expectedHash = createHash('sha256').update(content).digest('hex');
     assert.equal(plan.files.find((item) => item.id === 'commands-list').contentHash, expectedHash);
     const rows = renderCatalogEntries('commands', { hosts: ['claude-code', 'codex'] });
-    assert.match(rows, /Claude Code: \/aikido:init-aikido/);
+    assert.match(rows, /Claude Code: \/init-aikido/);
     assert.match(rows, /Codex: `\$init-aikido` \(Skill; also available in `\/skills`\)/);
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -59,9 +59,9 @@ test('reports existing create-only files as keep-local and differing generated f
   const root = tempProject();
   try {
     const selected = selectTemplates(manifest, { mode: 'STANDARD', hosts: [] });
-    const index = selected.find((item) => item.target === 'prompts/index.md');
+    const index = selected.find((item) => item.target === '.aikido/index.md');
     const list = selected.find((item) => item.target === 'agents_list.md');
-    mkdirSync(join(root, 'prompts'), { recursive: true });
+    mkdirSync(join(root, '.aikido'), { recursive: true });
     writeFileSync(join(root, index.target), 'User index\n');
     writeFileSync(join(root, list.target), 'User list\n');
     const plan = planBootstrap({ root, mode: 'STANDARD', projectName: 'Example', aikidoVersion: '1.5.0' });
@@ -109,7 +109,7 @@ test('blocks symlinked targets and invalid inputs', () => {
   const root = tempProject();
   const outside = tempProject();
   try {
-    symlinkSync(outside, join(root, 'prompts'));
+    symlinkSync(outside, join(root, '.aikido'));
     const plan = planBootstrap({ root, mode: 'STANDARD', projectName: 'Example', aikidoVersion: '1.5.0' });
     assert.ok(plan.files.some((item) => item.action === 'blocked' && item.reason.includes('symlink')));
     assert.throws(() => planBootstrap({ root, mode: 'STANDARD', hosts: ['unknown'], projectName: 'Example', aikidoVersion: '1.5.0' }), /known host/);

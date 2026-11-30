@@ -1,7 +1,13 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { appendFileSync, cpSync, existsSync, readFileSync, readdirSync } from 'node:fs';
+import {
+  appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, realpathSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { assertVersions } from './version-sync.mjs';
+import { buildDistribution } from './build.mjs';
+import { applyBootstrap, planBootstrap } from '../lib/bootstrap-plan.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 function execute(program, args, options = {}) {
@@ -37,7 +43,7 @@ function prepare(publish) {
   const revision = publish ? process.env.GITHUB_SHA
     : execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
   if (!/^[a-f0-9]{40}$/.test(revision ?? '')) throw new Error('A full source revision is required');
-  const releaseVersion = publish ? version() : `1.5.0-ci.${process.env.GITHUB_RUN_NUMBER}`;
+  const releaseVersion = publish ? version() : `1.6.0-ci.${process.env.GITHUB_RUN_NUMBER}`;
   if (!publish && !/^\d+$/.test(process.env.GITHUB_RUN_NUMBER ?? '')) throw new Error('GITHUB_RUN_NUMBER is required');
   execute(process.execPath, ['distribution/scripts/prepare-release.mjs', '--out', out, '--revision', revision, '--version', releaseVersion]);
   execute(process.execPath, ['distribution/scripts/prepare-release.mjs', '--verify', out]);
@@ -78,6 +84,7 @@ function npmPackage() {
   return resolve(root, 'distribution/npm');
 }
 function npmCheck() {
+  assertVersions();
   const manifest = JSON.parse(readFileSync(join(npmPackage(), 'package.json'), 'utf8'));
   if (manifest.version !== version()) throw new Error(`npm package version ${manifest.version} does not match ${version()}`);
   const probe = spawnSync('npm', ['view', `${manifest.name}@${manifest.version}`, 'version'], { cwd: root, encoding: 'utf8', shell: false });
@@ -91,12 +98,39 @@ function npmPublish() {
   execute('npm', ['publish', '--provenance', '--access', 'public', '--tag', tag], { cwd: npmPackage() });
 }
 
+function reportBudgets() {
+  const temporary = mkdtempSync(join(tmpdir(), 'aikido-ci-budget-'));
+  try {
+    const packages = join(temporary, 'packages');
+    const projects = join(temporary, 'projects');
+    mkdirSync(projects);
+    const report = buildDistribution({ outDir: packages });
+    for (const host of report.hosts.filter(item => item.generated)) {
+      const root = join(projects, host.host);
+      mkdirSync(root);
+      const options = { root, packageRoot: join(packages, host.host), mode: 'STANDARD', projectName: 'Budget sample' };
+      const plan = planBootstrap(options);
+      applyBootstrap({ ...options, expectedPlanId: plan.planId });
+    }
+    execute(process.execPath, ['distribution/scripts/description-overlap.mjs',
+      '--packages', packages, '--summary']);
+    execute(process.execPath, ['.aikido/hard_points/system/optimize/token-budget.mjs',
+      '--packages', packages, '--projects', projects, '--summary', '--check']);
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
+}
+
 export function run(stage) {
   if (stage === 'tests') {
+    assertVersions();
+    execute(process.execPath, ['distribution/scripts/payload-manifest.mjs', '--check']);
     execute(process.execPath, ['--test', ...tests([
-      'distribution/tests', 'prompts/hard_points/system/orchestrator',
-      'prompts/hard_points/system/skill-manage', 'prompts/hard_points/system/refactoring/scripts',
+      'distribution/tests', '.aikido/hard_points/system/orchestrator',
+      '.aikido/hard_points/system/skill-manage', '.aikido/hard_points/system/refactoring/scripts',
+      '.aikido/hard_points/system/optimize', '.aikido/hard_points/system/analyse',
     ])]);
+    reportBudgets();
   } else if (stage === 'compatibility') {
     execute(process.execPath, ['--test', ...tests(['distribution/tests'],
       name => /^(node-runtime|catalog|maj-|structure-|search-|plan-validation|web-download)/.test(name)
@@ -113,7 +147,7 @@ export function run(stage) {
   else throw new Error('Unknown CI stage');
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   try {
     if (process.argv.length !== 3) throw new Error('Usage: ci.mjs <stage>');
     run(process.argv[2]);

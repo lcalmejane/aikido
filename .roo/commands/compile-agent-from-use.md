@@ -3,5 +3,5 @@ description: "Interactive compilation of specialized AI-KIDO agents with user qu
 ---
 
 # /compile-agent-from-use
-Executes `prompts/hard_points/commands/compile-agent-from-use.md`.
+Executes `.aikido/hard_points/commands/compile-agent-from-use.md`.
 **EXECUTION**: Read and apply the instructions from the target file.

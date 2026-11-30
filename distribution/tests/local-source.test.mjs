@@ -66,7 +66,7 @@ test('a source that is not the official repository is flagged, never refused', (
 test('an edited package fails verification but is accepted, with warnings, as a local package', () => {
   const edited = join(sandbox, 'edited');
   buildDistribution({ outDir: edited, sourceRevision: 'uncommitted', version: '1.5.0' });
-  const file = join(edited, 'codex/payload/prompts/hard_points/ai-kido.md');
+  const file = join(edited, 'codex/payload/.aikido/hard_points/ai-kido.md');
   writeFileSync(file, `${readFileSync(file, 'utf8')}\nMy own rule.\n`);
 
   assert.throws(() => validatePackage(join(edited, 'codex')), /hash mismatch/);
@@ -142,7 +142,7 @@ test('a personalised package is installed as it is and its real content is recor
   const env = machine('codex');
   const personal = join(sandbox, 'personal');
   buildDistribution({ outDir: personal, sourceRevision: 'uncommitted', version: '1.5.0' });
-  const file = join(personal, 'codex/payload/prompts/hard_points/ai-kido.md');
+  const file = join(personal, 'codex/payload/.aikido/hard_points/ai-kido.md');
   writeFileSync(file, `${readFileSync(file, 'utf8')}\nMy own rule.\n`);
 
   const planned = from(['init', '--host', 'codex'], root, env, join(personal, 'codex'));
@@ -150,7 +150,7 @@ test('a personalised package is installed as it is and its real content is recor
   assert.equal(planned.result.source.kind, 'package');
   assert.ok(planned.result.plan.warnings.some((warning) => /hash mismatch/.test(warning)));
   assert.equal(from(['init', '--host', 'codex', '--yes'], root, env, join(personal, 'codex')).result.status, 'applied');
-  assert.match(readFileSync(join(root, 'prompts/hard_points/ai-kido.md'), 'utf8'), /My own rule\./);
+  assert.match(readFileSync(join(root, '.aikido/hard_points/ai-kido.md'), 'utf8'), /My own rule\./);
 
   // Installing the personalised package again is a no-op: the lock holds the real hash.
   assert.equal(from(['update', '--host', 'codex'], root, env, join(personal, 'codex')).result.status, 'up-to-date');
@@ -192,14 +192,14 @@ test('--force overwrites conflicting files from the package, after saving them, 
   const root = project();
   const env = machine('codex');
   assert.equal(from(['init', '--host', 'codex', '--yes'], root, env, releases['1.5.0']).result.status, 'applied');
-  const file = join(root, 'prompts/hard_points/ai-kido.md');
+  const file = join(root, '.aikido/hard_points/ai-kido.md');
   const shipped = readFileSync(file, 'utf8');
   writeFileSync(file, `${shipped}\nLocal edit.\n`);
 
   // The 1.6.0 release changes the same file upstream.
   const next = join(sandbox, 'forced-1.6.0');
   buildDistribution({ outDir: next, sourceRevision: 'uncommitted', version: '1.6.0' });
-  const upstream = join(next, 'codex/payload/prompts/hard_points/ai-kido.md');
+  const upstream = join(next, 'codex/payload/.aikido/hard_points/ai-kido.md');
   writeFileSync(upstream, `${readFileSync(upstream, 'utf8')}\nUpstream edit.\n`);
 
   const blocked = from(['update', '--host', 'codex'], root, env, next);
@@ -208,7 +208,7 @@ test('--force overwrites conflicting files from the package, after saving them, 
 
   const planned = from(['update', '--host', 'codex', '--force'], root, env, next);
   assert.equal(planned.result.status, 'plan', JSON.stringify(planned.result));
-  assert.ok(planned.result.plan.forcedFiles.includes('prompts/hard_points/ai-kido.md'));
+  assert.ok(planned.result.plan.forcedFiles.includes('.aikido/hard_points/ai-kido.md'));
   assert.match(planned.result.next, /FORCED/);
   assert.match(readFileSync(file, 'utf8'), /Local edit\./, 'a plan writes nothing');
 

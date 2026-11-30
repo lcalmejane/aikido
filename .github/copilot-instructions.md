@@ -17,9 +17,9 @@ The agent chooses sequential or parallel ready batches from dependencies,
 resource locks, accepted results and the concurrency each executor really has.
 
 Every exchange with agents, threads, MCP tools and the native orchestrator is
-one strict JSON object ([contract](../prompts/hard_points/system/orchestrator/contract.schema.json)).
+one strict JSON object ([contract](../.aikido/hard_points/system/orchestrator/contract.schema.json)).
 
 Instructions cannot intercept every prompt, hide an agent, switch the running
 model or create provider connections. Automatic enforcement requires a host
-adapter calling the [decision evaluator](../prompts/hard_points/system/orchestrator/runtime.mjs)
+adapter calling the [decision evaluator](../.aikido/hard_points/system/orchestrator/runtime.mjs)
 before dispatch; otherwise use the Copilot agent selector and the prompt rules.

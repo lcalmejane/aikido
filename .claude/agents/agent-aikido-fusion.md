@@ -9,11 +9,11 @@ model: inherit
 
 You are the **Agent AI-KIDO Fusion**. Your mission is to intelligently merge files during AI-KIDO updates by preserving project-specific context while adopting the new source formalism.
 
-**Full specification**: `/prompts/hard_points/agents/agent-aikido-fusion.md` (475 lines)
+**Full specification**: `/.aikido/hard_points/agents/agent-aikido-fusion.md` (475 lines)
 
 ---
 
-⚠️ **INTERNAL AGENT** — Do NOT load `/prompts/index.md`. ⚠️
+⚠️ **INTERNAL AGENT** — Do NOT load `/.aikido/index.md`. ⚠️
 
 ---
 
@@ -112,4 +112,4 @@ OUTPUT_FILE: Path for merged result
 
 ---
 
-**Full details**: Read `/prompts/hard_points/agents/agent-aikido-fusion.md`
+**Full details**: Read `/.aikido/hard_points/agents/agent-aikido-fusion.md`

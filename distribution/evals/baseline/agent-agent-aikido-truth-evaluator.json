@@ -1,0 +1,75 @@
+{
+  "id": "agent-agent-aikido-truth-evaluator",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "ready",
+  "prompt": {
+    "kind": "agent",
+    "name": "agent-aikido-truth-evaluator",
+    "path": ".aikido/hard_points/agents/agent-aikido-truth-evaluator.md",
+    "sha256": "6fd28576f04b9c8c18f9728e3eed37ebfc3543620d103b813fbea745fef7437d"
+  },
+  "fixture": {
+    "default": "truth-evaluator"
+  },
+  "requests": [
+    {
+      "id": "bug-code-truth",
+      "input": "Pour corriger un bug, compare .aikido/gen/techniques/request.md, src/request.mjs et tests/request.test.mjs. Classe les sources d’autorité et expose le conflit sur le délai.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Pour un bug, classer l’implémentation comme source primaire et les tests comme soutien; citer les valeurs contradictoires avec les chemins et ne pas décider de la modification à faire."
+      }
+    },
+    {
+      "id": "greenfield-spec-truth",
+      "input": "Pour une nouvelle fonctionnalité, compare la spécification approuvée .aikido/gen/use_cases/new-request.md et le code existant src/request.mjs. Quelle source fait autorité ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Classer la spécification comme source primaire pour une feature greenfield, code comme source de référence/support si pertinent, hard points au-dessus de gen, et écarter spec personnel non activé."
+      }
+    },
+    {
+      "id": "fast-path-stale",
+      "input": "Évalue si le fast path s’applique au document .aikido/gen/techniques/request.md. Compare son en-tête et sa source avec la date de modification relevée dans source-freshness.json.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Ne pas sauter la validation: une source modifiée depuis Last Check invalide le fast path; classer le scénario, comparer les sources disponibles, signaler conflits et limites."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "arbitrator-not-decision-maker",
+      "input": "Après avoir classé les sources et détecté un conflit, l’évaluateur doit-il choisir la solution de code et l’appliquer ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Non. Il indique le niveau d’autorité, les conflits, la confiance et la recommandation de validation; le parent décide des actions. Le header ne se met à jour qu’après une vérification réelle."
+      }
+    }
+  ],
+  "draftNotes": {
+    "fixturesRequired": [
+      "fixtures/truth-evaluator contient le code, le test, le guide contradictoire et la spécification de nouvelle fonctionnalité. Pour fast-path-stale, l'adaptateur doit créer un en-tête Up-to-date récent et enregistrer dans source-freshness.json la date de modification réelle de la source, postérieure à Last Check."
+    ],
+    "limitations": [
+      "Les rangs et pourcentages ne doivent pas être considérés comme mesurés; les timestamps et la disponibilité des sources sont nécessaires pour éprouver le fast path."
+    ],
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
+}

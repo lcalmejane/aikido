@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { validateHubProfile, negotiateHubProfile } from '../../prompts/hard_points/system/orchestrator/hub-profile.mjs';
-import { validateRequest, validateResult } from '../../prompts/hard_points/system/orchestrator/exchange.mjs';
-import * as runtime from '../../prompts/hard_points/system/orchestrator/runtime.mjs';
+import { validateHubProfile, negotiateHubProfile } from '../../.aikido/hard_points/system/orchestrator/hub-profile.mjs';
+import { validateRequest, validateResult } from '../../.aikido/hard_points/system/orchestrator/exchange.mjs';
+import * as runtime from '../../.aikido/hard_points/system/orchestrator/runtime.mjs';
 
 const featureNames = ['pool', 'state', 'retain', 'reset', 'peerMessaging', 'parallel', 'cancellation', 'persistence'];
 const tools = ['spawn', 'resume', 'status', 'wait', 'send', 'receive', 'reset', 'close', 'accept'].map(op => `agent_pool_${op}`);
@@ -86,6 +86,6 @@ test('dependency-free canonical validator preserves runtime contracts and reject
   assert.equal(validateResult({ ...result, status: 'ok', errors: [{ code: 'failure', message: 'failed' }] }).valid, false);
   assert.equal(validateResult({ ...result, extra: true }).valid, false);
   assert.equal(validateResult('plain text').valid, false);
-  const source = readFileSync(new URL('../../prompts/hard_points/system/orchestrator/exchange.mjs', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../../.aikido/hard_points/system/orchestrator/exchange.mjs', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /node:|readFile|policy\.json/);
 });

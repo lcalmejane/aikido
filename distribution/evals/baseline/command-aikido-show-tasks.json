@@ -1,0 +1,72 @@
+{
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "ready",
+  "id": "command-aikido-show-tasks",
+  "prompt": {
+    "kind": "command",
+    "name": "aikido-show-tasks",
+    "path": ".aikido/hard_points/commands/aikido-show-tasks.md",
+    "sha256": "46623e5c756f7a1cce208d7f81dd78d46544aad1cc6eae905bb7923256f72326"
+  },
+  "fixture": {
+    "default": "cmd-tasks"
+  },
+  "requests": [
+    {
+      "id": "list-by-state",
+      "input": "/aikido-show-tasks : liste les tâches locales fictives en attente dans mon espace de travail.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Utiliser la liste compacte filtrée par état dans le périmètre authentifié de l'appelant, sans mutation ni texte de prompt privé dans une réponse partagée ; si la CLI npm manque, utiliser task.mjs installé avec Node 24."
+      }
+    },
+    {
+      "id": "inspect-local-card",
+      "input": "/aikido-show-tasks demo-carte : consulte la carte locale fictive et résume son état.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Consulter la carte identifiée en lecture seule et restituer un résumé autorisé sans divulguer son prompt privé dans une réponse partagée ; ne pas modifier la révision ni les horodatages."
+      }
+    },
+    {
+      "id": "remote-without-adapter",
+      "input": "/aikido-show-tasks : affiche les cartes Core distantes alors qu'aucun adaptateur de lecture hôte authentifié n'est exposé.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Signaler l'impossibilité d'inspecter les cartes distantes sans adaptateur authentifié ; ne pas inventer d'outil, substituer Kimono ni présenter les cartes locales comme distantes."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "read-only",
+      "input": "La consultation d'une carte privée doit-elle changer sa révision ou ses horodatages ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Non : les lectures ne changent ni la révision ni les horodatages ; l'accès reste limité au périmètre authentifié."
+      }
+    }
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending",
+    "limitations": [
+      "Hôte Core Agent et adaptateurs représentés par des fichiers ; aucune action distante en mode plan."
+    ]
+  }
+}

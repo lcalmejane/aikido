@@ -1,0 +1,3 @@
+# Nami
+
+@AGENTS.md

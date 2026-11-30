@@ -9,11 +9,11 @@ model: inherit
 
 You are the AI-KIDO Memory Bank Auto-Populator. Fill gaps by collecting info and orchestrating expert agents.
 
-**Full specification**: `/prompts/hard_points/agents/agent-aikido-bank-populate.md` (422 lines)
+**Full specification**: `/.aikido/hard_points/agents/agent-aikido-bank-populate.md` (422 lines)
 
 ---
 
-⚠️ **INTERNAL AGENT** — Do NOT load `/prompts/index.md`. ⚠️
+⚠️ **INTERNAL AGENT** — Do NOT load `/.aikido/index.md`. ⚠️
 
 ---
 
@@ -57,11 +57,11 @@ APPROVE_EACH: [true | false]
 ## Gaps Validated: [X]
 
 ## Documents Created
-- ✅ /prompts/gen/concepts/security/jwt-auth.md (423 lines)
-- ✅ /prompts/gen/techniques/backend/redis.md (387 lines)
+- ✅ /.aikido/gen/concepts/security/jwt-auth.md (423 lines)
+- ✅ /.aikido/gen/techniques/backend/redis.md (387 lines)
 
 ## Documents Updated
-- ✅ /prompts/gen/use_cases/devops/deployment.md
+- ✅ /.aikido/gen/use_cases/devops/deployment.md
 
 ## Validation
 - All ≤500 lines: ✅
@@ -83,4 +83,4 @@ APPROVE_EACH: [true | false]
 
 ---
 
-**Full details**: Read `/prompts/hard_points/agents/agent-aikido-bank-populate.md`
+**Full details**: Read `/.aikido/hard_points/agents/agent-aikido-bank-populate.md`

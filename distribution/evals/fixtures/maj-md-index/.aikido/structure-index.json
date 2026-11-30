@@ -1,0 +1,12 @@
+{
+  "version": "3.1",
+  "generatedAt": "2026-10-01T08:00:00Z",
+  "files": {
+    ".aikido/gen/techniques/sessions.md": {
+      "lines": 6
+    },
+    ".aikido/gen/techniques/retries.md": {
+      "lines": 5
+    }
+  }
+}

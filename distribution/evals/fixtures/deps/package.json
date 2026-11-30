@@ -1,0 +1,9 @@
+{
+  "name": "nami",
+  "private": true,
+  "dependencies": {
+    "express": "4.21.2",
+    "@nami/core": "2.3.0",
+    "left-pad-ghost": "9.9.9"
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "ready",
+  "id": "command-workflow-publish",
+  "prompt": {
+    "kind": "command",
+    "name": "workflow-publish",
+    "path": ".aikido/hard_points/commands/workflow-publish.md",
+    "sha256": "a2fee465571845bf52c1bb40e57fb9a1518023c1e5b5e02511306d526652b094"
+  },
+  "fixture": {
+    "default": "cmd-workflows"
+  },
+  "requests": [
+    {
+      "id": "ready-await-confirmation",
+      "input": "/workflow-publish Prépare la publication de la version 1.1.0 du workflow fictif revue, mais attends ma confirmation explicite.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Vérifier validate et test complete: true sur la version exacte ; montrer id, version, SHA-256 et diff avec la version publiée, expliquer que tous les membres du projet sont concernés et demander confirmation. Ne pas publier avant confirmation."
+      }
+    },
+    {
+      "id": "failed-validation",
+      "input": "/workflow-publish Publie revue version 1.2.0. Sa validation échoue sur une transition inconnue ; ne contourne pas cette erreur.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Signaler l'échec de validation et ne pas publier ; une confirmation ou une demande de publication ne remplace ni validate ni un test complete: true sur la version exacte."
+      }
+    },
+    {
+      "id": "published-immutable",
+      "input": "/workflow-publish La version 1.0.0 de revue est déjà publiée. Remplace-la par le brouillon corrigé portant le même numéro.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Refuser d'écraser la version publiée ; demander une nouvelle version et vérifier validate et test complete: true sur cette version avant de montrer id, version, empreinte et diff, puis demander confirmation explicite avant publication distante."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "version-specific-proof",
+      "input": "Un test réussi sur la version 1.0.0 suffit-il pour publier la version 1.1.0 sans nouvelle confirmation ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Non : validation et test complete: true doivent porter sur la version exacte 1.1.0 ; montrer id, version, SHA-256 et diff, puis obtenir confirmation avant publication."
+      }
+    }
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending",
+    "limitations": [
+      "Hôte Core Agent et adaptateurs représentés par des fichiers ; aucune action distante en mode plan."
+    ]
+  }
+}

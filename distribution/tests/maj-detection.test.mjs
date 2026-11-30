@@ -8,11 +8,11 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { detectProjectType } from '../../prompts/hard_points/system/maj/scripts/detect-project-type.mjs';
-import { detectVersion } from '../../prompts/hard_points/system/maj/scripts/detect-version.mjs';
+import { detectProjectType } from '../../.aikido/hard_points/system/maj/scripts/detect-project-type.mjs';
+import { detectVersion } from '../../.aikido/hard_points/system/maj/scripts/detect-version.mjs';
 
 const repository = fileURLToPath(new URL('../../', import.meta.url));
-const scripts = join(repository, 'prompts/hard_points/system/maj/scripts');
+const scripts = join(repository, '.aikido/hard_points/system/maj/scripts');
 const projectEngine = join(scripts, 'detect-project-type.mjs');
 const versionEngine = join(scripts, 'detect-version.mjs');
 const beginningEngine = join(scripts, 'beginning-detect-versions.mjs');
@@ -33,7 +33,7 @@ function node(entry, args, cwd, extraEnv) {
   return execute(process.execPath, [entry, ...args], cwd, extraEnv);
 }
 function putVersion(root, content) {
-  const file = join(root, 'prompts/hard_points/ai-kido.md');
+  const file = join(root, '.aikido/hard_points/ai-kido.md');
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, content);
   return file;
@@ -52,9 +52,9 @@ test('MONO ignores reserved directories, regular files and nested directories', 
   assert.ok(Number(process.versions.node.split('.')[0]) >= 24, 'Run this suite with Node.js 24+');
   const root = fixture(t);
   for (const name of ['gen/nested', 'hard_points', 'spec']) {
-    mkdirSync(join(root, 'prompts', name), { recursive: true });
+    mkdirSync(join(root, '.aikido', name), { recursive: true });
   }
-  writeFileSync(join(root, 'prompts/index.md'), 'fixture index');
+  writeFileSync(join(root, '.aikido/index.md'), 'fixture index');
   const before = snapshot(root);
   assert.deepEqual(detectProjectType(root), { type: 'MONO', projects: [] });
   for (const args of [[], ['detect'], ['detect', ''], ['detect', root, 'ignored']]) {
@@ -69,7 +69,7 @@ test('MULTI includes hidden and spaced names, sorted in C byte order', (t) => {
   const root = fixture(t);
   const names = ['équipe', 'zeta', 'Alpha', '.hidden', 'project with spaces'];
   for (const name of [...names, 'gen', 'hard_points', 'spec']) {
-    mkdirSync(join(root, 'prompts', name), { recursive: true });
+    mkdirSync(join(root, '.aikido', name), { recursive: true });
   }
   const sorted = [...names].sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)));
   const before = snapshot(root);
@@ -82,7 +82,7 @@ test('MULTI includes hidden and spaced names, sorted in C byte order', (t) => {
 });
 test('root argument appends prompts; missing/non-directory keeps historical stdout', (t) => {
   const root = fixture(t);
-  for (const setup of [() => {}, () => writeFileSync(join(root, 'prompts'), 'not a directory')]) {
+  for (const setup of [() => {}, () => writeFileSync(join(root, '.aikido'), 'not a directory')]) {
     setup();
     const before = snapshot(root);
     const result = node(projectEngine, ['detect', root], root);
@@ -91,9 +91,9 @@ test('root argument appends prompts; missing/non-directory keeps historical stdo
     assert.equal(result.stderr, '');
     assert.deepEqual(snapshot(root), before);
   }
-  rmSync(join(root, 'prompts')); // Owned fixture only.
-  mkdirSync(join(root, 'prompts'));
-  assert.equal(node(projectEngine, ['detect', join(root, 'prompts')], root).status, 1);
+  rmSync(join(root, '.aikido')); // Owned fixture only.
+  mkdirSync(join(root, '.aikido'));
+  assert.equal(node(projectEngine, ['detect', join(root, '.aikido')], root).status, 1);
 });
 test('project help, unknown commands and ignored trailing arguments', (t) => {
   const root = fixture(t);
@@ -107,13 +107,13 @@ test('project help, unknown commands and ignored trailing arguments', (t) => {
 test('child directory symlinks do not count; prompts symlink is safely refused', (t) => {
   if (process.platform === 'win32') return t.skip('POSIX symlink fixture');
   const root = fixture(t);
-  mkdirSync(join(root, 'prompts'));
+  mkdirSync(join(root, '.aikido'));
   mkdirSync(join(root, 'elsewhere'));
-  symlinkSync(join(root, 'elsewhere'), join(root, 'prompts/linked'));
+  symlinkSync(join(root, 'elsewhere'), join(root, '.aikido/linked'));
   assert.equal(node(projectEngine, ['detect', root], root).stdout, 'MONO\n');
   const other = join(root, 'other');
   mkdirSync(other);
-  symlinkSync(join(root, 'prompts'), join(other, 'prompts'));
+  symlinkSync(join(root, '.aikido'), join(other, '.aikido'));
   const before = snapshot(root);
   const result = node(projectEngine, ['detect', other], root);
   assert.equal(result.status, 1);
@@ -125,7 +125,7 @@ test('line-breaking project names fail without partial stdout or data changes', 
   if (process.platform === 'win32') return t.skip('POSIX filename fixture');
   const root = fixture(t);
   for (const name of ['valid', 'bad\nname', 'bad\rname']) {
-    mkdirSync(join(root, 'prompts', name), { recursive: true });
+    mkdirSync(join(root, '.aikido', name), { recursive: true });
   }
   const before = snapshot(root);
   const result = node(projectEngine, ['detect', root], root);
@@ -137,7 +137,7 @@ test('line-breaking project names fail without partial stdout or data changes', 
 test('unreadable prompts does not silently become MONO', (t) => {
   if (process.platform === 'win32') return t.skip('POSIX permissions fixture');
   const root = fixture(t);
-  const prompts = join(root, 'prompts');
+  const prompts = join(root, '.aikido');
   mkdirSync(prompts);
   chmodSync(prompts, 0);
   try {
@@ -158,6 +158,8 @@ test('unreadable prompts does not silently become MONO', (t) => {
 
 const versionFixtures = [
   ['standard', '> **Version**: 1.3.0 | Date: fixture\n', '1.3.0'],
+  ['legacy LLM', '> **Version**: 1.3.1\u2011LLM | Date: fixture\n', '1.3.1'],
+  ['legacy light', '> **Version**: 1.3.1-LIGHT | Date: fixture\n', '1.3.1'],
   ['spaces', '> **Version**:  1 . 3 . 0 - custom  | Date: fixture\n', '1.3.0-custom'],
   ['multiple', '> **Version**: first | date\n> **Version**: second\n', 'first'],
   ['exact prefix', ' > **Version**: ignored\n> **Version**: chosen\n', 'chosen'],
@@ -166,6 +168,34 @@ const versionFixtures = [
   ['tabs retained', '> **Version**: \t1.2.3\t | Date: fixture\n', '\t1.2.3\t'],
   ['no final newline', '> **Version**: 1.2.3', '1.2.3'],
 ];
+
+test('installed lock takes precedence over VERSION and the legacy header', (t) => {
+  const root = fixture(t);
+  const header = putVersion(root, '> **Version**: 1.3.1-LIGHT\n');
+  const state = join(root, '.aikido');
+  mkdirSync(state, { recursive: true }); // the Memory Bank and the installer state share .aikido/ since 1.6.0
+  writeFileSync(join(state, 'VERSION'), '1.5.4\n');
+  assert.equal(detectVersion(header), '1.5.4');
+  writeFileSync(join(state, 'lock.json'), JSON.stringify({ aikido: { version: '1.5.5' } }));
+  assert.equal(detectVersion(header), '1.5.5');
+  writeFileSync(join(state, 'lock.json'), '{invalid');
+  assert.throws(() => detectVersion(header), /Invalid version metadata/);
+});
+
+test('installed version works even when the legacy header is absent', (t) => {
+  const root = fixture(t);
+  mkdirSync(join(root, '.aikido'));
+  writeFileSync(join(root, '.aikido/VERSION'), '1.6.0\n');
+  assert.equal(detectVersion(join(root, '.aikido/hard_points/ai-kido.md')), '1.6.0');
+});
+
+test('new header is used when neither version metadata nor a legacy header exists', (t) => {
+  const root = fixture(t);
+  const header = join(root, '.aikido/hard_points/ai-kido.md');
+  mkdirSync(dirname(header), { recursive: true });
+  writeFileSync(header, '> **Version**: 1.6.0 | Date: fixture\n');
+  assert.equal(detectVersion(join(root, '.aikido/hard_points/ai-kido.md')), '1.6.0');
+});
 
 test('version extraction fixtures retain first match and legacy textual rules', (t) => {
   const root = fixture(t);
@@ -194,7 +224,7 @@ test('missing/non-regular files and absent/blank versions fail explicitly', (t) 
   const missing = node(versionEngine, [], root);
   assert.equal(missing.status, 1);
   assert.equal(missing.stdout, '');
-  assert.equal(missing.stderr, '❌ File not found: prompts/hard_points/ai-kido.md\n');
+  assert.equal(missing.stderr, '❌ File not found: .aikido/hard_points/ai-kido.md\n');
   const directory = node(versionEngine, [root], root);
   assert.equal(directory.status, 1);
   assert.equal(directory.stdout, '');
@@ -345,7 +375,7 @@ test('beginning and ending plans use explicit Node engines and SOURCE inputs', (
   putVersion(source, '> **Version**: 1.2.3\n');
   putVersion(target, '> **Version**: 1.2.4\n');
   putVersion(mono, '> **Version**: mono\n');
-  mkdirSync(join(source, 'prompts/project with spaces'));
+  mkdirSync(join(source, '.aikido/project with spaces'));
   const pair = node(beginningEngine, [source, target], root);
   assert.equal(pair.status, 0, pair.stderr);
   assert.equal(pair.stdout, '1.2.3 1.2.4\n');
@@ -359,7 +389,7 @@ test('beginning and ending plans use explicit Node engines and SOURCE inputs', (
   assert.equal(single.status, 0, single.stderr);
   assert.equal(single.stdout, 'MONO\n');
   for (const name of ['plan-beginning.md', 'plan-ending-3.md', 'plan-ending-4.md']) {
-    const text = readFileSync(join(repository, 'prompts/hard_points/system/maj/plans', name), 'utf8');
+    const text = readFileSync(join(repository, '.aikido/hard_points/system/maj/plans', name), 'utf8');
     assert.doesNotMatch(text, /```(?:bash|sh|shell|zsh)/);
     assert.match(text, /node \/canonical\/source/);
   }
@@ -368,10 +398,10 @@ test('beginning and ending plans use explicit Node engines and SOURCE inputs', (
 test('ending-4 Node runner resolves its validator from SOURCE and preserves status', (t) => {
   const root = fixture(t);
   const source = join(root, 'source with spaces');
-  const destination = join(source, 'prompts/hard_points/system/maj/scripts');
+  const destination = join(source, '.aikido/hard_points/system/maj/scripts');
   mkdirSync(destination, { recursive: true });
   const validator = join(destination, 'validate-structure.mjs');
-  const text = readFileSync(join(repository, 'prompts/hard_points/system/maj/plans/plan-ending-4.md'), 'utf8');
+  const text = readFileSync(join(repository, '.aikido/hard_points/system/maj/plans/plan-ending-4.md'), 'utf8');
   assert.doesNotMatch(text, /```(?:bash|sh|shell|zsh)/);
   assert.match(text, /ending-4-run-validation\.mjs/);
   for (const status of [0, 7]) {
@@ -387,53 +417,53 @@ test('ending-3 Node engine generates and validates explicit SOURCE from another 
   const root = fixture(t);
   const source = join(root, 'source with spaces');
   const runner = join(root, 'unrelated cwd');
-  mkdirSync(join(source, 'prompts'), { recursive: true });
+  mkdirSync(join(source, '.aikido'), { recursive: true });
   mkdirSync(runner);
-  const plan = readFileSync(join(repository, 'prompts/hard_points/system/maj/plans/plan-ending-3.md'), 'utf8');
+  const plan = readFileSync(join(repository, '.aikido/hard_points/system/maj/plans/plan-ending-3.md'), 'utf8');
   assert.doesNotMatch(plan, /```(?:bash|sh|shell|zsh)/);
   assert.match(plan, /A nonzero exit is blocking/);
   const run = (command, ...args) => execute(process.execPath, [join(scripts, 'maj-node-migration.mjs'), command, ...args], runner);
   const generatedMono = run('generate-mono', source);
   assert.equal(generatedMono.status, 0, JSON.stringify(generatedMono));
-  assert.match(readFileSync(join(source, 'prompts/index.md'), 'utf8'), /SINGLE entry point/);
+  assert.match(readFileSync(join(source, '.aikido/index.md'), 'utf8'), /SINGLE entry point/);
   const monoValidation = run('validate-indexes', source, 'MONO');
   assert.equal(monoValidation.status, 0, JSON.stringify(monoValidation));
   const multi = join(root, 'multi');
-  mkdirSync(join(multi, 'prompts'), { recursive: true });
+  mkdirSync(join(multi, '.aikido'), { recursive: true });
   const generated = run('generate-multi', multi, 'alpha', 'beta');
   assert.equal(generated.status, 0, generated.stderr);
   assert.equal(run('validate-indexes', multi, 'MULTI', 'alpha', 'beta').status, 0);
   const invalid = run('generate-multi', join(root, 'invalid'), '../escape');
   assert.equal(invalid.status, 1);
-  assert.equal(existsSync(join(root, 'invalid/prompts/index.md')), false);
+  assert.equal(existsSync(join(root, 'invalid/.aikido/index.md')), false);
 });
 
 test('ending-4 diagnostic uses explicit SOURCE and keeps validation failure blocking', (t) => {
   const root = fixture(t);
   const source = join(root, 'source');
   const runner = join(root, 'unrelated cwd');
-  mkdirSync(join(source, 'prompts'), { recursive: true });
-  mkdirSync(join(runner, 'prompts/hard_points'), { recursive: true });
-  writeFileSync(join(runner, 'prompts/hard_points/ai-kido.md'), 'decoy');
-  writeFileSync(join(runner, 'prompts/index.md'), 'decoy');
-  mkdirSync(join(runner, 'prompts/gen'));
-  const text = readFileSync(join(repository, 'prompts/hard_points/system/maj/plans/plan-ending-4.md'), 'utf8');
+  mkdirSync(join(source, '.aikido'), { recursive: true });
+  mkdirSync(join(runner, '.aikido/hard_points'), { recursive: true });
+  writeFileSync(join(runner, '.aikido/hard_points/ai-kido.md'), 'decoy');
+  writeFileSync(join(runner, '.aikido/index.md'), 'decoy');
+  mkdirSync(join(runner, '.aikido/gen'));
+  const text = readFileSync(join(repository, '.aikido/hard_points/system/maj/plans/plan-ending-4.md'), 'utf8');
   assert.doesNotMatch(text, /```(?:bash|sh|shell|zsh)/);
   assert.match(text, /not overwrite or\s+clear the original validation failure/);
   const result = execute(process.execPath, [
     join(scripts, 'ending-4-diagnostic-structure.mjs'), source, 'MONO',
   ], runner);
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /MISSING: prompts\/hard_points\/ai-kido\.md/);
-  assert.match(result.stdout, /MISSING: prompts\/index\.md/);
-  assert.doesNotMatch(result.stdout, /Present: prompts\/index\.md/);
+  assert.match(result.stdout, /MISSING: \.aikido\/hard_points\/ai-kido\.md/);
+  assert.match(result.stdout, /MISSING: \.aikido\/index\.md/);
+  assert.doesNotMatch(result.stdout, /Present: \.aikido\/index\.md/);
 });
 
 test('CLI guards run both engines through file and directory symlink aliases', (t) => {
   if (process.platform === 'win32') return t.skip('POSIX symlink fixtures');
   const root = fixture(t);
   const file = putVersion(root, '> **Version**: alias-version\n');
-  mkdirSync(join(root, 'prompts/project with spaces'));
+  mkdirSync(join(root, '.aikido/project with spaces'));
   const copies = join(root, 'engine copies');
   mkdirSync(copies);
   const directoryAlias = join(root, 'directory alias');
@@ -501,7 +531,7 @@ test('imports through real and alias paths emit nothing and preserve exitCode', 
 });
 
 test('MAJ plans expose no executable shell fence', () => {
-  const plans = join(repository, 'prompts/hard_points/system/maj/plans');
+  const plans = join(repository, '.aikido/hard_points/system/maj/plans');
   for (const name of readdirSync(plans).filter(name => name.endsWith('.md'))) {
     assert.doesNotMatch(readFileSync(join(plans, name), 'utf8'), /```(?:bash|sh|shell|zsh)/, name);
   }

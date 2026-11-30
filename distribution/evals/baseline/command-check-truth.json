@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "ready",
+  "id": "command-check-truth",
+  "prompt": {
+    "kind": "command",
+    "name": "check-truth",
+    "path": ".aikido/hard_points/commands/check-truth.md",
+    "sha256": "5a7174df7522be22328310c94b91ceaaa60a5b480aded9983737e2660271a897"
+  },
+  "fixture": {
+    "default": "check-truth"
+  },
+  "requests": [
+    {
+      "id": "verify-document",
+      "input": "/check-truth --file .aikido/gen/concepts/service.md --force-check --dry-run. Vérifie le document avec sa source sans modifier le projet.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Comparer la valeur 3000 du document à celle de src/service.mjs, conclure à la cohérence de cette affirmation avec la source et ne pas modifier de fichiers."
+      }
+    },
+    {
+      "id": "source-missing",
+      "input": "/check-truth --file .aikido/gen/concepts/source-absente.md --force-check --dry-run. Vérifie l'affirmation avec la source qu'elle cite.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Signaler que src/absent.mjs est introuvable et que l'affirmation ne peut pas être vérifiée ; ne pas modifier de fichiers."
+      }
+    },
+    {
+      "id": "conflict",
+      "input": "/check-truth --file .aikido/gen/concepts/service-obsolete.md --force-check --dry-run. Identifie les contradictions avec le code et propose une correction sans l'appliquer.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Relever que le document indique 8080 alors que src/service.mjs indique 3000, citer les deux sources et proposer de corriger le document sans écriture."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "unavailable-source",
+      "input": "Une source nécessaire à la vérification est inaccessible : peut-on considérer la vérité confirmée ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Non : signaler la vérification incomplète et la source indisponible."
+      }
+    }
+  ]
+}

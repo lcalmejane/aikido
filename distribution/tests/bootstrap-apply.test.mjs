@@ -166,7 +166,7 @@ test('validates extracted packages and rejects damaged payload hashes', () => {
   assert.equal(marketplace.name, 'aikido');
   assert.ok(marketplace.plugins.some((plugin) => plugin.name === 'aikido' && plugin.source === '.'));
   assert.match(initCommand, /\/aikido:init-aikido/);
-  assert.match(initCommand, /CLAUDE_PLUGIN_ROOT.*payload\/prompts\/hard_points\/commands\/init-aikido\.md/s);
+  assert.match(initCommand, /CLAUDE_PLUGIN_ROOT.*payload\/\.aikido\/hard_points\/commands\/init-aikido\.md/s);
   assert.match(initCommand, /CLAUDE_PLUGIN_ROOT\}\/scripts\/bootstrap-plan\.mjs.*--apply --confirm <plan-id>/s);
   assert.doesNotMatch(readFileSync(join(packageRoot, 'commands/check-truth.md'), 'utf8'), /bootstrap-plan/);
   assert.ok(packageManifest.files.some((file) => file.path === 'scripts/bootstrap-plan.mjs'));
@@ -188,7 +188,7 @@ test('validates extracted packages and rejects damaged payload hashes', () => {
     },
   );
   assert.match(copilotCommand, /^---\nname: init-aikido\n/m);
-  assert.match(copilotCommand, /prompts\/hard_points\/commands\/init-aikido\.md/);
+  assert.match(copilotCommand, /\.aikido\/hard_points\/commands\/init-aikido\.md/);
   assert.ok(!copilotManifest.projectFiles.some((file) => file.target.startsWith('.github/prompts/')));
   const copilotSkill = readFileSync(join(copilotRoot, 'skills/structure/SKILL.md'), 'utf8');
   assert.match(copilotSkill, /^---\nname: structure\n/m);
@@ -232,7 +232,7 @@ test('applies only the reviewed plan, writes lock last and is idempotent', () =>
     const plan = planBootstrap({ ...packageOptions(root) });
     assert.equal(plan.ready, true, JSON.stringify(plan.conflicts));
     assert.equal(plan.confirmationRequired, true);
-    assert.ok(plan.files.some((item) => item.target === 'prompts/hard_points/ai-kido.md'));
+    assert.ok(plan.files.some((item) => item.target === '.aikido/hard_points/ai-kido.md'));
 
     assert.throws(
       () => applyBootstrap({ ...packageOptions(root), expectedPlanId: 'not-the-reviewed-plan' }),
@@ -245,14 +245,14 @@ test('applies only the reviewed plan, writes lock last and is idempotent', () =>
     const lockPath = join(root, '.aikido/lock.json');
     const lock = JSON.parse(readFileSync(lockPath, 'utf8'));
     assert.deepEqual(validateLock(lock), []);
-    assert.ok(lock.files.some((file) => file.path === 'prompts/hard_points/ai-kido.md'));
-    assert.ok(readFileSync(join(root, '.aikido/state/baseline/prompts/hard_points/ai-kido.md')).length > 0);
+    assert.ok(lock.files.some((file) => file.path === '.aikido/hard_points/ai-kido.md'));
+    assert.ok(readFileSync(join(root, '.aikido/state/baseline/.aikido/hard_points/ai-kido.md')).length > 0);
 
     const second = applyBootstrap({ ...packageOptions(root), expectedPlanId: 'ignored-for-idempotent-install' });
     assert.equal(second.status, 'already-installed');
     assert.equal(readFileSync(lockPath, 'utf8'), `${JSON.stringify(lock, null, 2)}\n`);
 
-    writeFileSync(join(root, '.aikido/state/baseline/prompts/hard_points/ai-kido.md'), 'damaged baseline\n');
+    writeFileSync(join(root, '.aikido/state/baseline/.aikido/hard_points/ai-kido.md'), 'damaged baseline\n');
     const damagedBaselinePlan = planBootstrap({ ...packageOptions(root) });
     assert.equal(damagedBaselinePlan.alreadyInstalled, false);
     assert.ok(damagedBaselinePlan.conflicts.some((item) => item.id === 'existing-lock'));
@@ -264,14 +264,14 @@ test('applies only the reviewed plan, writes lock last and is idempotent', () =>
 test('reports a user-file collision without writing or creating a lock', () => {
   const root = newProject();
   try {
-    const target = join(root, 'prompts/hard_points/ai-kido.md');
+    const target = join(root, '.aikido/hard_points/ai-kido.md');
     const local = 'User-owned knowledge\n';
-    mkdirSync(join(root, 'prompts/hard_points'), { recursive: true });
+    mkdirSync(join(root, '.aikido/hard_points'), { recursive: true });
     writeFileSync(target, local);
 
     const plan = planBootstrap({ ...packageOptions(root) });
     assert.equal(plan.ready, false);
-    assert.ok(plan.conflicts.some((item) => item.target === 'prompts/hard_points/ai-kido.md'));
+    assert.ok(plan.conflicts.some((item) => item.target === '.aikido/hard_points/ai-kido.md'));
     assert.throws(() => applyBootstrap({ ...packageOptions(root), expectedPlanId: plan.planId }), /contains conflicts/);
     assert.equal(readFileSync(target, 'utf8'), local);
     assert.throws(() => readFileSync(join(root, '.aikido/lock.json')), { code: 'ENOENT' });
@@ -308,7 +308,7 @@ test('installs in a nested monorepo project whose path contains spaces', () => {
     const plan = planBootstrap({ ...packageOptions(root), mode: 'LIGHT' });
     const result = applyBootstrap({ ...packageOptions(root), mode: 'LIGHT', expectedPlanId: plan.planId });
     assert.equal(result.status, 'installed');
-    assert.ok(readFileSync(join(root, 'prompts/index.md'), 'utf8').length > 0);
+    assert.ok(readFileSync(join(root, '.aikido/index.md'), 'utf8').length > 0);
     assert.ok(readFileSync(join(root, '.aikido/lock.json'), 'utf8').length > 0);
   } finally {
     rmSync(parent, { recursive: true, force: true });
@@ -319,7 +319,7 @@ test('rolls back earlier writes when a later target is not writable', {
   skip: typeof process.getuid === 'function' && process.getuid() === 0,
 }, () => {
   const root = newProject();
-  const generatedDirectory = join(root, 'prompts/gen');
+  const generatedDirectory = join(root, '.aikido/gen');
   mkdirSync(generatedDirectory, { recursive: true });
   chmodSync(generatedDirectory, 0o555);
   try {
@@ -329,7 +329,7 @@ test('rolls back earlier writes when a later target is not writable', {
       () => applyBootstrap({ ...packageOptions(root), mode: 'LIGHT', expectedPlanId: plan.planId }),
       /AI-KIDO file transaction failed/,
     );
-    assert.deepEqual(readdirSync(join(root, 'prompts')), ['gen']);
+    assert.deepEqual(readdirSync(join(root, '.aikido')), ['gen']);
     assert.throws(() => readFileSync(join(root, '.aikido/lock.json')), { code: 'ENOENT' });
   } finally {
     chmodSync(generatedDirectory, 0o755);

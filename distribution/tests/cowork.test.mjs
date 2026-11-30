@@ -8,10 +8,11 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { buildDistribution } from '../scripts/build.mjs';
-import { loadCatalog } from '../lib/catalog.mjs';
+import { appliesToHost, loadCatalog } from '../lib/catalog.mjs';
 import { validatePackage } from '../lib/package.mjs';
 
 const catalog = loadCatalog();
+const hostCommands = catalog.commands.filter((command) => appliesToHost(command, 'claude-cowork'));
 let workspace;
 let basePackage;
 let nextPackage;
@@ -86,10 +87,10 @@ test('Cowork package has its own complete plugin and prerequisite-aware canonica
   for (const path of ['README.md', 'LICENSE', 'TRADEMARK.md', 'assets/aikido.png']) {
     assert.ok(manifest.files.some((entry) => entry.path === path), path);
   }
-  assert.equal(manifest.files.filter((entry) => entry.role === 'command').length, catalog.commands.length);
+  assert.equal(manifest.files.filter((entry) => entry.role === 'command').length, hostCommands.length);
   assert.equal(manifest.files.filter((entry) => entry.role === 'agent').length, catalog.agents.length);
   const wrappers = [
-    ...catalog.commands.map((item) => [`commands/${item.name}.md`, item.name, item.source]),
+    ...hostCommands.map((item) => [`commands/${item.name}.md`, item.name, item.source]),
     ...catalog.systemSkills.map((item) => [`skills/${item.name}/SKILL.md`, item.name, `${item.source}/SKILL.md`]),
     ...catalog.agents.map((item) => [`agents/${item.name}.md`, item.name, item.source]),
   ];
@@ -104,7 +105,7 @@ test('Cowork package has its own complete plugin and prerequisite-aware canonica
     assert.match(text, /Do not replace the runtime with manual copies/);
     assert.match(text, /not a host-enforced sandbox/);
   }
-  for (const command of catalog.commands) {
+  for (const command of hostCommands) {
     assert.match(read(basePackage, `commands/${command.name}.md`), new RegExp(`# /aikido:${command.name}`));
     assert.equal(existsSync(join(basePackage, `skills/${command.name}/SKILL.md`)), false);
   }
@@ -149,7 +150,7 @@ test('Cowork runtime updates its own host, preserves local knowledge and support
   mkdirSync(root);
   write(root, 'AGENTS.md', '# User instructions\n');
   install(root);
-  const knowledgePath = 'prompts/hard_points/ai-kido.md';
+  const knowledgePath = '.aikido/hard_points/ai-kido.md';
   const customized = `${read(root, knowledgePath)}\nLocal knowledge.\n`;
   write(root, knowledgePath, customized);
   const rejected = cli('update-plan.mjs', ['--root', root, '--package', codePackage], 1);

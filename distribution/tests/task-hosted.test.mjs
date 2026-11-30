@@ -46,11 +46,11 @@ function link(workspace, url, runtime = join(temp(), 'runtime.json')) {
 
 test('knowledge base alone: workflows are versioned files, usable by local cards', async () => {
   const workspace = temp();
-  mkdirSync(join(workspace, 'prompts'));
+  mkdirSync(join(workspace, '.aikido'));
   writeFileSync(join(workspace, 'draft.json'), JSON.stringify(draft));
   const saved = await run(workspace, 'workflow', 'save', '--file', 'draft.json');
   assert.deepEqual([saved.exitCode, saved.result.route, saved.result.workflow.version], [0, 'local', '1.0.0']);
-  assert.ok(existsSync(join(workspace, 'prompts/gen/workflows/revue-securite/1.0.0.workflow.md')));
+  assert.ok(existsSync(join(workspace, '.aikido/gen/workflows/revue-securite/1.0.0.workflow.md')));
   assert.equal((await run(workspace, 'workflow', 'save', '--file', 'draft.json')).result.workflow.version, '1.0.0');
   assert.ok((await run(workspace, 'workflow', 'list')).result.workflows.some(item => item.id === 'revue-securite'));
   writeFileSync(join(workspace, 'card.json'), JSON.stringify({ title: 'Audit', workflowId: 'revue-securite' }));
@@ -62,7 +62,7 @@ test('knowledge base alone: workflows are versioned files, usable by local cards
 
 test('hard points are read-only and win over project files', async () => {
   const workspace = temp();
-  const directory = join(workspace, 'prompts/hard_points/workflows/revue-securite');
+  const directory = join(workspace, '.aikido/hard_points/workflows/revue-securite');
   mkdirSync(directory, { recursive: true });
   writeFileSync(join(directory, '1.0.0.workflow.md'), renderWorkflow({ schemaVersion: 'workflow/2', id: 'revue-securite', version: '1.0.0', entry: 'a',
     states: [{ id: 'a', type: 'task', stage: 'dispatch', next: 'b' }, { id: 'b', type: 'terminal' }] }));
@@ -74,13 +74,13 @@ test('hard points are read-only and win over project files', async () => {
 test('Core Agent present: workflows and cards go through it, nothing is written locally', async () => {
   const core = await fakeCore();
   const workspace = temp();
-  mkdirSync(join(workspace, 'prompts'));
+  mkdirSync(join(workspace, '.aikido'));
   link(workspace, core.url);
   writeFileSync(join(workspace, 'draft.json'), JSON.stringify(draft));
   assert.deepEqual((await plain(workspace, 'host', 'status')).result.coreAgent, { available: true, source: 'runtime', project: 'p1' });
   const saved = await plain(workspace, 'workflow', 'save', '--file', 'draft.json');
   assert.deepEqual([saved.result.route, saved.result.workflow.id], ['core-agent', 'revue-securite']);
-  assert.equal(existsSync(join(workspace, 'prompts/gen/workflows')), false);
+  assert.equal(existsSync(join(workspace, '.aikido/gen/workflows')), false);
   assert.equal(core.calls.find(call => call.name === 'workflow_save').project, 'p1');
   const listed = (await plain(workspace, 'task', 'list', '--state', 'review', '--store', join(privateRoot, 'store', 'core'))).result.tasks[0];
   assert.deepEqual([listed.id, listed.location], ['c1', 'core-agent']);
@@ -130,16 +130,16 @@ test('local cards: every command works without a Core Agent, including stop and 
 
 test('saved remote connection: token kept outside the project and only sent to its address', async () => {
   const workspace = temp();
-  mkdirSync(join(workspace, 'prompts'));
+  mkdirSync(join(workspace, '.aikido'));
   const secret = 'remote-secret-token';
   const saved = await runHostedTaskCLI(['task', 'config', 'core-agent', 'set', '--url', 'https://core.test', '--project', 'p1', '--token-env', 'REMOTE'], { cwd: workspace, env: { REMOTE: secret } });
   assert.deepEqual(saved.result.connection, { configured: true, url: 'https://core.test', project: 'p1', token: true });
-  assert.equal(readFileSync(join(workspace, 'prompts/spec/aikido/core-agent.json'), 'utf8').includes(secret), false);
+  assert.equal(readFileSync(join(workspace, '.aikido/spec/aikido/core-agent.json'), 'utf8').includes(secret), false);
   const seen = [];
   const fetcher = async (url, init) => { seen.push([String(url), init.headers.authorization]); return Response.json({ enabled: true, workflows: [], cards: [] }); };
   assert.equal((await runHostedTaskCLI(['host', 'status'], { cwd: workspace, env: {}, fetcher })).result.coreAgent.source, 'configuration');
   assert.deepEqual(seen[0], ['https://core.test/api/workspaces/p1/agent/board', `Bearer ${secret}`]);
-  const file = join(workspace, 'prompts/spec/aikido/core-agent.json');
+  const file = join(workspace, '.aikido/spec/aikido/core-agent.json');
   writeFileSync(file, readFileSync(file, 'utf8').replace('https://core.test', 'https://evil.test'));
   const tampered = await runHostedTaskCLI(['host', 'status'], { cwd: workspace, env: {}, fetcher });
   assert.equal(tampered.result.coreAgent.reason, 'saved connection has no matching token');

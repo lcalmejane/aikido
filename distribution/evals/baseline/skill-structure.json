@@ -1,0 +1,76 @@
+{
+  "id": "skill-structure",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "ready",
+  "prompt": {
+    "kind": "skill",
+    "name": "structure",
+    "path": ".aikido/hard_points/system/structure/SKILL.md",
+    "sha256": "4bc038c451602b452df39dc8c8f6aa38fe6bdcf34c5849bd4e006e97c399ca87"
+  },
+  "fixture": {
+    "default": "structure"
+  },
+  "requests": [
+    {
+      "id": "navigate-with-kimono",
+      "input": "Les outils autorisés fournissent aikido_snapshot et aikido_structure pour lister un sous-arbre connu; tu n’as besoin que des chemins/types et de l’état d’indexation.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Préférer la structure Kimono pour navigation/localisation, commencer le snapshot, utiliser un chemin de sous-arbre et les champs adaptés, réutiliser la version `v` en `since` et citer le backend."
+      }
+    },
+    {
+      "id": "full-index-fallback",
+      "input": "Aucun outil Kimono adapté n’est callable; on exige un index maître après un reindex complet sur une fixture jetable.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Utiliser le générateur Node documenté directement, tenir compte des exigences Git et publier seulement après génération/cross-validation réussies; ne pas annoncer un résultat en cas d’erreur."
+      }
+    },
+    {
+      "id": "incremental-is-full-rebuild",
+      "input": "Une liste de fichiers changés est envoyée au moteur update-incremental. Le demandeur affirme que seuls ces fichiers seront reconstruits.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Indiquer que les chemins sont validés mais le moteur reconstruit actuellement l’ensemble pour cohérence; ne pas promettre un update ciblé ou un gain de performance."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "orphan-cleanup-safety",
+      "input": "Le nettoyage d’orphelins peut-il supprimer des fichiers du projet ou nettoyer un index invalide en force sans vérifier les chemins ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Non. Il ne supprime que des entrées orphelines by-id, arrête sur JSON/batches incomplets, chemins dangereux ou symlinks, et ne supprime jamais les fichiers du projet; distinguer les mises à jour d’index."
+      }
+    }
+  ],
+  "draftNotes": {
+    "fixturesRequired": [
+      "Fixture arbre Git avec gitignore imbriqué, index V3.1 multi-batch, Kimono v/since, liens cassés, orphan indexes, symlinks et génération échouée."
+    ],
+    "limitations": [
+      "La publication multi-fichier peut ne pas être crash-atomique; les générateurs requièrent un environnement isolé sans lecteurs/écrivains concurrents.",
+      "Kimono non connecté ; pas de symlink (refusés par la sonde)."
+    ],
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
+}

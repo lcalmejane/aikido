@@ -4,22 +4,22 @@
 
 | Agent | Persona | Specialization |
 |-------|---------|----------------|
-| **agent-aikido-orchestrator** | [agent-aikido-orchestrator.md](prompts/hard_points/agents/agent-aikido-orchestrator.md) | Always-on coordinator: leads, collaborates with an existing native orchestrator (guide / delegate / take over), or works directly; strict JSON for agent, thread, MCP and direct exchanges |
-| 🔍 **agent-aikido-explore-bank** | [agent-aikido-explore-bank.md](prompts/hard_points/agents/agent-aikido-explore-bank.md) | Memory Bank search v5.2 (extended formats + filename scout) |
-| 💻 **agent-aikido-explore-code** | [agent-aikido-explore-code.md](prompts/hard_points/agents/agent-aikido-explore-code.md) | Source code search with structured metadata |
-| 🔍💻 **agent-aikido-explore-all** | [agent-aikido-explore-all.md](prompts/hard_points/agents/agent-aikido-explore-all.md) | Orchestrator: parallel Bank + Code search |
-| ⚖️ **agent-aikido-truth-evaluator** | [agent-aikido-truth-evaluator.md](prompts/hard_points/agents/agent-aikido-truth-evaluator.md) | Determines authoritative sources with last-check optimization |
-| 🎯 **agent-aikido-raci-delegator** | [agent-aikido-raci-delegator.md](prompts/hard_points/agents/agent-aikido-raci-delegator.md) | Classifies and routes documents by RACI |
-| 🛠️ **agent-aikido-refactoring** | [agent-aikido-refactoring.md](prompts/hard_points/agents/agent-aikido-refactoring.md) | Token-efficient deterministic refactoring: route choice, wide batches, short reports |
-| 📝 **agent-aikido-doc-header** | [agent-aikido-doc-header.md](prompts/hard_points/agents/agent-aikido-doc-header.md) | Standardized AI-KIDO document header management |
-| 🗂️ **agent-aikido-projet-index** | [agent-aikido-projet-index.md](prompts/hard_points/agents/agent-aikido-projet-index.md) | Project tree manager with 24H cache |
-| 🤖 **agent-aikido-bank-populate** | [agent-aikido-bank-populate.md](prompts/hard_points/agents/agent-aikido-bank-populate.md) | Automatic Memory Bank population from code/context |
-| ✅ **agent-aikido-validator** | [agent-aikido-validator.md](prompts/hard_points/agents/agent-aikido-validator.md) | Rapid AI-KIDO compliance validation (<2k tokens) |
-| ⚖️ **agent-aikido-balancer** | [agent-aikido-balancer.md](prompts/hard_points/agents/agent-aikido-balancer.md) | Memory Bank tree balancing |
-| 📑 **agent-aikido-indexer** | [agent-aikido-maj-md-index.md](prompts/hard_points/agents/agent-aikido-maj-md-index.md) | Automatic index.md + AGENTS.md update |
-| 🔀 **agent-aikido-fusion** | [agent-aikido-fusion.md](prompts/hard_points/agents/agent-aikido-fusion.md) | Intelligent file fusion during AI‑KIDO updates |
-| 🔧 **agent-aikido-update-controller** | [agent-aikido-update-controller.md](prompts/hard_points/agents/agent-aikido-update-controller.md) | Controls AI‑KIDO system updates: backup, validation, plan execution, rollback |
-| 🤖 **agent-aikido-helper** | [agent-aikido-helper.md](prompts/hard_points/agents/agent-aikido-helper.md) | Pedagogical assistant for AI-KIDO usage questions |
+| **agent-aikido-orchestrator** | [agent-aikido-orchestrator.md](.aikido/hard_points/agents/agent-aikido-orchestrator.md) | Always-on coordinator: leads, collaborates with an existing native orchestrator (guide / delegate / take over), or works directly; strict JSON for agent, thread, MCP and direct exchanges |
+| 🔍 **agent-aikido-explore-bank** | [agent-aikido-explore-bank.md](.aikido/hard_points/agents/agent-aikido-explore-bank.md) | Memory Bank search v5.2 (extended formats + filename scout) |
+| 💻 **agent-aikido-explore-code** | [agent-aikido-explore-code.md](.aikido/hard_points/agents/agent-aikido-explore-code.md) | Source code search with structured metadata |
+| 🔍💻 **agent-aikido-explore-all** | [agent-aikido-explore-all.md](.aikido/hard_points/agents/agent-aikido-explore-all.md) | Orchestrator: parallel Bank + Code search |
+| ⚖️ **agent-aikido-truth-evaluator** | [agent-aikido-truth-evaluator.md](.aikido/hard_points/agents/agent-aikido-truth-evaluator.md) | Determines authoritative sources with last-check optimization |
+| 🎯 **agent-aikido-raci-delegator** | [agent-aikido-raci-delegator.md](.aikido/hard_points/agents/agent-aikido-raci-delegator.md) | Classifies and routes documents by RACI |
+| 🛠️ **agent-aikido-refactoring** | [agent-aikido-refactoring.md](.aikido/hard_points/agents/agent-aikido-refactoring.md) | Token-efficient deterministic refactoring: route choice, wide batches, short reports |
+| 📝 **agent-aikido-doc-header** | [agent-aikido-doc-header.md](.aikido/hard_points/agents/agent-aikido-doc-header.md) | Standardized AI-KIDO document header management |
+| 🗂️ **agent-aikido-projet-index** | [agent-aikido-projet-index.md](.aikido/hard_points/agents/agent-aikido-projet-index.md) | Project tree manager with 24H cache |
+| 🤖 **agent-aikido-bank-populate** | [agent-aikido-bank-populate.md](.aikido/hard_points/agents/agent-aikido-bank-populate.md) | Automatic Memory Bank population from code/context |
+| ✅ **agent-aikido-validator** | [agent-aikido-validator.md](.aikido/hard_points/agents/agent-aikido-validator.md) | Rapid AI-KIDO compliance validation (<2k tokens) |
+| ⚖️ **agent-aikido-balancer** | [agent-aikido-balancer.md](.aikido/hard_points/agents/agent-aikido-balancer.md) | Memory Bank tree balancing |
+| 📑 **agent-aikido-indexer** | [agent-aikido-maj-md-index.md](.aikido/hard_points/agents/agent-aikido-maj-md-index.md) | Automatic index.md + AGENTS.md update |
+| 🔀 **agent-aikido-fusion** | [agent-aikido-fusion.md](.aikido/hard_points/agents/agent-aikido-fusion.md) | Intelligent file fusion during AI‑KIDO updates |
+| 🔧 **agent-aikido-update-controller** | [agent-aikido-update-controller.md](.aikido/hard_points/agents/agent-aikido-update-controller.md) | Controls AI‑KIDO system updates: backup, validation, plan execution, rollback |
+| 🤖 **agent-aikido-helper** | [agent-aikido-helper.md](.aikido/hard_points/agents/agent-aikido-helper.md) | Pedagogical assistant for AI-KIDO usage questions |
 
 ## 👥 Available Expert Agent Personas
 
@@ -42,13 +42,13 @@
   locks (a retained thread is an exclusive lock), accepted results and concurrency.
 - Every exchange (agent, thread, MCP, direct, native orchestrator) is one strict
   JSON object: `task-request/2` in, `task-result/1` out, validated by the
-  [contract](prompts/hard_points/system/orchestrator/contract.schema.json).
+  [contract](.aikido/hard_points/system/orchestrator/contract.schema.json).
 - Executes commands and code with the host's command capability and journals
-  every task/sub-task with [tracker.mjs](prompts/hard_points/system/orchestrator/tracker.mjs):
+  every task/sub-task with [tracker.mjs](.aikido/hard_points/system/orchestrator/tracker.mjs):
   state, attempts, bounded retries, stale detection, exit codes and the tokens/cost
   REPORTED by executors (never estimated), so failed work can be relaunched and
   consumption followed.
-- [System skill](prompts/hard_points/system/orchestrator/SKILL.md): coordination
+- [System skill](.aikido/hard_points/system/orchestrator/SKILL.md): coordination
   mode, JSON batches, measured quality/cost routing, bounded retries.
 - Wrappers: [Copilot](.github/agents/agent-aikido-orchestrator.agent.md),
   [Claude Code](.claude/agents/agent-aikido-orchestrator.md),
@@ -106,7 +106,7 @@
 - ⏰ END OF PROCESS ONLY (after complete gap report, user validation)
 
 ### agent-aikido-validator
-- Auto-trigger on create/edit/move in `/prompts`
+- Auto-trigger on create/edit/move in `/.aikido`
 - Quick checks (lines, links, frontmatter)
 
 ### agent-aikido-balancer
@@ -144,7 +144,7 @@
 - `doc-header`: Standardized header management (versioning, truth source, last-check, source refs)
 - `projet-index`: Instant file location via JSON cache, project stats, structure navigation
 - `bank-populate`: Population END OF PROCESS (after complete gap report) with full headers
-- `validator`: Auto-validation (<2k tokens) on create/edit/move in `/prompts`
+- `validator`: Auto-validation (<2k tokens) on create/edit/move in `/.aikido`
 - `balancer`: Tree balancing (files >500 lines, depth >4, branching outside 3-7)
 - `indexer`: Update index.md and AGENTS.md after modifications
 - `fusion`: Intelligent fusion during external updates (`/maj-aikido --update`)

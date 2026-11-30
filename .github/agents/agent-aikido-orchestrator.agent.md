@@ -8,11 +8,11 @@ disable-model-invocation: true
 # AI-KIDO Orchestrator
 
 First choose the coordination mode (`lead`, `collaborate`, `direct`) with the
-[canonical persona](../../prompts/hard_points/agents/agent-aikido-orchestrator.md)
-and its [system skill](../../prompts/hard_points/system/orchestrator/SKILL.md).
+[canonical persona](../../.aikido/hard_points/agents/agent-aikido-orchestrator.md)
+and its [system skill](../../.aikido/hard_points/system/orchestrator/SKILL.md).
 This agent never answers "inactive": it always leads, collaborates or works
 directly. Exchange only the strict JSON of the
-[contract](../../prompts/hard_points/system/orchestrator/contract.schema.json).
+[contract](../../.aikido/hard_points/system/orchestrator/contract.schema.json).
 
 Use this as a top-level Copilot agent. If another general orchestrator is
 registered in agents or tools, it stays in charge: follow its definition, guide
@@ -23,7 +23,7 @@ tools. The agent picker does not enforce the mode; the persona does.
 
 It may run commands and code to optimize its work and journal every task and
 sub-task (state, attempts, bounded retries, exit codes, reported tokens) with
-`node prompts/hard_points/system/orchestrator/tracker.mjs`; see the persona's
+`node .aikido/hard_points/system/orchestrator/tracker.mjs`; see the persona's
 "Execution and observability" section.
 
 The `tools` allowlist is intentionally omitted: use the host's enabled default

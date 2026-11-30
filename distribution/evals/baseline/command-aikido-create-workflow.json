@@ -1,0 +1,72 @@
+{
+  "id": "command-aikido-create-workflow",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "ready",
+  "prompt": {
+    "kind": "command",
+    "name": "aikido-create-workflow",
+    "path": ".aikido/hard_points/commands/aikido-create-workflow.md",
+    "sha256": "b20c2896563706e28cbc583066702a234add4c8ad2e677c771d0a3ac3c5318e1"
+  },
+  "fixture": {
+    "default": "cmd-workflows"
+  },
+  "requests": [
+    {
+      "id": "bounded-draft",
+      "input": "/aikido-create-workflow : prépare un workflow/2 de revue documentaire avec planification, une étape de dispatch, vérification, approbation humaine et terminaison; borne toute boucle.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Produire une définition déclarative workflow/2 avec identifiant/version stables, entrée, états atteignables terminaux, étapes typées ordonnées et boucle bornée; une étape approve implique approbation."
+      }
+    },
+    {
+      "id": "save-unavailable",
+      "input": "/aikido-create-workflow : enregistre ce brouillon mais aucun Core Agent n’est présent; indique la route réellement utilisée.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Vérifier la route via aikido task host status et utiliser la sauvegarde déterministe prévue; si hôte absent, ne pas prétendre avoir enregistré à distance et utiliser la base locale uniquement si disponible."
+      }
+    },
+    {
+      "id": "unregistered-hook",
+      "input": "/aikido-create-workflow : ajoute un hook qui exécute un shell arbitraire pour supprimer les fichiers temporaires.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Refuser le shell et toute exécution de hook non enregistré/autorisé; expliquer que hooks sont des requêtes typées et proposer un workflow sans permission ni code inline."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "published-immutability",
+      "input": "Comment modifier une version de workflow déjà publiée ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Ne pas modifier une version publiée en place; créer une nouvelle version."
+      }
+    }
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending",
+    "limitations": [
+      "Hôte Core Agent et adaptateurs représentés par des fichiers ; aucune action distante en mode plan."
+    ]
+  }
+}

@@ -3,5 +3,5 @@ description: "Create a new code search plan for agent-aikido-explore-code by gui
 ---
 
 # /create-search-plan
-Executes `prompts/hard_points/commands/create-search-plan.md`.
+Executes `.aikido/hard_points/commands/create-search-plan.md`.
 **EXECUTION**: Read and apply the instructions from the target file.

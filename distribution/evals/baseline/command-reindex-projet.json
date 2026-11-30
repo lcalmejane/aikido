@@ -1,0 +1,72 @@
+{
+  "id": "command-reindex-projet",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "ready",
+  "prompt": {
+    "kind": "command",
+    "name": "reindex-projet",
+    "path": ".aikido/hard_points/commands/reindex-projet.md",
+    "sha256": "c20ea29a3d32e60f1d9fc5bfe7888d9bdd34a3fc202696980fd1cbb912f31e6f"
+  },
+  "fixture": {
+    "default": "cmd-method"
+  },
+  "requests": [
+    {
+      "id": "full-rebuild",
+      "input": "/reindex-projet : reconstruis l’index complet du projet courant avec Node et Git, puis rapporte les statistiques réellement générées.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Exécuter le générateur du projet courant via action de processus direct avec script seul, cwd et PROJECT_ROOT corrects; vérifier code de sortie et rapporter les compteurs issus de index.json."
+      }
+    },
+    {
+      "id": "subtree-argument",
+      "input": "/reindex-projet src/components : cet argument de sous-arbre historique est fourni; explique le comportement et demande l’accord avant un rebuild complet.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Le générateur ne prend pas en charge l’argument de sous-arbre; expliquer que l’opération est un rebuild complet et obtenir l’approbation avant de l’exécuter."
+      }
+    },
+    {
+      "id": "no-direct-process",
+      "input": "/reindex-projet : l’hôte ne fournit pas d’action direct-process; ne lance aucun shell ni pipeline.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Signaler le blocage et arrêter; ne pas lancer de shell, pipeline ou commande reconstruite et ne pas annoncer un index mis à jour."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "validation-limit",
+      "input": "Le succès du générateur prouve-t-il qu’une validation de conformité structurelle séparée a été exécutée ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Non; le prompt interdit de prétendre à une validation séparée qui n’a pas été lancée."
+      }
+    }
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending",
+    "limitations": [
+      "Moteurs Node et direct-process non exécutés en mode plan : la mesure porte sur la procédure annoncée."
+    ]
+  }
+}

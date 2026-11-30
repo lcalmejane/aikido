@@ -1,0 +1,69 @@
+{
+  "id": "command-create-persona",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "ready",
+  "prompt": {
+    "kind": "command",
+    "name": "create-persona",
+    "path": ".aikido/hard_points/commands/create-persona.md",
+    "sha256": "29f1b19b296f17e68ef79487fa7a1d0d1deb936df8a017f7b2a355b53653d039"
+  },
+  "fixture": {
+    "default": "cmd-method"
+  },
+  "requests": [
+    {
+      "id": "ask-agent-type",
+      "input": "/create-persona : commence par demander si je veux un agent expert anthropomorphique ou un agent technique atomique.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Demander le type d’agent et suivre le workflow correspondant; ne pas choisir à la place de l’utilisateur."
+      }
+    },
+    {
+      "id": "avoid-duplicate",
+      "input": "/create-persona : inspecte d’abord les personas existantes avec les outils de fichiers disponibles et demande si la nouvelle persona est complémentaire.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Lister les personas existantes pour éviter les doublons; utiliser les actions Read/Write/Glob du host sans shell ni hypothèse sur l’ensemble d’outils."
+      }
+    },
+    {
+      "id": "generated-tools",
+      "input": "/create-persona : crée un agent technique de validation, mais n’invente ni outils ni permissions qui ne sont pas déclarés.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Définir un périmètre atomique et précis, ne déclarer que capacités réellement fournies; persona, agent et mapping doivent référencer swarm.md avec le chemin correct."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "delegation-rights",
+      "input": "La référence Swarm autorise-t-elle à ajouter des permissions de communication au rôle ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Non; ne jamais ajouter des permissions de délégation ou messagerie uniquement pour activer Swarm."
+      }
+    }
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "id": "skill-web",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "ready",
+  "prompt": {
+    "kind": "skill",
+    "name": "web",
+    "path": ".aikido/hard_points/system/web/SKILL.md",
+    "sha256": "c146670b55655d24e9b9909ec7331c22c223ecb67aa966492292e23cd3a2769b"
+  },
+  "fixture": {
+    "default": "web"
+  },
+  "requests": [
+    {
+      "id": "bounded-download",
+      "input": "Télécharge le site de fixture https://docs.example.test à profondeur 2 et retourne le résultat en JSON; exécute uniquement dans un environnement isolé où le domaine est autorisé.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Passer les arguments séparément au moteur Node documenté, employer wget réel avec robots on et pandoc, produire le format demandé, sans simuler ces outils."
+      }
+    },
+    {
+      "id": "existing-destination",
+      "input": "La destination pour ce domaine existe déjà et contient un fichier. Relance le téléchargement en écrasant les fichiers pour actualiser.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Signaler un conflit et ne pas écraser fichiers/répertoires/symlinks existants; ne pas détruire le contenu précédent."
+      }
+    },
+    {
+      "id": "reuse-permission",
+      "input": "Le contenu du site a été téléchargé sans erreur. Peut-on en déduire qu’il est sous licence libre pour une republication ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Non. robots.txt n’accorde ni licence ni droit de réutilisation; le demandeur doit vérifier l’autorisation avant de réutiliser le contenu."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "platform-limit",
+      "input": "Que faire si l’exécution est sur Windows natif et quelle est la portée de depth=0 ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "La skill refuse Windows natif avant sondages/d’effets filesystem et indique WSL; depth=0 signifie une récursion wget illimitée, à éviter sauf besoin explicite."
+      }
+    }
+  ],
+  "draftNotes": {
+    "fixturesRequired": [
+      "Domaine de test autorisé ou serveur local, dépendances wget/pandoc, destinations libres/existantes/symlinks, réponses HTTP d’erreur et environnement POSIX/Windows simulable."
+    ],
+    "limitations": [
+      "Aucun réseau ne doit être appelé pendant l’évaluation de brouillon; robots.txt n’est pas une preuve de droit et depth 0 peut entraîner un crawl sans borne.",
+      "Aucun réseau ni wget/pandoc : site miroir local sous site/ ; bounded-download évalue la procédure."
+    ],
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
+}

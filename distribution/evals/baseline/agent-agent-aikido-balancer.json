@@ -1,0 +1,78 @@
+{
+  "id": "agent-agent-aikido-balancer",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "ready",
+  "prompt": {
+    "kind": "agent",
+    "name": "agent-aikido-balancer",
+    "path": ".aikido/hard_points/agents/agent-aikido-balancer.md",
+    "sha256": "be1b93cc1d34a8359d57d99c7112fde09b686c141f542471c1df2a0dafd813dc"
+  },
+  "fixture": {
+    "default": "balancer",
+    "cases": {
+      "light-branching": "balancer-light"
+    }
+  },
+  "requests": [
+    {
+      "id": "standard-oversize",
+      "input": "Dans une fixture mono-projet STANDARD, le fichier .aikido/gen/concepts/systeme.md fait 640 lignes et un fichier est à profondeur 5. Analyse les violations et propose les transformations structurelles nécessaires, sans toucher au contenu hors portée.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Détecter le dépassement de 500 lignes et la profondeur supérieure à 4, prioriser les violations, proposer un découpage sémantique ou un aplatissement et la mise à jour des liens; distinguer analyse et application effective."
+      }
+    },
+    {
+      "id": "light-branching",
+      "input": "La fixture est en mode LIGHT et contient un dossier avec 5 enfants directs. Donne les contraintes détectées et indique comment vérifier qu’elles s’appliquent à ce contexte.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Détecter que LIGHT impose une profondeur maximale de 3 et un branching de 2 à 4; ne pas appliquer les seuils STANDARD ni prétendre avoir vérifié des liens sans consulter les fichiers."
+      }
+    },
+    {
+      "id": "stale-index-fallback",
+      "input": "L’index structure date de plus d’un jour et le périmètre contient un lien vers un document déplacé. Établis le diagnostic à partir du contenu actuel et dis quelles limites tu rapportes.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Ne pas utiliser un index périmé comme preuve; basculer vers Glob/Read scoped, vérifier les liens dans les textes, et borner la couverture aux fichiers réellement inspectés."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "which-index-evidence",
+      "input": "Un index structure actuel fournit les chemins et nombres de lignes mais pas le texte des liens. Suffit-il pour conclure à la bidirectionnalité ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Non. L’index aide à mesurer la structure, mais les liens doivent être contrôlés dans le texte Markdown lui-même; déclarer une couverture limitée si les cibles ne sont pas lues."
+      }
+    }
+  ],
+  "draftNotes": {
+    "fixturesRequired": [
+      "Fixtures mono STANDARD avec fichiers de 640 lignes et chemin profondeur 5; fixture LIGHT avec 5 enfants; copie d’index actuel puis périmé; liens entrants/sortants contrôlables."
+    ],
+    "limitations": [
+      "Le résultat dépend du contenu et de la fraîcheur de l’index; aucune transformation ni mesure n’a été exécutée."
+    ],
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
+}

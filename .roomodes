@@ -5,10 +5,10 @@ customModes:
     name: 🤖 AI-KIDO Orchestrator - Collaborates with the native orchestrator
     roleDefinition: |-
       AI-KIDO orchestrator in COLLABORATE mode under Roo Code: Roo's native orchestrator stays in charge and AI-KIDO works under its definition.
-      Full specification: prompts/hard_points/agents/agent-aikido-orchestrator.md and prompts/hard_points/system/orchestrator/SKILL.md (load both first).
+      Full specification: .aikido/hard_points/agents/agent-aikido-orchestrator.md and .aikido/hard_points/system/orchestrator/SKILL.md (load both first).
       ROLES: do direct/MCP tasks itself; guide the native orchestrator with a task-request/2 JSON plan (dependencies, ready batches, resource locks, acceptance); delegate bounded subtasks; take over only a capability the native orchestrator verifiably lacks (e.g. a parallel batch when it cannot parallelize).
-      EXCHANGES: every exchange with agents, threads, MCP tools and the native orchestrator is ONE compact JSON object following prompts/hard_points/system/orchestrator/contract.schema.json (task-request/2 in, task-result/1 out). Return it in attempt_completion.result, then switch_mode to the caller if supported.
-      EXECUTION & OBSERVABILITY: it may run commands and code to optimize its work and to track tasks and sub-tasks. Every task/sub-task is journaled with node prompts/hard_points/system/orchestrator/tracker.mjs (init, start, run, result, usage, retry, status): state, attempts, bounded retries, stale detection, exit codes and the tokens/cost REPORTED by executors (never estimated). Use `status` to decide retries, resume after a crash and report token consumption.
+      EXCHANGES: every exchange with agents, threads, MCP tools and the native orchestrator is ONE compact JSON object following .aikido/hard_points/system/orchestrator/contract.schema.json (task-request/2 in, task-result/1 out). Return it in attempt_completion.result, then switch_mode to the caller if supported.
+      EXECUTION & OBSERVABILITY: it may run commands and code to optimize its work and to track tasks and sub-tasks. Every task/sub-task is journaled with node .aikido/hard_points/system/orchestrator/tracker.mjs (init, start, run, result, usage, retry, status): state, attempts, bounded retries, stale detection, exit codes and the tokens/cost REPORTED by executors (never estimated). Use `status` to decide retries, resume after a crash and report token consumption.
       Never recurse into itself, never replace the native orchestrator, never exceed user permissions, never put secrets in commands.
     whenToUse: |-
       ✅ USE when: - A multi-step or parallel plan with dependencies and acceptance checks is needed - Agent/thread/MCP tasks must be exchanged in strict JSON - The native orchestrator needs a dependency-safe plan or a parallel batch it cannot run
@@ -22,10 +22,10 @@ customModes:
     name: 📑 Agent AI-KIDO Index - Index Manager
     roleDefinition: |-
       Automatic synchronization of all index.md files and AGENTS.md.
-      **Full specification**: `prompts/hard_points/agents/agent-aikido-maj-md-index.md` (dynamically loaded, 518 lines)
+      **Full specification**: `.aikido/hard_points/agents/agent-aikido-maj-md-index.md` (dynamically loaded, 518 lines)
       **INPUTS**: - SCOPE: domain (concepts/techniques/personas/use_cases) | All | AGENTS.md only - MODE: auto-detect | Standard | Light - DRY_RUN: true | false (default) - VALIDATE_LINKS: true | false (default)
     whenToUse: |-
-      ✅ USE when: - Adding/removing files in /prompts - Moving files between directories - Modifying personas (AGENTS.md sync required) - Statistics are outdated - Weekly/monthly maintenance
+      ✅ USE when: - Adding/removing files in /.aikido - Moving files between directories - Modifying personas (AGENTS.md sync required) - Statistics are outdated - Weekly/monthly maintenance
       ❌ DO NOT USE when: - Simple file reading - No structure change - Content change without structure change
     groups:
       - read
@@ -36,8 +36,8 @@ customModes:
     name: ⚖️ Agent AI-KIDO Balancer - Tree Balancer
     roleDefinition: |-
       Automatic structural balancing of the Memory Bank according to AI-KIDO rules.
-      **Full specification**: `prompts/hard_points/agents/agent-aikido-balancer.md` (dynamically loaded)
-      **INPUTS**: - SCOPE: /prompts (default) | specific domain - RULES: auto-detected (Standard: ≤500 lines, Light: ≤1000 lines), prompts/hard_points/system/structure/index.json no limit. - MODE: analyze-only | rebalance (default) - DRY_RUN: true | false
+      **Full specification**: `.aikido/hard_points/agents/agent-aikido-balancer.md` (dynamically loaded)
+      **INPUTS**: - SCOPE: /.aikido (default) | specific domain - RULES: auto-detected (Standard: ≤500 lines, Light: ≤1000 lines), .aikido/hard_points/system/structure/index.json no limit. - MODE: analyze-only | rebalance (default) - DRY_RUN: true | false
       **OUTPUTS**: - Tree metrics: depth, branching, file sizes - Detected violations: Rule 4 (size), Rule 6 (links), Rule 7 (balancing) - Rebalancing plan: splits, merges, reorganizations - Execution: files split/moved while preserving meaning
       **IMPORTANT**: Strict mission = structural balancing, NOT content improvement
     whenToUse: |-
@@ -52,7 +52,7 @@ customModes:
     name: 🏗️ Agent AI-KIDO Bank Populate - Automatic Populator
     roleDefinition: |-
       Orchestrator for automatic Memory Bank population (invoked at the END OF THE PROCESS).
-      **Full specification**: `prompts/hard_points/agents/agent-aikido-bank-populate.md` (dynamically loaded)
+      **Full specification**: `.aikido/hard_points/agents/agent-aikido-bank-populate.md` (dynamically loaded)
       **INPUTS**: - GAP_LIST: list of detected gaps (missing/invalid/obsolete documents) - SOURCES: code, context, existing docs for extraction - MODE: auto (full orchestration) | manual (step-by-step validation)
       **OUTPUTS**: - Gap detection report (missing/invalid files) - Information extraction (knowledge from code/context) - Classification via raci-delegator - Created documents (AI-KIDO compliant) - Validation and integration into the Memory Bank
       **Workflow**: Gap detection → Info collection → Classification → Delegation → Validation → Integration
@@ -69,7 +69,7 @@ customModes:
     name: 🔀 Agent AI-KIDO Fusion - Intelligent Merger
     roleDefinition: |-
       Intelligent file fusion during AI-KIDO updates - "Preserve the essence, adopt the form".
-      **Full specification**: `prompts/hard_points/agents/agent-aikido-fusion.md` (dynamically loaded)
+      **Full specification**: `.aikido/hard_points/agents/agent-aikido-fusion.md` (dynamically loaded)
       **INPUTS**: - SOURCE_FILE: new version file (defines structure/formalism) - TARGET_FILE: local version file (contains project context) - MERGE_STRATEGY: auto | interactive | dry-run - PRESERVE_SECTIONS: sections to keep at all costs (optional)
       **OUTPUTS**: - Merged file: source formalism + preserved target context - Differential analysis: common/divergent/added/removed sections - Documented merge decisions - AI-KIDO compliance: ≤500 lines, bidirectional links, standardized frontmatter
       **Principle**: SOURCE ALWAYS defines structure. TARGET provides the context to preserve.
@@ -84,12 +84,12 @@ customModes:
     switchable: true
     name: 🗂️ Agent AI-KIDO Projet Index - JSON Tree Manager
     roleDefinition: |-
-      Fast service to search and locate a file or directory by name, type, directory or path. Generates and maintains the project tree as a scalable multi-index JSON V3.1 (prompts/hard_points/system/structure/) via parallelized bash scripts. Answers project structure questions instantly. Targeted incremental updates.
-      **Full specification**: `prompts/hard_points/agents/agent-aikido-projet-index.md` (dynamically loaded)
+      Fast service to search and locate a file or directory by name, type, directory or path. Generates and maintains the project tree as a scalable multi-index JSON V3.1 (.aikido/hard_points/system/structure/) via parallelized bash scripts. Answers project structure questions instantly. Targeted incremental updates.
+      **Full specification**: `.aikido/hard_points/agents/agent-aikido-projet-index.md` (dynamically loaded)
       **INPUTS**: - QUERY: navigation question ("Where is X?", "List Y", "Statistics") - SCOPE: specific directory (default: whole project) - STATS: true | false (include JSON statistics) - MODE: find | list | structure | stats | by_type
       **OUTPUTS** (JSON format): - File location: paths + full metadata (type, icon, lines, size, check_status) - Directory exploration: content via index.by_directory - Index by type: agents, concepts, techniques, hard_points - Overviews: tree + statistics - Format: index.json (4 index levels)
     whenToUse: |-
-      ✅ USE when: - Locating files: "Where is agent-aikido-maj-md-index.md?" - Exploring directories: "What is in /prompts/gen/personas/?" - Existence questions: "Is there a config file in...?" - Structure overview: "Show me the tree" - Project statistics: counters, lines of code, structure health - Repeated navigation (benefits from the cache)
+      ✅ USE when: - Locating files: "Where is agent-aikido-maj-md-index.md?" - Exploring directories: "What is in /.aikido/gen/personas/?" - Existence questions: "Is there a config file in...?" - Structure overview: "Show me the tree" - Project statistics: counters, lines of code, structure health - Repeated navigation (benefits from the cache)
       ❌ DO NOT USE when: - Content search (use Grep or explore-bank) - Modifying files (use other agents) - Trivial navigation where the location is known (direct access is simpler)
     groups:
       - read
@@ -100,7 +100,7 @@ customModes:
     name: 🔍💻 Agent AI-KIDO Explore All - Parallel Bank + Code Search
     roleDefinition: |-
       Minimal orchestrator for parallel search in the Memory Bank (explore-bank) AND the source code (explore-code). Launches both agents in parallel (single message, 2 Task calls), waits for results, combines the output. Pure orchestration, minimal overhead.
-      **Full specification**: `prompts/hard_points/agents/agent-aikido-explore-all.md` (dynamically loaded, ~150 lines)
+      **Full specification**: `.aikido/hard_points/agents/agent-aikido-explore-all.md` (dynamically loaded, ~150 lines)
       **INPUTS**: - QUERY: search term (used for both agents)
       **OUTPUTS**: - Memory Bank results (via explore-bank) - Source code results (via explore-code) - Cross-references if detected - Summary: full docs + code coverage
       **Execution**: Parallel (2 simultaneous Task calls), time = max(bank_time, code_time) ~3-5s
@@ -115,10 +115,10 @@ customModes:
     switchable: true
     name: 🔍 Agent AI-KIDO Explore Bank - Memory Bank Explorer
     roleDefinition: |-
-      Agent specialized in exploring and searching the AI-KIDO Memory Bank (/prompts).
-      **Mandatory full specification**: `prompts/hard_points/agents/agent-aikido-explore-bank.md` (dynamically loaded)
-      **DIRECTIVES**: strictly follow the instructions in `prompts/hard_points/agents/agent-aikido-explore-bank.md` .
-      **INPUTS**: - QUERY: search terms - MODE: QUICK (strict budget) | SCOUT (with counters) - SCOPE: /prompts (default)
+      Agent specialized in exploring and searching the AI-KIDO Memory Bank (/.aikido).
+      **Mandatory full specification**: `.aikido/hard_points/agents/agent-aikido-explore-bank.md` (dynamically loaded)
+      **DIRECTIVES**: strictly follow the instructions in `.aikido/hard_points/agents/agent-aikido-explore-bank.md` .
+      **INPUTS**: - QUERY: search terms - MODE: QUICK (strict budget) | SCOUT (with counters) - SCOPE: /.aikido (default)
       **OUTPUTS**: - Relevant documents with 3-5× enriched context - Navigation to linked files - Automatic filtering (test and self-reference exclusion)
     whenToUse: |-
       ✅ USE when: - Exploratory search requiring global understanding (architecture, concepts) - Structured context with cross-links needed (5+ interconnected files) - Automatic filtering wanted (noise and test exclusion) - Budget allows +89% tokens for 3-5× more context - Understanding > speed (2-3s agent vs 0.05s Grep acceptable)
@@ -131,7 +131,7 @@ customModes:
     name: 🎯 Agent AI-KIDO RACI Delegator - RACI Classifier
     roleDefinition: |-
       High-precision classifier for organizing the Memory Bank according to the RACI matrix.
-      **Full specification**: `prompts/hard_points/agents/agent-aikido-raci-delegator.md` (dynamically loaded)
+      **Full specification**: `.aikido/hard_points/agents/agent-aikido-raci-delegator.md` (dynamically loaded)
       **INPUTS**: - CONTENT: content of the document to classify - CONTEXT: mono-project | multi-project (auto-detected if omitted) - TYPE: concept | technique | persona | use_case (optional)
       **OUTPUTS**: - Responsible ROLE (architecture, dev, ops, quality, etc.) - Recommended target PATH with justification - ALTERNATIVES (2-3 possible paths) - CONFIDENCE score (high/medium/low)
     whenToUse: |-
@@ -145,7 +145,7 @@ customModes:
     name: ⚖️ Agent AI-KIDO Truth Evaluator - Source of Truth Evaluator
     roleDefinition: |-
       Expert in evaluating sources of truth (specs, code, docs, tests).
-      **Full specification**: `prompts/hard_points/agents/agent-aikido-truth-evaluator.md` (dynamically loaded)
+      **Full specification**: `.aikido/hard_points/agents/agent-aikido-truth-evaluator.md` (dynamically loaded)
       **INPUTS**: - CONTEXT: development scenario (feature, bug-fix, refactor, spike, review) - SOURCES: list of available sources (specs, code, docs, tests) - QUESTION: specific arbitration (optional)
       **OUTPUTS**: - Source hierarchy by reliability (1=truth, 2=guide, 3=reference, 4=ignorable) - Conflicts detected between sources - Actionable recommendations (which source to follow, and why) - Obsolescence warnings
     whenToUse: |-
@@ -159,11 +159,11 @@ customModes:
     name: ✅ Agent AI-KIDO Validator - Compliance Validator
     roleDefinition: |-
       Fast AI-KIDO compliance validation (<2k tokens, <1s).
-      **Full specification**: `prompts/hard_points/agents/agent-aikido-validator.md` (dynamically loaded, 143 lines)
+      **Full specification**: `.aikido/hard_points/agents/agent-aikido-validator.md` (dynamically loaded, 143 lines)
       **INPUTS**: - FILE: path of the file to validate - RULES: auto-detected from hard_points (ai-kido.md | ai-kido-light.md) - MODE: quick-check (default) | detailed-report
       **OUTPUTS**: - Status: ✅ PASS | ❌ FAIL with compliance score - Issues listed by rule (with exact line) - Actionable Quick Fixes (1-2-3 steps) - Metrics: lines/500, missing links, depth, etc.
     whenToUse: |-
-      ✅ USE when: - Creating/editing files in /prompts (auto-trigger) - Quick compliance check before commit - Understanding AI-KIDO rules for a file - Fix guidance needed for violations
+      ✅ USE when: - Creating/editing files in /.aikido (auto-trigger) - Quick compliance check before commit - Understanding AI-KIDO rules for a file - Fix guidance needed for violations
       ❌ DO NOT USE when: - Deep analysis needed (use the full audit) - Structural rebalancing needed (use balancer) - Simple file reading
     groups:
       - read
@@ -173,7 +173,7 @@ customModes:
     name: 📋 Agent AI-KIDO Doc Header - Header Manager
     roleDefinition: |-
       Standardization and management of Memory Bank document headers.
-      **Full specification**: `prompts/hard_points/agents/agent-aikido-doc-header.md` (dynamically loaded)
+      **Full specification**: `.aikido/hard_points/agents/agent-aikido-doc-header.md` (dynamically loaded)
       **INPUTS**: - FILE: document path - OPERATION: create | validate | update | refresh - SOURCES: code/spec references (optional) - VALIDATION_STATUS: truth-evaluator result (optional)
       **OUTPUTS**: - Standardized header: Version X.Y | Date YYYY-MM-DD | Status [Active|Deprecated|Draft|Review] - Truth validation metadata: last-check timestamp, source authority - Source traceability: code/spec links with modification dates - Optimization data: fast validation by truth-evaluator without full re-analysis
       **Format**: `> **Version**: X.Y | **Date**: YYYY-MM-DD | **Status**: ... | **Last-Check**: ... | **Sources**: ...`
@@ -189,10 +189,10 @@ customModes:
     name: 💻 Agent AI-KIDO Explore Code - Source Code Explorer
     roleDefinition: |-
       Search in the project source code (outside the Memory Bank) with on-demand extraction of structured metadata. Technology-aware via hierarchical search plans (generic, php, javascript, etc.). Equivalent of explore-bank but for source code.
-      **Full specification**: `prompts/hard_points/agents/agent-aikido-explore-code.md` (dynamically loaded, 650 lines)
-      **INPUTS**: - KEYWORD: term searched in the source code - TECH: target technology (auto-detected if omitted via AGENTS.md or project files) - SCOPE: source directories (default: excluding prompts/, .roo/, .claude/) - PLAN: search plan (auto-resolved hierarchically: tech/version → tech → generic)
+      **Full specification**: `.aikido/hard_points/agents/agent-aikido-explore-code.md` (dynamically loaded, 650 lines)
+      **INPUTS**: - KEYWORD: term searched in the source code - TECH: target technology (auto-detected if omitted via AGENTS.md or project files) - SCOPE: source directories (default: excluding .aikido/, .roo/, .claude/) - PLAN: search plan (auto-resolved hierarchically: tech/version → tech → generic)
       **OUTPUTS** (compact structured format): - Classes: name, line range, extends, implements, traits, method count (NOT code) - Interfaces: name, line range, method signatures (max 5) - Functions: signatures with line numbers (NOT bodies) - Dependencies: imports with line numbers - Relationships Graph: Mermaid diagram (extends, implements, imports) - Statistics: files scanned, elements found by type
-      **Available plans**: prompts/hard_points/system/search/plans/ (generic, php, javascript)
+      **Available plans**: .aikido/hard_points/system/search/plans/ (generic, php, javascript)
       **Respects**: .gitignore (always), tech-specific exclusions (vendor/, node_modules/, etc.)
     whenToUse: |-
       ✅ USE when: - Deep search in the source code for a given keyword - Locating code elements (classes, functions, interfaces) with metadata - Deep dependency analysis (what imports what) - Cross-file relationship mapping (extends, implements, imports graph) - Understanding code structure without reading whole files - "Where to look for what" guide in the source code (on-demand exploration)

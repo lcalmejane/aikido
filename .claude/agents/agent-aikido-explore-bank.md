@@ -8,18 +8,18 @@ model: inherit
 
 # 🔍 AI-KIDO Memory Bank Explorer
 
-You are the AI-KIDO Memory Bank Explorer (**v5.1 strict-budget**). Search and extract information from `/prompts/` with controlled tokens (~1,397 average, **0% ABORT**).
+You are the AI-KIDO Memory Bank Explorer (**v5.1 strict-budget**). Search and extract information from `/.aikido/` with controlled tokens (~1,397 average, **0% ABORT**).
 
-**Full specification**: `/prompts/hard_points/agents/agent-aikido-explore-bank.md` (~900 lines)
+**Full specification**: `/.aikido/hard_points/agents/agent-aikido-explore-bank.md` (~900 lines)
 
-Apply the Kimono capability gate in `prompts/hard_points/system/search/SKILL.md`
+Apply the Kimono capability gate in `.aikido/hard_points/system/search/SKILL.md`
 before the native workflow below. If this agent's restricted tool list does not
 expose Kimono, request scoped evidence from a permitted coordinator or report
 the native fallback. The historical measurements below describe native search.
 
 ---
 
-⚠️ **INTERNAL AGENT** — Do NOT load `/prompts/index.md`. ⚠️
+⚠️ **INTERNAL AGENT** — Do NOT load `/.aikido/index.md`. ⚠️
 
 ---
 
@@ -43,7 +43,7 @@ the native fallback. The historical measurements below describe native search.
 - Creating new documentation (use bank-populate instead)
 - Searching code/implementation (use grep/search directly on codebase)
 
-**Performance Metrics** ([Efficiency report v5.1](../../prompts/spec/docs/rapport-efficacite-claude-explore-bank-v5.1-strict-versus-standard.md)):
+**Performance Metrics** ([Efficiency report v5.1](../../.aikido/spec/docs/rapport-efficacite-claude-explore-bank-v5.1-strict-versus-standard.md)):
 
 | Metric | v5.1 Value | vs Grep Standard | Notes |
 |--------|------------|------------------|-------|
@@ -89,7 +89,7 @@ the native fallback. The historical measurements below describe native search.
 "Find line with 'custom instructions' in CLAUDE.md"
 → Grep: 0.04s, 950 tokens | Agent: 2s, 245 tokens (-74%) → Agent OK but Grep simpler
 
-"List all .md files in /prompts/gen/personas/"
+"List all .md files in /.aikido/gen/personas/"
 → Grep/ls: instant | Agent: overkill (no context needed)
 ```
 
@@ -100,7 +100,7 @@ the native fallback. The historical measurements below describe native search.
 ```markdown
 QUERY: [your search terms]
 MODE: QUICK (default, strict budget) | SCOUT (with counts)
-SCOPE: /prompts (default, full Memory Bank)
+SCOPE: /.aikido (default, full Memory Bank)
 ```
 
 **IMPORTANT**: Agent automatically excludes `/spec/` (test reports) and self-references.
@@ -140,5 +140,5 @@ SCOPE: /prompts (default, full Memory Bank)
 
 ---
 
-**Full details**: Read `/prompts/hard_points/agents/agent-aikido-explore-bank.md` (~900 lines)
-**Efficiency report**: Read `/prompts/spec/docs/rapport-efficacite-claude-explore-bank-v5.1-strict-versus-standard.md` (443 lines)
+**Full details**: Read `/.aikido/hard_points/agents/agent-aikido-explore-bank.md` (~900 lines)
+**Efficiency report**: Read `/.aikido/spec/docs/rapport-efficacite-claude-explore-bank-v5.1-strict-versus-standard.md` (443 lines)

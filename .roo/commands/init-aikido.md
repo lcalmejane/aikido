@@ -3,5 +3,5 @@ description: "Initialize the AI-KIDO Memory Bank with the fundamental project el
 ---
 
 # /init-aikido
-Executes `prompts/hard_points/commands/init-aikido.md`.
+Executes `.aikido/hard_points/commands/init-aikido.md`.
 **EXECUTION**: Read and apply the instructions from the target file.

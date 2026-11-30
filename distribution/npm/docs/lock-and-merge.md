@@ -8,17 +8,17 @@
 
 | Path | Versioned | Written by | Policy |
 |---|---|---|---|
-| `prompts/hard_points/**` | yes | bootstrap / update | `three-way` (payload, local edits allowed) |
-| `prompts/index.md`, `prompts/gen/**/index.md`, `prompts/spec/index.md` | yes | bootstrap, then the user and `/init-aikido` | `create-only` |
+| `.aikido/hard_points/**` | yes | bootstrap / update | `three-way` (payload, local edits allowed) |
+| `.aikido/index.md`, `.aikido/gen/**/index.md`, `.aikido/spec/index.md` | yes | bootstrap, then the user and `/init-aikido` | `create-only` |
 | `agents_list.md`, `commands_list.md`, `skills_list.md` | yes | bootstrap, then `agent-aikido-maj-md-index` | `three-way` (generated) |
 | Block `core` in `AGENTS.md`, `CLAUDE.md` (Claude hosts) | yes | bootstrap / update | `managed-block` |
 | Block `state` in `.gitignore` | yes | bootstrap / update | `managed-block` |
 | Host files (`.claude/`, `.roo/`, `.github/agents/`...) | yes | host adapters | `three-way` (origin `adapter`) |
 | `.aikido/lock.json` | **yes** | bootstrap / update, after success only | - |
 | `.aikido/state/baseline/**` | no | bootstrap / update | cache of installed contents |
-| `.aikido/backups/**`, `prompts/spec/logs/**` | no | update, logging | local only |
+| `.aikido/backups/**`, `.aikido/spec/logs/**` | no | update, logging | local only |
 
-Everything else (`prompts/gen/**` content, project code, user sections of `AGENTS.md`) is never touched.
+Everything else (`.aikido/gen/**` content, project code, user sections of `AGENTS.md`) is never touched.
 
 ## 2. The lock
 
@@ -130,7 +130,7 @@ A managed block is the only part of a user file that AI-KIDO rewrites:
 
 ## 6. Legacy installations without a lock
 
-A project initialized before 1.5 has `prompts/hard_points/` but no lock. Migration compares existing
+A project initialized before 1.5 has `.aikido/hard_points/` but no lock. Migration compares existing
 three-way files and adapter files with the selected validated package, records the package contents
 as their baseline, and never rewrites project files. Exact matches are `adopt`; differing local
 contents are `keep-local`. Missing files and create-only indexes are skipped. Managed blocks are

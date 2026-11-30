@@ -3,5 +3,5 @@ description: "Initialize the RACI matrix and AI-KIDO team specifications to defi
 ---
 
 # /init-raci-aikido
-Executes `prompts/hard_points/commands/init-raci-aikido.md`.
+Executes `.aikido/hard_points/commands/init-raci-aikido.md`.
 **EXECUTION**: Read and apply the instructions from the target file.

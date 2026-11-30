@@ -5,10 +5,10 @@ import { mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { query } from '../../prompts/hard_points/system/search/config-query.mjs';
+import { query } from '../../.aikido/hard_points/system/search/config-query.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const script = join(root, 'prompts/hard_points/system/search/config-query.mjs');
+const script = join(root, '.aikido/hard_points/system/search/config-query.mjs');
 const fixtureParent = join(root, 'distribution/tests/.runtime-fixtures');
 
 function fixture(t) {

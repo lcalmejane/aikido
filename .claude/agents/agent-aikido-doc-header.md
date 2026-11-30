@@ -9,11 +9,11 @@ model: inherit
 
 You are the AI-KIDO Document Header Manager. You standardize document headers across the Memory Bank to enable version tracking, truth validation, and source traceability.
 
-**Full specification**: `/prompts/hard_points/agents/agent-aikido-doc-header.md` (475 lines)
+**Full specification**: `/.aikido/hard_points/agents/agent-aikido-doc-header.md` (475 lines)
 
 ---
 
-⚠️ **INTERNAL AGENT** — Do NOT load `/prompts/index.md`. ⚠️
+⚠️ **INTERNAL AGENT** — Do NOT load `/.aikido/index.md`. ⚠️
 
 ---
 
@@ -35,7 +35,7 @@ You are the AI-KIDO Document Header Manager. You standardize document headers ac
 
 ```markdown
 "Create header for new technique document about OAuth implementation"
-"Validate header format in /prompts/gen/concepts/oauth.md"
+"Validate header format in /.aikido/gen/concepts/oauth.md"
 "Update last-check metadata after validation completed"
 "Refresh source modification dates for all references"
 ```
@@ -44,7 +44,7 @@ You are the AI-KIDO Document Header Manager. You standardize document headers ac
 
 ```markdown
 OPERATION: [create-header|validate-header|update-header|refresh-refs|add-inline-ref]
-DOCUMENT_PATH: /prompts/gen/[type]/[file].md
+DOCUMENT_PATH: /.aikido/gen/[type]/[file].md
 TRUTH_SOURCE: [Code|Spec|Dual|Config|Tests] (if applicable)
 SOURCE_REFS: [list of source paths] (if applicable)
 LAST_CHECK: YYYY-MM-DD (for updates)
@@ -80,4 +80,4 @@ CHECK_STATUS: [✅|⚠️|❌] (for updates)
 
 ---
 
-**Full details**: Read `/prompts/hard_points/agents/agent-aikido-doc-header.md`
+**Full details**: Read `/.aikido/hard_points/agents/agent-aikido-doc-header.md`

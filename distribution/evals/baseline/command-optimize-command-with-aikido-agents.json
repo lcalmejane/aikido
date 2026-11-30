@@ -1,0 +1,69 @@
+{
+  "id": "command-optimize-command-with-aikido-agents",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "ready",
+  "prompt": {
+    "kind": "command",
+    "name": "optimize-command-with-aikido-agents",
+    "path": ".aikido/hard_points/commands/optimize-command-with-aikido-agents.md",
+    "sha256": "a8d596cc76a13f638d7021b41d284d71bdd906e285749b8b783a5c501f98e468"
+  },
+  "fixture": {
+    "default": "cmd-method"
+  },
+  "requests": [
+    {
+      "id": "preserve-algorithm",
+      "input": "/optimize-command-with-aikido-agents : propose uniquement des substitutions d’agents qui gardent les étapes et résultats de la commande identiques.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Préserver strictement algorithme, workflow, fonctionnalités et résultat; ne proposer que des substitutions équivalentes justifiées par les critères du prompt."
+      }
+    },
+    {
+      "id": "feature-gates",
+      "input": "/optimize-command-with-aikido-agents : aucun inventaire Kimono vérifié ni résultat du gate RTK n’est disponible; ne conclus pas qu’ils sont absents.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Appliquer le gate avec les capacités réellement exposées; si contexte/inventaire manque, marquer inconnu et ne pas inférer OFF ou absence; séparer substitutions Kimono, RTK et agents."
+      }
+    },
+    {
+      "id": "simple-search-budget",
+      "input": "/optimize-command-with-aikido-agents : évalue une recherche d’un fichier précis avec budget strict et un agent coûterait plus cher.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Ne pas remplacer une recherche simple/one-off par explore-bank; prendre en compte le budget et signaler une absence d’opportunité sans gains chiffrés non mesurés."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "allowed-changes",
+      "input": "Quelles catégories de modifications sont interdites pendant l’optimisation ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Modifier algorithme/logique, les étapes fonctionnelles ou le résultat final, ajouter/retirer des fonctionnalités ou prendre des initiatives sur la fonction."
+      }
+    }
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
+}

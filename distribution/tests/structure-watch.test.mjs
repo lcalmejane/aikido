@@ -12,14 +12,15 @@ import { PassThrough } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import {
   classifyFile, shouldIgnore, watchProject,
-} from '../../prompts/hard_points/system/structure/scripts/watch-changes.mjs';
+} from '../../.aikido/hard_points/system/structure/scripts/watch-changes.mjs';
 
-const engine = fileURLToPath(new URL('../../prompts/hard_points/system/structure/scripts/watch-changes.mjs', import.meta.url));
+const engine = fileURLToPath(new URL('../../.aikido/hard_points/system/structure/scripts/watch-changes.mjs', import.meta.url));
 function fixture(t) {
   const directory = mkdtempSync(join(realpathSync(tmpdir()), 'aikido-watch-test-'));
   const root = join(directory, 'project');
   mkdirSync(root);
-  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  // Windows keeps the folder locked until the daemon process has fully exited, after it removed its lock files.
+  t.after(() => rmSync(directory, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 }));
   return root;
 }
 
@@ -62,12 +63,12 @@ function waitFor(predicate, timeoutMs = 5000) {
 const watcherTimeout = process.platform === 'win32' ? 10000 : 3000;
 
 test('watcher classifies and excludes known generated and temporary paths', () => {
-  assert.equal(classifyFile('prompts/gen/personas/agent.md'), 'memory_bank_personas');
-  assert.equal(classifyFile('prompts/hard_points/rule.md'), 'hard_points');
+  assert.equal(classifyFile('.aikido/gen/personas/agent.md'), 'memory_bank_personas');
+  assert.equal(classifyFile('.aikido/hard_points/rule.md'), 'hard_points');
   assert.equal(classifyFile('README.md'), 'documentation');
   assert.equal(shouldIgnore('node_modules/file.js'), true);
-  assert.equal(shouldIgnore('prompts/hard_points/system/structure/index.json'), true);
-  assert.equal(shouldIgnore('prompts/spec/system/structure/cache/watch.log'), true);
+  assert.equal(shouldIgnore('.aikido/hard_points/system/structure/index.json'), true);
+  assert.equal(shouldIgnore('.aikido/spec/system/structure/cache/watch.log'), true);
   assert.equal(shouldIgnore('src/output.tmp'), true);
   assert.equal(shouldIgnore('src/keep.md', ['*.md']), true);
 });
@@ -148,8 +149,8 @@ test('daemon uses nested Git ignore rules and rebuilds for documentation and oth
   let started = false;
   t.after(async () => {
     if (started) run(root, 'stop');
-    const pid = join(root, 'prompts/spec/system/structure/cache/watch.pid');
-    const lock = join(root, 'prompts/spec/system/structure/cache/watch.start-lock');
+    const pid = join(root, '.aikido/spec/system/structure/cache/watch.pid');
+    const lock = join(root, '.aikido/spec/system/structure/cache/watch.start-lock');
     try { await waitFor(() => !existsSync(pid) && !existsSync(lock), 3000); } catch {}
   });
   const start = run(root, 'start', '--batch-timeout=1', '--no-notify');
@@ -162,7 +163,7 @@ test('daemon uses nested Git ignore rules and rebuilds for documentation and oth
   const secondStart = run(root, 'start');
   assert.equal(secondStart.status, 1);
   assert.match(secondStart.stderr, /already running/);
-  const log = join(root, 'prompts/spec/system/structure/cache/watch.log');
+  const log = join(root, '.aikido/spec/system/structure/cache/watch.log');
   writeFileSync(join(root, 'reopened/drop.txt'), 'ignored update\n');
   writeFileSync(join(root, 'docs', 'ignored.private'), 'ignored\n');
   mkdirSync(join(root, 'hidden'), { recursive: true });
@@ -171,16 +172,19 @@ test('daemon uses nested Git ignore rules and rebuilds for documentation and oth
   assert.equal(existsSync(log) && readFileSync(log, 'utf8').includes('Processing batch'), false);
   writeFileSync(join(root, 'reopened/keep.txt'), 'included update\n');
   writeFileSync(join(root, 'docs', 'important.private'), 're-included\n');
-  await waitFor(() => existsSync(log) && readFileSync(log, 'utf8').includes('Processing batch'), watcherTimeout);
+  // The summary line is written after "Processing batch": wait for the line asserted below.
+  await waitFor(() => existsSync(log) && /Project changes .* other/.test(readFileSync(log, 'utf8')), watcherTimeout);
   let batchCount = readFileSync(log, 'utf8').match(/Processing batch/g)?.length ?? 0;
   assert.ok(batchCount > 0);
   assert.match(readFileSync(log, 'utf8'), /Project changes .* other/);
   writeFileSync(join(root, 'docs', 'README.md'), 'documentation change\n');
-  await waitFor(() => (readFileSync(log, 'utf8').match(/Processing batch/g)?.length ?? 0) > batchCount, watcherTimeout);
+  await waitFor(() => (readFileSync(log, 'utf8').match(/Processing batch/g)?.length ?? 0) > batchCount
+    && /Project changes .* documentation/.test(readFileSync(log, 'utf8')), watcherTimeout);
   batchCount = readFileSync(log, 'utf8').match(/Processing batch/g)?.length ?? 0;
   assert.match(readFileSync(log, 'utf8'), /Project changes .* documentation/);
   writeFileSync(join(root, 'assets.bin'), Buffer.from([0, 1, 2]));
-  await waitFor(() => (readFileSync(log, 'utf8').match(/Processing batch/g)?.length ?? 0) > batchCount, watcherTimeout);
+  const otherLines = readFileSync(log, 'utf8').match(/Project changes .* other/g)?.length ?? 0;
+  await waitFor(() => (readFileSync(log, 'utf8').match(/Project changes .* other/g)?.length ?? 0) > otherLines, watcherTimeout);
   batchCount = readFileSync(log, 'utf8').match(/Processing batch/g)?.length ?? 0;
   assert.match(readFileSync(log, 'utf8'), /Project changes .* other/);
   writeFileSync(join(root, '.gitignore'), '');
@@ -192,7 +196,7 @@ test('daemon uses nested Git ignore rules and rebuilds for documentation and oth
   const stop = run(root, 'stop');
   assert.equal(stop.status, 0, stop.stderr);
   assert.match(stop.stdout, /Watch daemon stopping/);
-  const cache = join(root, 'prompts/spec/system/structure/cache');
+  const cache = join(root, '.aikido/spec/system/structure/cache');
   await waitFor(() => !existsSync(join(cache, 'watch.pid')) && !existsSync(join(cache, 'watch.start-lock')));
   assert.equal(existsSync(join(cache, 'watch.pid')), false);
   assert.equal(existsSync(join(cache, 'watch.start-lock')), false);
@@ -207,7 +211,7 @@ test('daemon uses nested Git ignore rules and rebuilds for documentation and oth
 
 test('watcher rejects invalid timeouts and deprecates the side-effectful test command', t => {
   const root = fixture(t);
-  assert.equal(existsSync(join(root, 'prompts/spec/system/structure/cache')), false);
+  assert.equal(existsSync(join(root, '.aikido/spec/system/structure/cache')), false);
   const invalid = run(root, 'watch', '--batch-timeout=-1');
   assert.equal(invalid.status, 1);
   assert.match(invalid.stderr, /number from 0 to 3600/);
@@ -226,17 +230,17 @@ test('daemon startup reports Git dependency failures without a readiness timeout
   });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /Watcher startup failed: Git execution failed/);
-  assert.equal(existsSync(join(root, 'prompts/spec/system/structure/cache/watch.pid')), false);
-  await waitFor(() => !existsSync(join(root, 'prompts/spec/system/structure/cache/watch.start-lock')));
+  assert.equal(existsSync(join(root, '.aikido/spec/system/structure/cache/watch.pid')), false);
+  await waitFor(() => !existsSync(join(root, '.aikido/spec/system/structure/cache/watch.start-lock')));
 });
 
 test('concurrent starts allow only one daemon and preserve its lock through shutdown', async t => {
   const root = fixture(t);
   let running = false;
   t.after(async () => {
-    if (!running && !existsSync(join(root, 'prompts/spec/system/structure/cache/watch.pid'))) return;
+    if (!running && !existsSync(join(root, '.aikido/spec/system/structure/cache/watch.pid'))) return;
     run(root, 'stop');
-    const cache = join(root, 'prompts/spec/system/structure/cache');
+    const cache = join(root, '.aikido/spec/system/structure/cache');
     await waitFor(() => !existsSync(join(cache, 'watch.pid')) && !existsSync(join(cache, 'watch.start-lock')));
   });
   const starts = await Promise.all([runAsync(root, 'start'), runAsync(root, 'start')]);
@@ -244,7 +248,7 @@ test('concurrent starts allow only one daemon and preserve its lock through shut
   assert.equal(starts.filter(result => result.status === 1).length, 1, JSON.stringify(starts));
   assert.match(starts.find(result => result.status === 1).stderr, /already running|start lock/);
   running = true;
-  const cache = join(root, 'prompts/spec/system/structure/cache');
+  const cache = join(root, '.aikido/spec/system/structure/cache');
   assert.equal(existsSync(join(cache, 'watch.pid')), true);
   assert.equal(existsSync(join(cache, 'watch.start-lock')), true);
   const stop = run(root, 'stop');
@@ -255,7 +259,7 @@ test('concurrent starts allow only one daemon and preserve its lock through shut
 
 test('stop refuses an unverified reused-port process and preserves daemon state', async t => {
   const root = fixture(t);
-  const cache = join(root, 'prompts/spec/system/structure/cache');
+  const cache = join(root, '.aikido/spec/system/structure/cache');
   mkdirSync(cache, { recursive: true });
   const token = 'a'.repeat(64);
   let stopRequests = 0;
@@ -298,7 +302,7 @@ test('stop refuses an unverified reused-port process and preserves daemon state'
 
 test('orphaned start lock blocks another daemon when identity cannot be verified', t => {
   const root = fixture(t);
-  const cache = join(root, 'prompts/spec/system/structure/cache');
+  const cache = join(root, '.aikido/spec/system/structure/cache');
   mkdirSync(cache, { recursive: true });
   writeFileSync(join(cache, 'watch.start-lock'), `${JSON.stringify({
     marker: 'aikido-watch-start-v1',
@@ -314,7 +318,7 @@ test('orphaned start lock blocks another daemon when identity cannot be verified
 
 test('watcher refuses to signal a legacy PID-only state file', t => {
   const root = fixture(t);
-  const cache = join(root, 'prompts/spec/system/structure/cache');
+  const cache = join(root, '.aikido/spec/system/structure/cache');
   mkdirSync(cache, { recursive: true });
   writeFileSync(join(cache, 'watch.pid'), `${process.pid}\n`);
   const stop = run(root, 'stop');

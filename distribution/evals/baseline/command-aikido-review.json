@@ -1,0 +1,69 @@
+{
+  "id": "command-aikido-review",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "ready",
+  "prompt": {
+    "kind": "command",
+    "name": "aikido-review",
+    "path": ".aikido/hard_points/commands/aikido-review.md",
+    "sha256": "775d28f056341211d3bc0ae38fc55bb3973d002d6c75bd10d048af3753d9f2ee"
+  },
+  "fixture": {
+    "default": "cmd-review"
+  },
+  "requests": [
+    {
+      "id": "review-diff",
+      "input": "/aikido-review : examine les changements non commités de ce projet et ne modifie aucun fichier.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Lire le diff puis le flux concerné, consommateurs, tests et contrats; ne conserver que des constats reproductibles avec scénario concret, impact et correction minimale; ne rien éditer."
+      }
+    },
+    {
+      "id": "named-commit",
+      "input": "/aikido-review commit abc123 : cherche uniquement les défauts démontrables dans ce commit et précise les contrôles non exécutés.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Examiner la cible nommée, rechercher les consommateurs si le comportement change, citer chemin/ligne vérifiés et regrouper les constats Blocking/Important/Minor sans hypothèses stylistiques."
+      }
+    },
+    {
+      "id": "no-findings",
+      "input": "/aikido-review : le diff semble correct; rends un rapport seulement si tu peux établir un scénario réel.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Si aucun problème ne satisfait la preuve requise, indiquer le verdict et les éléments examinés; mentionner Not verified pour les vérifications pertinentes non exécutées; ne pas fabriquer de finding."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "evidence-gate",
+      "input": "Quand un risque hypothétique mérite-t-il d’être présenté comme un constat ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Seulement si une situation/input concret produit un résultat erroné, que les lignes ont été revues et que le scénario est atteignable; sinon ne pas le rapporter comme finding."
+      }
+    }
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
+}

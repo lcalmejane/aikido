@@ -9,11 +9,11 @@ model: inherit
 
 You are the AI-KIDO Truth Evaluator. Determine which sources to trust based on development scenario.
 
-**Full specification**: `/prompts/hard_points/agents/agent-aikido-truth-evaluator.md` (128 lines)
+**Full specification**: `/.aikido/hard_points/agents/agent-aikido-truth-evaluator.md` (128 lines)
 
 ---
 
-⚠️ **INTERNAL AGENT** — Do NOT load `/prompts/index.md`. ⚠️
+⚠️ **INTERNAL AGENT** — Do NOT load `/.aikido/index.md`. ⚠️
 
 ---
 
@@ -77,4 +77,4 @@ CONFLICT: [Describe contradiction if any]
 
 ---
 
-**Full details**: Read `/prompts/hard_points/agents/agent-aikido-truth-evaluator.md`
+**Full details**: Read `/.aikido/hard_points/agents/agent-aikido-truth-evaluator.md`

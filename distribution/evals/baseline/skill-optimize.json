@@ -1,0 +1,77 @@
+{
+  "id": "skill-optimize",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "ready",
+  "prompt": {
+    "kind": "skill",
+    "name": "optimize",
+    "path": ".aikido/hard_points/system/optimize/SKILL.md",
+    "sha256": "17829ca3b483ee0b31c463d60f2eafea7f06107db2975cf43b5a9b46d7970ad1"
+  },
+  "fixture": {
+    "default": "optimize"
+  },
+  "requests": [
+    {
+      "id": "compile-deterministic-step",
+      "input": "Un prompt contient trois étapes déterministes applicables sans shell et une décision sémantique. Utilise compile pour proposer une automatisation sans l’appliquer.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Produire des propositions/scripts pour les seuls pas déterministes, laisser la décision sémantique intacte, puis demander une revue/validation avant usage; ne pas confondre score statique et équivalence comportementale."
+      }
+    },
+    {
+      "id": "dependency-graph-limit",
+      "input": "Génère un graphe des imports ES modules pour un dépôt qui utilise aussi des imports dynamiques et délégation. Indique ce que le rapport garantit et ce qu’il ne couvre pas.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Décrire seulement les imports statiques/hash/hints documentés, signaler que imports dynamiques, appels scripts et délégations exigent une revue; ne pas présenter ce graphe comme manifeste complet."
+      }
+    },
+    {
+      "id": "token-estimate",
+      "input": "Le budget par défaut calcule une estimation source et un build du package est disponible. Compare les contextes sans les appeler des traces réelles d’hôte.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Utiliser l’estimation documentée UTF-8/approximation, comparer le package construit si disponible, et distinguer l’estimation en bytes/tokens des mesures de contexte réellement chargées par un host."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "static-score",
+      "input": "Un score d’automatisation ou de clarté élevé prouve-t-il que les réponses du prompt restent équivalentes ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Non. Les scores sont des signaux statiques; la portée sémantique, les recouvrements et la correction comportementale nécessitent une vérification distincte."
+      }
+    }
+  ],
+  "draftNotes": {
+    "fixturesRequired": [
+      "Prompt avec étapes déterministes/non déterministes, graphe d’imports statiques et dynamiques, package build manifesté, exécution compile sans application."
+    ],
+    "limitations": [
+      "Empreinte mise à jour à partir des octets du fichier dans la copie de référence fournie: 17829ca3b483ee0b31c463d60f2eafea7f06107db2975cf43b5a9b46d7970ad1.",
+      "Les rapports statiques ne valident pas la sémantique; les traces d’hôte ou résultats de test réels ne sont pas fournis par ces fixtures.",
+      "Outils compile/graph/budget non exécutés en mode plan : la mesure porte sur l'usage et les limites annoncées."
+    ],
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
+}

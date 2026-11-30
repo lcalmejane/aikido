@@ -13,9 +13,9 @@ import { fileURLToPath } from 'node:url';
 import {
   generateMonoIndex, generateMultiIndex, syncDirectory, syncFile,
   deployMappings, validateDeployment, validateIndexes, writePhaseLog,
-} from '../../prompts/hard_points/system/maj/scripts/maj-node-migration.mjs';
+} from '../../.aikido/hard_points/system/maj/scripts/maj-node-migration.mjs';
 
-const scriptDir = fileURLToPath(new URL('../../prompts/hard_points/system/maj/scripts/', import.meta.url));
+const scriptDir = fileURLToPath(new URL('../../.aikido/hard_points/system/maj/scripts/', import.meta.url));
 const engine = join(scriptDir, 'maj-node-migration.mjs');
 
 function fixture(t) {
@@ -23,7 +23,7 @@ function fixture(t) {
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const pathOf = (...parts) => join(root, ...parts);
   for (const dir of [
-    'mono/prompts', 'multi/prompts/alpha', 'multi/prompts/beta',
+    'mono/.aikido', 'multi/.aikido/alpha', 'multi/.aikido/beta',
     'deployment/target/.roo/commands', 'deployment/target/.claude/commands',
     'deployment/target/.claude/agents', 'deployment/source/.roo/commands',
     'deployment/source/.claude/commands', 'deployment/source/.claude/agents',
@@ -53,8 +53,8 @@ test('ending-3 generates and validates mono and named multi indexes', (t) => {
 test('ending-3 refuses symlink output paths', (t) => {
   if (process.platform === 'win32') return t.skip('Symlink creation requires Windows privileges');
   const pathOf = fixture(t);
-  const prompts = pathOf('mono', 'prompts');
-  const outside = pathOf('multi', 'prompts', 'alpha', 'sentinel.md');
+  const prompts = pathOf('mono', '.aikido');
+  const outside = pathOf('multi', '.aikido', 'alpha', 'sentinel.md');
   writeFileSync(outside, 'unrelated content');
   symlinkSync(outside, join(prompts, 'index.md'));
   t.after(() => rmSync(join(prompts, 'index.md'), { force: true }));
@@ -64,7 +64,7 @@ test('ending-3 refuses symlink output paths', (t) => {
 
 test('ending-3 preserves customized mono indexes and is idempotent', (t) => {
   const pathOf = fixture(t);
-  const prompts = pathOf('mono/prompts');
+  const prompts = pathOf('mono/.aikido');
   const output = join(prompts, 'index.md');
   const original = Buffer.from('# Custom navigation\r\nPrivate links: [notes](notes.md)\r\n');
   writeFileSync(output, original);
@@ -88,13 +88,13 @@ test('ending-3 preserves customized mono indexes and is idempotent', (t) => {
 test('ending-3 preserves customized global and project indexes independently', (t) => {
   const pathOf = fixture(t);
   const root = pathOf('multi');
-  for (const relative of ['prompts', 'prompts/alpha', 'prompts/beta']) {
+  for (const relative of ['.aikido', '.aikido/alpha', '.aikido/beta']) {
     writeFileSync(join(root, relative, 'index.md'), `Custom ${relative}\r\n`);
   }
   generateMultiIndex(root, ['alpha', 'beta']);
   validateIndexes(root, 'MULTI', ['alpha', 'beta']);
   generateMultiIndex(root, ['alpha', 'beta']);
-  for (const relative of ['prompts', 'prompts/alpha', 'prompts/beta']) {
+  for (const relative of ['.aikido', '.aikido/alpha', '.aikido/beta']) {
     const directory = join(root, relative);
     const backups = readdirSync(directory).filter((name) => name.startsWith('index.md.bak.'));
     assert.equal(backups.length, 1);
@@ -104,7 +104,7 @@ test('ending-3 preserves customized global and project indexes independently', (
 
 test('ending-3 backup failure blocks mono and all multi replacements', (t) => {
   const pathOf = fixture(t);
-  for (const relative of ['mono/prompts', 'multi/prompts', 'multi/prompts/alpha', 'multi/prompts/beta']) {
+  for (const relative of ['mono/.aikido', 'multi/.aikido', 'multi/.aikido/alpha', 'multi/.aikido/beta']) {
     writeFileSync(pathOf(relative, 'index.md'), `Custom ${relative}`);
   }
   const copy = fs.copyFileSync;
@@ -118,7 +118,7 @@ test('ending-3 backup failure blocks mono and all multi replacements', (t) => {
     assert.throws(() => generateMultiIndex(pathOf('multi'), ['alpha', 'beta']), /Backup refused/);
     copies = 1;
     assert.throws(() => generateMonoIndex(pathOf('mono')), /Backup refused/);
-    for (const relative of ['mono/prompts', 'multi/prompts', 'multi/prompts/alpha', 'multi/prompts/beta']) {
+    for (const relative of ['mono/.aikido', 'multi/.aikido', 'multi/.aikido/alpha', 'multi/.aikido/beta']) {
       assert.equal(readFileSync(pathOf(relative, 'index.md'), 'utf8'), `Custom ${relative}`);
     }
   } finally {
@@ -131,15 +131,15 @@ test('ending-3 rejects unsafe project indexes before touching the global index',
   if (process.platform === 'win32') return t.skip('Symlink creation requires Windows privileges');
   const pathOf = fixture(t);
   const root = pathOf('multi');
-  const global = join(root, 'prompts/index.md');
-  const sentinel = pathOf('mono/prompts/sentinel.md');
+  const global = join(root, '.aikido/index.md');
+  const sentinel = pathOf('mono/.aikido/sentinel.md');
   writeFileSync(global, 'custom global');
   writeFileSync(sentinel, 'unrelated content');
-  symlinkSync(sentinel, join(root, 'prompts/beta/index.md'));
+  symlinkSync(sentinel, join(root, '.aikido/beta/index.md'));
   assert.throws(() => generateMultiIndex(root, ['alpha', 'beta']), /Unsafe project index/);
   assert.equal(readFileSync(global, 'utf8'), 'custom global');
   assert.equal(readFileSync(sentinel, 'utf8'), 'unrelated content');
-  assert.deepEqual(readdirSync(join(root, 'prompts')).sort(), ['alpha', 'beta', 'index.md']);
+  assert.deepEqual(readdirSync(join(root, '.aikido')).sort(), ['alpha', 'beta', 'index.md']);
 });
 
 test('fixture cleanup removes only its uniquely allocated test root', (t) => {
@@ -240,7 +240,7 @@ test('Node commands preserve their numeric/status output contracts', (t) => {
 
 test('ending-3 plan documents direct Node engine calls with explicit project names', (t) => {
   const pathOf = fixture(t);
-  const planPath = fileURLToPath(new URL('../../prompts/hard_points/system/maj/plans/plan-ending-3.md', import.meta.url));
+  const planPath = fileURLToPath(new URL('../../.aikido/hard_points/system/maj/plans/plan-ending-3.md', import.meta.url));
   const plan = readFileSync(planPath, 'utf8');
   assert.doesNotMatch(plan, /```(?:bash|sh|shell|zsh)/);
   assert.match(plan, /generate-mono/);
@@ -249,7 +249,7 @@ test('ending-3 plan documents direct Node engine calls with explicit project nam
   const mono = pathOf('mono');
   const monoResult = spawnSync(process.execPath, [engine, 'generate-mono', mono], { encoding: 'utf8' });
   assert.equal(monoResult.status, 0, monoResult.stderr);
-  assert.match(readFileSync(join(mono, 'prompts/index.md'), 'utf8'), /SINGLE entry point/);
+  assert.match(readFileSync(join(mono, '.aikido/index.md'), 'utf8'), /SINGLE entry point/);
   const multi = pathOf('multi');
   const multiResult = spawnSync(process.execPath, [engine, 'generate-multi', multi, 'alpha', 'beta'], { encoding: 'utf8' });
   assert.equal(multiResult.status, 0, multiResult.stderr);
@@ -264,7 +264,7 @@ test('ending-8 plan uses direct Node CLI operations and safely publishes logs', 
   writeFileSync(join(target, '.roo/commands', 'command.md'), 'command');
   writeFileSync(join(target, '.claude/agents', 'agent.md'), 'agent');
   writeFileSync(join(target, 'AGENTS.md'), 'root');
-  const planPath = fileURLToPath(new URL('../../prompts/hard_points/system/maj/plans/plan-ending-8.md', import.meta.url));
+  const planPath = fileURLToPath(new URL('../../.aikido/hard_points/system/maj/plans/plan-ending-8.md', import.meta.url));
   const plan = readFileSync(planPath, 'utf8');
   assert.doesNotMatch(plan, /```(?:bash|sh|shell|zsh)/);
   assert.match(plan, /process calls with argument arrays/);
@@ -277,8 +277,8 @@ test('ending-8 plan uses direct Node CLI operations and safely publishes logs', 
     input: 'Plan Ending-8 : direct Node log\n', encoding: 'utf8',
   });
   assert.equal(logging.status, 0, logging.stderr);
-  assert.match(logging.stdout.replaceAll('\\', '/'), /prompts\/spec\/logs\/phase-8-/);
-  assert.equal(readdirSync(join(source, 'prompts/spec/logs')).length, 1);
+  assert.match(logging.stdout.replaceAll('\\', '/'), /\.aikido\/spec\/logs\/phase-8-/);
+  assert.equal(readdirSync(join(source, '.aikido/spec/logs')).length, 1);
 });
 
 test('MAJ synchronization excludes custom private stores and rejects explicit private file copies', (t) => {
@@ -326,14 +326,14 @@ test('phase-8 logs are safely created under SOURCE without overwriting prior run
   assert.notEqual(first, second);
   assert.equal(readFileSync(first, 'utf8'), 'first');
   assert.equal(readFileSync(second, 'utf8'), 'second');
-  assert.match(first.replaceAll('\\', '/'), /prompts\/spec\/logs\/phase-8-/);
+  assert.match(first.replaceAll('\\', '/'), /\.aikido\/spec\/logs\/phase-8-/);
 });
 
 test('phase-8 refuses symlinked log directories and sync rejects unsafe patterns/options', (t) => {
   if (process.platform === 'win32') return t.skip('Symlink creation requires Windows privileges');
   const pathOf = fixture(t);
-  const prompts = pathOf('mono', 'prompts');
-  symlinkSync(pathOf('multi', 'prompts'), join(prompts, 'spec'));
+  const prompts = pathOf('mono', '.aikido');
+  symlinkSync(pathOf('multi', '.aikido'), join(prompts, 'spec'));
   assert.throws(() => writePhaseLog(pathOf('mono'), 'unsafe'), /Unsafe directory/);
 
   const source = pathOf('sync', 'source');
@@ -373,14 +373,14 @@ test('migration suite runs from a read-only source tree without writing fixtures
   const pathOf = fixture(t);
   const root = pathOf('read-only checkout');
   const testRelative = 'distribution/tests/maj-node-migration.test.mjs';
-  const scriptsRelative = 'prompts/hard_points/system/maj/scripts';
-  const plansRelative = 'prompts/hard_points/system/maj/plans';
+  const scriptsRelative = '.aikido/hard_points/system/maj/scripts';
+  const plansRelative = '.aikido/hard_points/system/maj/plans';
   const copies = [
     [fileURLToPath(import.meta.url), testRelative],
     [engine, `${scriptsRelative}/maj-node-migration.mjs`],
     [
-      fileURLToPath(new URL('../../prompts/hard_points/system/structure/scripts/lib/private-task-store.mjs', import.meta.url)),
-      'prompts/hard_points/system/structure/scripts/lib/private-task-store.mjs',
+      fileURLToPath(new URL('../../.aikido/hard_points/system/structure/scripts/lib/private-task-store.mjs', import.meta.url)),
+      '.aikido/hard_points/system/structure/scripts/lib/private-task-store.mjs',
     ],
     ...['plan-ending-3.md', 'plan-ending-8.md'].map((name) => [
       fileURLToPath(new URL(`../../${plansRelative}/${name}`, import.meta.url)),

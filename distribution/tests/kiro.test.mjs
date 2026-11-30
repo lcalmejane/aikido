@@ -7,10 +7,11 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { buildDistribution } from '../scripts/build.mjs';
-import { loadCatalog, renderCatalogEntries } from '../lib/catalog.mjs';
+import { appliesToHost, loadCatalog, renderCatalogEntries } from '../lib/catalog.mjs';
 import { validatePackage } from '../lib/package.mjs';
 
 const catalog = loadCatalog();
+const hostCommands = catalog.commands.filter((command) => appliesToHost(command, 'kiro-cli'));
 const host = catalog.hosts['kiro-cli'];
 const agentPath = '.kiro/agents/agent-aikido-validator.md';
 const skillPath = '.kiro/skills/init-aikido/SKILL.md';
@@ -69,14 +70,14 @@ test('Kiro package emits native Skills and CLI custom agents from canonical sour
   const manifest = JSON.parse(read(basePackage, 'package-manifest.json'));
   assert.ok(manifest.files.some((entry) => entry.path === 'README.md' && entry.role === 'adapter'));
   assert.equal(manifest.agentCount, catalog.agents.length);
-  assert.equal(manifest.files.filter((entry) => entry.role === 'command').length, catalog.commands.length);
+  assert.equal(manifest.files.filter((entry) => entry.role === 'command').length, hostCommands.length);
   for (const skill of catalog.systemSkills) {
     assert.ok(manifest.files.some((entry) => (
       entry.role === 'system-skill' && entry.path === `.kiro/skills/${skill.name}/SKILL.md`
     )), skill.name);
   }
 
-  for (const command of catalog.commands) {
+  for (const command of hostCommands) {
     const path = `${host.commandTarget}/${command.name}/SKILL.md`;
     const text = read(basePackage, path);
     assert.match(text, new RegExp(`^---\\nname: ${command.name}\\ndescription: .+\\n---`, 'm'));
@@ -97,7 +98,8 @@ test('Kiro package emits native Skills and CLI custom agents from canonical sour
     assert.ok(frontmatter[1].includes(`file://./${agent.source}`), agent.name);
     assert.ok(text.includes(`\`${agent.source}\``), agent.name);
     assert.doesNotMatch(frontmatter[1], /^tools:\s*\n\s*-\s*"\*"$/m);
-    if (frontmatter[1].includes('availableAgents:')) {
+    assert.doesNotMatch(frontmatter[1], /toolsSettings|allowedTools/, 'ignored by Kiro CLI V3');
+    if (frontmatter[1].includes('exclude:')) {
       assert.doesNotMatch(frontmatter[1], new RegExp(`^\\s+- "${agent.name}"$`, 'm'));
       for (const topLevelAgent of catalog.agents.filter((candidate) => candidate.topLevelOnly)) {
         assert.doesNotMatch(frontmatter[1], new RegExp(`^\\s+- "${topLevelAgent.name}"$`, 'm'));
@@ -108,13 +110,13 @@ test('Kiro package emits native Skills and CLI custom agents from canonical sour
   const orchestrator = read(basePackage, '.kiro/agents/agent-aikido-orchestrator.md');
   const orchestratorFrontmatter = orchestrator.match(/^---\n([\s\S]*?)\n---/)[1];
   assert.doesNotMatch(orchestratorFrontmatter, /^tools:/m);
-  assert.match(orchestratorFrontmatter, /^toolsSettings:\n  subagent:\n    availableAgents:/m);
+  assert.match(orchestratorFrontmatter, /^permissions:\n  rules:\n    - capability: subagent\n      match:\n        - "\*"\n      exclude:\n[\s\S]+\n      effect: deny$/m);
   assert.doesNotMatch(orchestratorFrontmatter, /^\s+- "agent-aikido-orchestrator"$/m);
   const validator = read(basePackage, agentPath);
   assert.match(validator, /^tools:\n  - "read"$/m);
   const delegator = read(basePackage, '.kiro/agents/agent-aikido-explore-all.md');
   assert.match(delegator, /^tools:\n  - "read"\n  - "subagent"$/m);
-  assert.match(delegator, /^toolsSettings:\n  subagent:\n    availableAgents:/m);
+  assert.match(delegator, /^permissions:\n  rules:\n    - capability: subagent\n      match:\n        - "\*"\n      exclude:\n[\s\S]+\n      effect: deny$/m);
   assert.doesNotMatch(delegator, /^\s+- "agent-aikido-explore-all"$/m);
   assert.doesNotMatch(delegator, /^\s+- "agent-aikido-orchestrator"$/m);
   assert.match(read(basePackage, '.kiro/skills/orchestrator/SKILL.md'), /name: orchestrator/);
@@ -136,7 +138,7 @@ for (const mode of ['STANDARD', 'LIGHT', 'UNSET']) {
     assert.equal(read(root, '.kiro/settings.json'), '{"custom":true}\n');
     assert.equal(read(root, '.kiro/agents/local-agent.md'), 'name: local-agent\n');
     assert.match(read(root, 'AGENTS.md'), /Keep these rules\.[\s\S]*AI-KIDO Memory Bank/);
-    assert.ok(read(root, agentPath).includes(`file://./prompts/hard_points/agents/agent-aikido-validator.md`));
+    assert.ok(read(root, agentPath).includes(`file://./.aikido/hard_points/agents/agent-aikido-validator.md`));
     assert.equal(cli('bootstrap-plan.mjs', [...args, '--apply', '--confirm', plan]).status, 'already-installed');
   });
 }
@@ -147,7 +149,7 @@ test('Kiro packaged runtime preserves edited adapters on uninstall and keeps pro
   bootstrap(root, 'STANDARD');
   const customizedSkill = `${read(root, skillPath)}\nProject-specific guidance.\n`;
   write(root, skillPath, customizedSkill);
-  write(root, 'prompts/gen/project-facts.md', '# Project facts\n');
+  write(root, '.aikido/gen/project-facts.md', '# Project facts\n');
   const plan = cli('update-plan.mjs', ['--root', root, '--uninstall']);
   assert.equal(plan.ready, true, JSON.stringify(plan.conflicts));
   const result = cli('update-plan.mjs', [
@@ -156,5 +158,5 @@ test('Kiro packaged runtime preserves edited adapters on uninstall and keeps pro
   assert.equal(result.status, 'uninstalled');
   assert.equal(read(root, skillPath), customizedSkill);
   assert.equal(existsSync(join(root, agentPath)), false);
-  assert.equal(read(root, 'prompts/gen/project-facts.md'), '# Project facts\n');
+  assert.equal(read(root, '.aikido/gen/project-facts.md'), '# Project facts\n');
 });

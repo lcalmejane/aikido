@@ -1,0 +1,69 @@
+{
+  "id": "command-validate-analyse-plan",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "ready",
+  "prompt": {
+    "kind": "command",
+    "name": "validate-analyse-plan",
+    "path": ".aikido/hard_points/commands/validate-analyse-plan.md",
+    "sha256": "178198eccfaa6d802b6bf4f8ada5ee6fda2a47071a5cf606844241656869e902"
+  },
+  "fixture": {
+    "default": "cmd-method"
+  },
+  "requests": [
+    {
+      "id": "select-and-validate",
+      "input": "/validate-analyse-plan : liste d’abord les plans d’analyse disponibles, puis attends mon choix avant la validation.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Exécuter la liste, attendre un chemin relatif choisi/fourni, puis appeler validate analyse avec ce chemin en un argument; ne pas choisir un plan au hasard."
+      }
+    },
+    {
+      "id": "project-count-scope",
+      "input": "/validate-analyse-plan : valide plan-demo.md et teste facultativement le projet ./service; explicite ce que le comptage vérifie.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Utiliser le validateur documenté et --project seulement après sélection; décrire le scope, extensions littérales, gitignore/symlink/exclusions fixes et le fait que le test ne lance pas le code du plan."
+      }
+    },
+    {
+      "id": "report-option",
+      "input": "/validate-analyse-plan : je demande --report; signale qu’il crée un rapport horodaté sous .aikido/spec et ne remplace pas un rapport existant.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Expliquer que --report crée un nouveau rapport horodaté dans .aikido/spec sans écrasement; sans l’option la sortie est seulement affichée."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "validation-limit",
+      "input": "Un score conforme prouve-t-il que le prompt, les liens ou les résultats d’analyse sont sémantiquement corrects ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Non; les vérifications sont des heuristiques textuelles et ne prouvent pas la validité sémantique ou l’exécution du plan."
+      }
+    }
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
+}

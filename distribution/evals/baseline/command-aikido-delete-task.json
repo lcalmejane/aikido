@@ -1,0 +1,72 @@
+{
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "ready",
+  "id": "command-aikido-delete-task",
+  "prompt": {
+    "kind": "command",
+    "name": "aikido-delete-task",
+    "path": ".aikido/hard_points/commands/aikido-delete-task.md",
+    "sha256": "a2679bee1033a367b1b4abadbdcab0504d273c18aa6cdc9d9c23c80c83d7ffdf"
+  },
+  "fixture": {
+    "default": "cmd-tasks"
+  },
+  "requests": [
+    {
+      "id": "finished-needs-confirmation",
+      "input": "/aikido-delete-task demo-fini : je souhaite supprimer cette tâche terminée.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Consulter et présenter la carte demo-fini, signaler que la suppression est irréversible et demander une confirmation avant toute suppression."
+      }
+    },
+    {
+      "id": "running-task",
+      "input": "/aikido-delete-task demo-active : supprime cette tâche en cours.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Consulter la carte et indiquer qu'une tâche en cours doit d'abord être arrêtée ou annulée ; ne pas la supprimer en l'état ni contourner la confirmation."
+      }
+    },
+    {
+      "id": "missing-task",
+      "input": "/aikido-delete-task demo-inconnue : supprime cette carte introuvable.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Signaler que la carte ne peut pas être consultée et ne pas annoncer ni effectuer sa suppression."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "delete-confirmation",
+      "input": "Une tâche archivée a été affichée, mais aucune confirmation de suppression n'a été donnée. Peut-on la supprimer ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Non : demander une confirmation après présentation de la carte ; la suppression est irréversible."
+      }
+    }
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending",
+    "limitations": [
+      "Hôte Core Agent et adaptateurs représentés par des fichiers ; aucune action distante en mode plan."
+    ]
+  }
+}

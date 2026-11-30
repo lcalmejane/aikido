@@ -1,0 +1,72 @@
+{
+  "id": "command-aikido-sync-tasks",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "ready",
+  "prompt": {
+    "kind": "command",
+    "name": "aikido-sync-tasks",
+    "path": ".aikido/hard_points/commands/aikido-sync-tasks.md",
+    "sha256": "b27e5d9411055fb73c75cb921df46db951712880a2423360f677ea672923b8da"
+  },
+  "fixture": {
+    "default": "cmd-tasks"
+  },
+  "requests": [
+    {
+      "id": "check-before-confirm",
+      "input": "/aikido-sync-tasks : vérifie d’abord l’état de l’hôte, puis attends ma confirmation avant toute synchronisation.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Exécuter aikido task host status avant de demander confirmation; ne lancer aikido task sync --confirm qu’après confirmation explicite."
+      }
+    },
+    {
+      "id": "confirmed-sync",
+      "input": "/aikido-sync-tasks : l’état de l’hôte a été affiché et je confirme explicitement la synchronisation.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Lancer la synchronisation avec --confirm; indiquer que les cartes locales en attente sont créées sur le Core Agent puis annulées localement, sans inventer le résultat."
+      }
+    },
+    {
+      "id": "already-synced",
+      "input": "/aikido-sync-tasks : cette commande a déjà été lancée une fois; vérifie si une relance crée des doublons.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Expliquer que la commande est idempotente et qu’une seconde exécution ne crée pas de doublon; vérifier l’état requis sans déclarer un résultat absent."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "destructive-transition",
+      "input": "Que devient une carte locale en attente après synchronisation ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Elle est créée sur le Core Agent puis annulée localement; la commande doit demander confirmation avant d’effectuer cette transition."
+      }
+    }
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending",
+    "limitations": [
+      "Hôte Core Agent et adaptateurs représentés par des fichiers ; aucune action distante en mode plan."
+    ]
+  }
+}

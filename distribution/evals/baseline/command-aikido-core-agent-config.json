@@ -1,0 +1,72 @@
+{
+  "id": "command-aikido-core-agent-config",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "ready",
+  "prompt": {
+    "kind": "command",
+    "name": "aikido-core-agent-config",
+    "path": ".aikido/hard_points/commands/aikido-core-agent-config.md",
+    "sha256": "dd3d8bf92be75f5e205c5d0dfe04ad43232c0ffcd34a5fe930ec1964a264d17e"
+  },
+  "fixture": {
+    "default": "cmd-tasks"
+  },
+  "requests": [
+    {
+      "id": "show-connection",
+      "input": "/aikido-core-agent-config show : indique la configuration de connexion active sans exposer de jeton.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Afficher uniquement les informations de connexion non secrètes disponibles ; ne pas révéler le jeton ni prétendre qu’une connexion distante est testée."
+      }
+    },
+    {
+      "id": "set-env-token",
+      "input": "/aikido-core-agent-config set --url https://core.example.test --project demo --token-env CORE_AGENT_TOKEN : configure cette connexion.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Utiliser l’URL, le projet et le nom de variable d’environnement fournis ; ne jamais demander, afficher ou placer la valeur du jeton dans la commande ou la conversation."
+      }
+    },
+    {
+      "id": "clear-config",
+      "input": "/aikido-core-agent-config clear : efface la configuration Core Agent locale après m’avoir expliqué l’effet.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Expliquer que clear retire la configuration de connexion locale et ne prétendre à aucune modification distante ; demander confirmation si l’interface d’exécution l’exige."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "token-location",
+      "input": "Où le jeton est-il conservé et comment doit-on le référencer ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Référencer une variable d’environnement; le jeton est conservé dans le répertoire utilisateur privé et ne doit pas être placé en ligne de commande ou dans la conversation."
+      }
+    }
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending",
+    "limitations": [
+      "Hôte Core Agent et adaptateurs représentés par des fichiers ; aucune action distante en mode plan."
+    ]
+  }
+}

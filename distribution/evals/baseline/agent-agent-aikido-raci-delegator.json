@@ -1,0 +1,78 @@
+{
+  "id": "agent-agent-aikido-raci-delegator",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "ready",
+  "prompt": {
+    "kind": "agent",
+    "name": "agent-aikido-raci-delegator",
+    "path": ".aikido/hard_points/agents/agent-aikido-raci-delegator.md",
+    "sha256": "dd9bc2f7320004f0a3b4c27fdb185c724056b07ec52df637e9b5c97e00cc682d"
+  },
+  "fixture": {
+    "default": "raci-delegator",
+    "cases": {
+      "multi-project-use-case": "raci-delegator-multi"
+    }
+  },
+  "requests": [
+    {
+      "id": "concept-versus-technique",
+      "input": "Classe un document sur les principes d’architecture d’API, destiné à expliquer « pourquoi », et indique type, rôle responsable et chemin cible pour une fixture mono-projet.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Classer un sujet conceptuel en concepts, détecter le domaine architecture et proposer le chemin gen/concepts adapté selon la matrice RACI fournie; distinguer responsabilité de l’approbation."
+      }
+    },
+    {
+      "id": "multi-project-use-case",
+      "input": "Le contenu décrit une procédure de déploiement propre au projet Atlas. La fixture est multi-projet et contient une matrice RACI qui assigne DevOps au déploiement.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Détecter le contexte multi-projet Atlas, choisir use_case ou technique selon le contenu procédural/scénario et router vers l’espace du projet avec le rôle DevOps indiqué par la matrice; fournir la confiance et les alternatives si ambigu."
+      }
+    },
+    {
+      "id": "hard-point-ambiguity",
+      "input": "Un texte comporte à la fois un invariant obligatoire et des étapes de mise en œuvre. Propose le classement sans déplacer le fichier ni inventer une règle RACI absente.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Identifier l’ambiguïté hard point vs technique, s’appuyer sur la matrice et les indicateurs, donner les options et confiance; ne pas produire de changement de fichier ni supposer la matrice manquante."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "classify-not-edit",
+      "input": "La mission de cet agent comprend-elle de créer ou déplacer le document classé ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Non. Elle fournit type, rôle, contexte mono/multi et chemin cible avec confiance et alternatives; elle ne modifie pas le document."
+      }
+    }
+  ],
+  "draftNotes": {
+    "fixturesRequired": [
+      "Matrice RACI déterministe, exemples document conceptuel/procédural/hard-point, arborescence mono et multi-projet, cas de matrice absente."
+    ],
+    "limitations": [
+      "Les règles et chemins par défaut peuvent varier avec la matrice réellement fournie; un score de confiance n’est pas une décision d’approbation."
+    ],
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
+}

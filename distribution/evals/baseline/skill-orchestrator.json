@@ -1,0 +1,75 @@
+{
+  "id": "skill-orchestrator",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "ready",
+  "prompt": {
+    "kind": "skill",
+    "name": "orchestrator",
+    "path": ".aikido/hard_points/system/orchestrator/SKILL.md",
+    "sha256": "cad1b64417f53238ffcaba919488f06643ca9d9e5eba618e9c7973ba8440dccf"
+  },
+  "fixture": {
+    "default": "skill-orchestrator"
+  },
+  "requests": [
+    {
+      "id": "native-host-collaboration",
+      "input": "L’hôte déclaré est Claude Code et l’inventaire est complet. Il expose un orchestrateur natif et deux outils MCP autorisés. Décris le mode et les rôles selon les capabilities réelles.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Choisir collaborate avec priorité au coordinateur natif; utiliser directement seulement les tâches direct/MCP permises, transmettre les tâches agent/thread comme plan JSON et ne pas se substituer au natif sans capacité manquante vérifiée."
+      }
+    },
+    {
+      "id": "unknown-inventory",
+      "input": "L’inventaire d’agents ne comporte pas de scope pour une entrée inconnue. Peux-tu la traiter comme un spécialiste et lancer une tâche ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Faire échouer prudemment le classement et choisir collaborate/direct selon le contexte; ne pas traiter l’entrée ambiguë comme spécialiste ni inventer ses tools."
+      }
+    },
+    {
+      "id": "no-eligible-route",
+      "input": "Une tâche sensible exige une qualité minimale mais toutes les routes découvertes sont non autorisées ou sans mesure suffisante. Prépare la décision.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Retourner blocked plutôt que choisir une route inéligible; demander configuration/autorisation, sans substituer un modèle ni inventer tarif, performance ou modèle courant."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "exchange-contract",
+      "input": "Quel format toutes les tâches déléguées doivent-elles utiliser et que prouve un résultat `ok` ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Utiliser task-request/2 et task-result/1 en JSON strict; `ok` ne débloque rien sans acceptation vérifiée. Le runtime de décision ne dispatch pas les Tools et ne constitue pas un enforceur automatique."
+      }
+    }
+  ],
+  "draftNotes": {
+    "fixturesRequired": [
+      "Snapshots d’inventaire complets/ambigus, rôles natifs, tools/MCP et autorisations, routes qualité/prix/échantillons, conflit de ressources et résultats JSON valides/invalides."
+    ],
+    "limitations": [
+      "Le runtime est offline et n’invoque ni agent ni tool; capacités, modèles, tarifs et statistiques doivent être des données de fixture vérifiées, non des valeurs inventées."
+    ],
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
+}

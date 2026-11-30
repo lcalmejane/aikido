@@ -3,5 +3,5 @@ description: "Verify consistency between AI-KIDO documentation and source code, 
 ---
 
 # /check-truth
-Executes `prompts/hard_points/commands/check-truth.md`.
+Executes `.aikido/hard_points/commands/check-truth.md`.
 **EXECUTION**: Read and apply the instructions from the target file.

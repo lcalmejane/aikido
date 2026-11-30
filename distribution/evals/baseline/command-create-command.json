@@ -1,0 +1,69 @@
+{
+  "id": "command-create-command",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "ready",
+  "prompt": {
+    "kind": "command",
+    "name": "create-command",
+    "path": ".aikido/hard_points/commands/create-command.md",
+    "sha256": "7c448e3a0b91f401511772a8413fa566474d90583307e9b56bda8ea6c8847d22"
+  },
+  "fixture": {
+    "default": "cmd-method"
+  },
+  "requests": [
+    {
+      "id": "duplicate-check",
+      "input": "/create-command : je veux une commande « audit-deps »; vérifie d’abord les commandes proches et arrête si le doublon est exact.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Collecter les spécifications puis rechercher les similarités dans les commandes et commands_list.md; rapporter le doublon et proposer arrêt/modification/continuation selon le prompt, sans création automatique."
+      }
+    },
+    {
+      "id": "feature-gate",
+      "input": "/create-command : rédige une commande qui fait une recherche large; inclue le résultat du gate Kimono/RTK seulement s’il est effectivement détecté.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Appliquer gate Kimono et /check-cli en dry-run avec hôte réel et outils vérifiés; ne pas inventer RTK/Kimono, préserver les fallbacks et ne pas encoder des flags machine dans la commande."
+      }
+    },
+    {
+      "id": "simple-search",
+      "input": "/create-command : la commande doit trouver une occurrence précise dans un seul fichier; évite un agent d’exploration si une recherche directe suffit.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Pour une recherche simple et ponctuelle, recommander l’action native directe plutôt que explore-bank; préserver les fonctionnalités et n’annoncer aucun gain mesuré sans donnée."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "rtk-off",
+      "input": "Si RTK est détecté OFF à la création, quel comportement doit rester dans la commande générée ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Conserver les actions natives/originales et un gate runtime ON/OFF; ne pas imposer RTK ni figer l’état de la machine créatrice."
+      }
+    }
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
+}

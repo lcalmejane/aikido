@@ -48,7 +48,7 @@ test('render is strict about missing values', () => {
 
 test('each mode gets exactly one entry point that /init-aikido can classify', () => {
   for (const mode of MODES) {
-    const entries = selectTemplates(manifest, { mode }).filter((t) => t.target === 'prompts/index.md');
+    const entries = selectTemplates(manifest, { mode }).filter((t) => t.target === '.aikido/index.md');
     assert.equal(entries.length, 1, mode);
     const text = readTemplate(entries[0]);
     const standard = text.includes('hard_points/ai-kido.md');
@@ -73,7 +73,7 @@ test('links in rendered templates resolve inside the bootstrapped project', () =
     const selected = selectTemplates(manifest, { mode, hosts: HOSTS });
     const targets = new Set(selected.map((t) => t.target));
     const exists = (p) => targets.has(p) || [...targets].some((t) => t.startsWith(`${p}/`))
-      || (p.startsWith('prompts/hard_points') && existsSync(join(REPO, p)));
+      || (p.startsWith('.aikido/hard_points') && existsSync(join(REPO, p)));
     for (const t of selected) {
       const text = render(readTemplate(t), VALUES);
       for (const [, link] of text.matchAll(/\]\(([^)\s]+)\)/g)) {

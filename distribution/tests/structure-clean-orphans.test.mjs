@@ -5,12 +5,12 @@ import { mkdtempSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { generateAll } from '../../prompts/hard_points/system/structure/scripts/generate-all-indexes-v3.1.mjs';
-import { readEntries } from '../../prompts/hard_points/system/structure/scripts/generate-index-by-path.mjs';
-import { generateMaster } from '../../prompts/hard_points/system/structure/scripts/generate-index-master.mjs';
+import { generateAll } from '../../.aikido/hard_points/system/structure/scripts/generate-all-indexes-v3.1.mjs';
+import { readEntries } from '../../.aikido/hard_points/system/structure/scripts/generate-index-by-path.mjs';
+import { generateMaster } from '../../.aikido/hard_points/system/structure/scripts/generate-index-master.mjs';
 
-const script = fileURLToPath(new URL('../../prompts/hard_points/system/structure/scripts/clean-orphans.mjs', import.meta.url));
-const base = 'prompts/hard_points/system/structure';
+const script = fileURLToPath(new URL('../../.aikido/hard_points/system/structure/scripts/clean-orphans.mjs', import.meta.url));
+const base = '.aikido/hard_points/system/structure';
 const id = n => `a${n.toString(16).padStart(11, '0')}`;
 
 function fixture(t, paths = ['valid.txt', 'missing.txt']) {

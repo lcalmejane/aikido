@@ -8,10 +8,10 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { buildDistribution } from '../scripts/build.mjs';
-import { locateRuntime, syncProject } from '../../prompts/hard_points/system/host-sync/host-sync.mjs';
+import { locateRuntime, syncProject } from '../../.aikido/hard_points/system/host-sync/host-sync.mjs';
 
 const posixOnly = { skip: process.platform === 'win32' ? 'POSIX executable bits' : false };
-const SCRIPT = fileURLToPath(new URL('../../prompts/hard_points/system/host-sync/host-sync.mjs', import.meta.url));
+const SCRIPT = fileURLToPath(new URL('../../.aikido/hard_points/system/host-sync/host-sync.mjs', import.meta.url));
 let sandbox;
 let project;
 let environment;

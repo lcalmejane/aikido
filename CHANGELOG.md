@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 | Version | Date | Highlights |
 |---------|------|-----------|
+| **1.6.0** | 2026-12-01 | Knowledge base in `.aikido/`, lighter prompts with safety contracts, Microsoft Copilot Cowork and seven new hosts, resolvable `/check-cli` conflicts |
 | **1.5.5** | 2026-11-24 | Task Store `workflow/2` format with workflow simulation, scoring and publishing tools, task commands, `/aikido-review` and `aikido deps` |
 | **1.5.4** | 2026-11-08 | npm scope `@aikido-method/cli` and token-free GitHub Actions trusted publishing |
 | **1.5.3** | 2026-11-08 | Node.js tooling standard, multi-host AI-KIDO CLI and integrations, deterministic workflows, and task-store support |
@@ -33,6 +34,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ---
 
 ## [Unreleased]
+
+## [1.6.0] - 2026-12-01
+
+### Added
+
+- Hosts: Microsoft Copilot Cowork (`copilot-cowork`, grouped Skills), Devin Desktop/CLI/Cloud (`devin`, formerly Windsurf), Cursor (`cursor`, renamed Grok Build), OpenCode (`opencode`), Pi (`pi`), Hermes Agent (`hermes`), AWS Transform custom (`atx`, Skills only) and Amazon Q Developer (`amazon-q`, project rule only; AWS ends its support on 2027-04-30).
+- `aikido-atx` Skill and `atx-transformation` workflow: run an AWS Transform custom transformation under a confirmed plan and an independent check, and export AI-KIDO prompts as transformation definitions.
+- `/check-cli` resolves conflicts: `--accept` takes the AI-KIDO version after a backup, `--keep` keeps the local file until it or the AI-KIDO version changes.
+- `hosts:` header on commands: a command is packaged only for the hosts it applies to.
+- Skills catalog synchronisation (`sync-aikido.mjs`), consumer check (`check-aikido-consumer.mjs`), prompt evaluation suites, token budgets and lexical overlap reports.
+
+### Changed
+
+- **Breaking**: the knowledge base moves from `prompts/` to `.aikido/`. `aikido update` shows the move, then applies it with `--yes` before updating; project content is kept. `update-plan.mjs` refuses to update around a `prompts/` folder.
+- VS Code Copilot workspace commands are Skills in `.github/skills/` with explicit invocation, as VS Code migrates prompt files; untouched `.github/prompts` wrappers are removed.
+- Kiro agents use `permissions` (CLI V3 and IDE 1.0); the sub-agent list is no longer applied by CLI 2.x.
+- Commands, agents and Skills are rewritten with on-demand references, trigger descriptions, previews and an execution contract.
+- `review:automated` rests on a scored agent review (at least 6/10) covering every acceptance criterion.
+- `update-plan.mjs`: `--force` spares files named by `--keep-local`, and applying an update refreshes the retained runtime.
+- Claude Code commands are listed as `/name`; the plugin prefix `aikido:` is stated once.
+
+### Removed
+
+- The `roo-code-legacy` host, replaced by `zoo-code` (same files): existing installations update with the Zoo Code package.
+- Historical 1.3.x migration plans and the CSV price source (JSON only).
+
+### Fixed
+
+- Secondary-host files written by earlier releases get a baseline during the move, so untouched files no longer conflict.
+- Packaged Skill names match their folder on every host.
+- A changed wrapper header no longer causes a false conflict at the next update.
 
 ## [1.5.5] - 2026-11-24
 

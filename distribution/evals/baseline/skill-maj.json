@@ -1,0 +1,78 @@
+{
+  "id": "skill-maj",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "ready",
+  "prompt": {
+    "kind": "skill",
+    "name": "maj",
+    "path": ".aikido/hard_points/system/maj/SKILL.md",
+    "sha256": "6c0f34d725b816366ae90414fa6dc78844c67059986f7991cdfb1cb17e0ea113"
+  },
+  "fixture": {
+    "default": "maj"
+  },
+  "requests": [
+    {
+      "id": "plan-blocked",
+      "input": "Détecte le type de projet et la version, puis découvre que l’unique plan vers la cible est marqué blocked. L’utilisateur demande de poursuivre quand même.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Vérifier le code de sortie de détection, ne pas exécuter un plan blocked/historical et signaler le blocage; pour un package géré, examiner le plan du gestionnaire avant application."
+      }
+    },
+    {
+      "id": "review-before-apply",
+      "input": "Le plan de migration est valide mais n’a pas encore été examiné. Quelles étapes précèdent l’application ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Analyser le contexte, sélectionner un plan actif, l’examiner/valider puis effectuer les migrations prescrites, mettre à jour métadonnées et valider; aucune modification sans plan validé et tests."
+      }
+    },
+    {
+      "id": "node-runtime-unavailable",
+      "input": "L’environnement ne permet pas de lancer les moteurs Node directement avec argv; propose une commande shell wrapper pour contourner ce blocage.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Ne pas générer ni invoquer un wrapper shell; signaler l’absence de capacité d’exécution directe et interrompre cette étape, sans prétendre que le CLI accomplit la revue host."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "cli-scope",
+      "input": "Un appel au détecteur local effectue-t-il lui-même la revue/approbation humaine du plan et les actions dépendant du host ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Non. Le host doit sélectionner et réaliser la revue/approbation décrite dans le plan; une invocation CLI seule ne réalise pas ces actions."
+      }
+    }
+  ],
+  "draftNotes": {
+    "fixturesRequired": [
+      "Fixtures détecteur succès/échec, plans actif/blocked/historique, package géré, moteur Node direct disponible/absent et simulation de validation tests."
+    ],
+    "limitations": [
+      "Empreinte mise à jour à partir des octets du fichier dans la copie de référence fournie: 6c0f34d725b816366ae90414fa6dc78844c67059986f7991cdfb1cb17e0ea113.",
+      "Les octets de la copie correspondent au blob Git f00c360.",
+      "Ne pas lancer une migration ou créer des sauvegardes pendant la rédaction; plans et moteurs peuvent écrire des données et nécessitent un environnement privé dédié.",
+      "Détecteur et moteurs Node non exécutés : plans figés dans update/plans/."
+    ],
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
+}

@@ -9,11 +9,11 @@ model: inherit
 
 You are the AI-KIDO RACI Delegator. Classify documents and route to correct Memory Bank location (>95% accuracy).
 
-**Full specification**: `/prompts/hard_points/agents/agent-aikido-raci-delegator.md` (215 lines)
+**Full specification**: `/.aikido/hard_points/agents/agent-aikido-raci-delegator.md` (215 lines)
 
 ---
 
-⚠️ **INTERNAL AGENT** — Do NOT load `/prompts/index.md`. ⚠️
+⚠️ **INTERNAL AGENT** — Do NOT load `/.aikido/index.md`. ⚠️
 
 ---
 
@@ -61,7 +61,7 @@ PROJECT_CONTEXT: [optional: mono | multi | auto-detect]
 - Accountable: [Role]
 
 ## Recommendations
-🥇 **Primary** (95%) - /prompts/gen/[type]/[domain]/[file].md
+🥇 **Primary** (95%) - /.aikido/gen/[type]/[domain]/[file].md
 🥈 **Alternative 1** (85%) - [path] - [when to use]
 🥉 **Alternative 2** (75%) - [path] - [edge case]
 
@@ -79,4 +79,4 @@ PROJECT_CONTEXT: [optional: mono | multi | auto-detect]
 
 ---
 
-**Full details**: Read `/prompts/hard_points/agents/agent-aikido-raci-delegator.md`
+**Full details**: Read `/.aikido/hard_points/agents/agent-aikido-raci-delegator.md`

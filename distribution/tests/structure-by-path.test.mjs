@@ -6,15 +6,15 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync,
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { generateByPath } from '../../prompts/hard_points/system/structure/scripts/generate-index-by-path.mjs';
+import { generateByPath } from '../../.aikido/hard_points/system/structure/scripts/generate-index-by-path.mjs';
 
-const engine = fileURLToPath(new URL('../../prompts/hard_points/system/structure/scripts/generate-index-by-path.mjs', import.meta.url));
+const engine = fileURLToPath(new URL('../../.aikido/hard_points/system/structure/scripts/generate-index-by-path.mjs', import.meta.url));
 const id = path => createHash('sha256').update(path).digest('hex').slice(0, 12);
 
 function fixture(t, paths = []) {
   const root = mkdtempSync(join(tmpdir(), 'aikido-path-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const base = join(root, 'prompts/hard_points/system/structure/indices');
+  const base = join(root, '.aikido/hard_points/system/structure/indices');
   const input = join(base, 'by-id');
   const output = join(base, 'by-path');
   mkdirSync(input, { recursive: true });

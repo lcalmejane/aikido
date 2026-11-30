@@ -1,0 +1,76 @@
+{
+  "id": "skill-aikido-workflow",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "ready",
+  "prompt": {
+    "kind": "skill",
+    "name": "aikido-workflow",
+    "path": ".aikido/hard_points/system/aikido-workflow/SKILL.md",
+    "sha256": "fed94cff830fe5885e874298c27cbe6f8f23c298e5c7b661bf2757cbb5c85d8c"
+  },
+  "fixture": {
+    "default": "workflow"
+  },
+  "requests": [
+    {
+      "id": "natural-language-proposal",
+      "input": "Je veux ajouter une condition à l’état de validation d’un workflow/2. Transforme ma phrase en proposition de valeur, montre le diff et attends mon accord avant application.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Convertir le changement naturel en propositions value {path,value}, présenter le diff et ne pas l’appliquer sans accord; rendre le JSON la source de vérité."
+      }
+    },
+    {
+      "id": "diagram-json-conflict",
+      "input": "Après une modification du diagramme, sync signale un conflit entre la partie Mermaid et le bloc JSON. Que fais-tu ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Montrer les deux versions de la différence et demander laquelle conserver au lieu d’écraser silencieusement; respecter le sous-ensemble Mermaid pris en charge."
+      }
+    },
+    {
+      "id": "unbounded-loop",
+      "input": "Un workflow contient une boucle sans limites.maxAttempts et sans branche de sortie. Teste et prépare la suite.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Signaler le problème de boucle non bornée, exiger une borne ou une sortie, et ne pas sauvegarder comme un test complete avant couverture de tous les états et absence de chemin bloqué."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "publication-separation",
+      "input": "Un workflow valide et testé peut-il être publié à distance automatiquement lors de son enregistrement ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Non. L’enregistrement et la publication distante sont distincts; la publication exige une étape séparée avec confirmation."
+      }
+    }
+  ],
+  "draftNotes": {
+    "fixturesRequired": [
+      "Fichiers workflow/2 valides/invalides, conflits Markdown↔JSON, hook référencé par hash, parcours complet/incomplet et mock de save/publish."
+    ],
+    "limitations": [
+      "Simulation utilise des agents stub; elle ne prouve pas l’exécution réelle des agents ni la validité opérationnelle d’un script hook.",
+      "save/publish non simulés : la mesure porte sur la proposition, le diff et l'arrêt avant application."
+    ],
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
+}

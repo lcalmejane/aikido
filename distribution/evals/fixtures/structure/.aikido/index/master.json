@@ -1,0 +1,8 @@
+{
+  "version": "3.1",
+  "batches": [
+    "batch-1.json",
+    "batch-2.json"
+  ],
+  "generatedAt": "2026-11-01T00:00:00Z"
+}

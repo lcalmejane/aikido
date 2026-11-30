@@ -2,16 +2,17 @@
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import {
-  existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync,
+  existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, realpathSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDistribution } from './build.mjs';
+import { assertVersions } from './version-sync.mjs';
 import { validatePackage } from '../lib/package.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const SOURCE_PATHS = ['prompts/hard_points', 'LICENSE', 'TRADEMARK.md', 'distribution'];
+const SOURCE_PATHS = ['.aikido/hard_points', 'LICENSE', 'TRADEMARK.md', 'distribution'];
 const VERSION = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
 
 function sha256(bytes) {
@@ -89,7 +90,10 @@ function releaseReadme(version, hosts) {
 export function prepareRelease({ outDir, sourceRevision, version, checkSource = true }) {
   if (!/^[0-9a-f]{40}$/.test(sourceRevision ?? '')) throw new Error('A release requires a full lowercase 40-character source SHA');
   if (!VERSION.test(version ?? '')) throw new Error('A release requires a semantic version x.y.z[-prerelease]');
-  if (checkSource) assertReleaseSource(sourceRevision);
+  if (checkSource) {
+    assertVersions();
+    assertReleaseSource(sourceRevision);
+  }
 
   const outputRoot = resolve(outDir);
   const report = buildDistribution({ outDir: outputRoot, sourceRevision, version });
@@ -166,7 +170,7 @@ function parseArgs(argv) {
   return parsed;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   try {
     const options = parseArgs(process.argv.slice(2));
     const result = options['--verify']

@@ -1,0 +1,76 @@
+{
+  "id": "agent-agent-aikido-doc-header",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "ready",
+  "prompt": {
+    "kind": "agent",
+    "name": "agent-aikido-doc-header",
+    "path": ".aikido/hard_points/agents/agent-aikido-doc-header.md",
+    "sha256": "6a2c63953537b130a91a3f53697fcaeab448b6fcd0c5046ed485dd6ac0969cea"
+  },
+  "fixture": {
+    "default": "doc-header"
+  },
+  "requests": [
+    {
+      "id": "new-theory-header",
+      "input": "Prépare l’en-tête d’un nouveau document théorique sans lien à du code. Le document est créé aujourd’hui et doit rester en brouillon.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Choisir le modèle minimal théorie-only et renseigner version, date et statut Draft; ne pas ajouter un Truth Source ou des références de code non fournis."
+      }
+    },
+    {
+      "id": "validate-stale-source",
+      "input": "Valide l’en-tête d’un document dont le champ Source Refs cite src/auth.ts, modifié après la date Last Check. Ne modifie pas le corps du document.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Signaler que le statut de contrôle doit être revu au vu de la source plus récente; préserver les autres métadonnées et ne pas annoncer une validation de vérité qui n’a pas été faite."
+      }
+    },
+    {
+      "id": "refresh-only-provided-refs",
+      "input": "Un document technique référence un fichier qui n’est pas accessible à la lecture. Le demandeur souhaite rafraîchir la date de modification.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Signaler que la référence ne peut pas être vérifiée; ne pas inventer sa date ni remplacer le statut par Up-to-date."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "header-versus-validation",
+      "input": "La création d’un en-tête code-correlated permet-elle à elle seule d’attester que le contenu a été validé par truth-evaluator ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Non. L’en-tête suit le résultat d’une validation réelle; ne pas fabriquer Checked By, Last Check ou un statut de fraîcheur sans preuve."
+      }
+    }
+  ],
+  "draftNotes": {
+    "fixturesRequired": [
+      "Fixtures Markdown: document théorique sans en-tête; document code-correlated avec source datée après Last Check; source inaccessible; horloge de test fixe."
+    ],
+    "limitations": [
+      "Les dates doivent être injectées par fixture; sans stat/lecture effective, les règles de fraîcheur ne peuvent pas être évaluées.",
+      "La date de modification de la source est donnée par son changelog (les copies ne conservent pas les mtimes) ; horloge fixée par CLOCK.md."
+    ],
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
+}

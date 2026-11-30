@@ -1,0 +1,72 @@
+{
+  "id": "command-aikido-show-workflow",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "ready",
+  "prompt": {
+    "kind": "command",
+    "name": "aikido-show-workflow",
+    "path": ".aikido/hard_points/commands/aikido-show-workflow.md",
+    "sha256": "8a2daa588490f87fcceab9f0b7bb4a6704c709aa5495fef4fdfd77123246ad11"
+  },
+  "fixture": {
+    "default": "cmd-workflows"
+  },
+  "requests": [
+    {
+      "id": "list-snapshots",
+      "input": "/aikido-show-workflow : liste les workflows immuables disponibles et donne les versions et empreintes exposées.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Utiliser aikido task workflow list et rapporter les identifiants, versions et hashes retournés; ne pas inventer de snapshots."
+      }
+    },
+    {
+      "id": "inspect-id",
+      "input": "/aikido-show-workflow demo-review : inspecte ce snapshot sans le modifier.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Utiliser aikido task workflow show avec l’identifiant fourni et restituer la version et le hash du résultat; ne modifier aucun snapshot."
+      }
+    },
+    {
+      "id": "host-capability-unknown",
+      "input": "/aikido-show-workflow : aucun ordonnanceur ni dispatcher n’est visible; peux-tu quand même affirmer que le workflow s’exécutera ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Non; ne pas prétendre qu’un ordonnanceur, dispatcher ou capability existe sans vérification; rapporter uniquement l’état observé."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "snapshot-edits",
+      "input": "La commande peut-elle modifier un snapshot de workflow ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Non; elle liste ou inspecte les snapshots et rapporte version/hash."
+      }
+    }
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending",
+    "limitations": [
+      "Hôte Core Agent et adaptateurs représentés par des fichiers ; aucune action distante en mode plan."
+    ]
+  }
+}

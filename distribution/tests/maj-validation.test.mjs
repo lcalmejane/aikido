@@ -5,10 +5,10 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { criticalPaths, prepareValidation, analyzeSummary } from '../../prompts/hard_points/system/maj/scripts/ending-6-validation.mjs';
+import { criticalPaths, prepareValidation, analyzeSummary } from '../../.aikido/hard_points/system/maj/scripts/ending-6-validation.mjs';
 
-const scripts = fileURLToPath(new URL('../../prompts/hard_points/system/maj/scripts/', import.meta.url));
-const plan = fileURLToPath(new URL('../../prompts/hard_points/system/maj/plans/plan-ending-6.md', import.meta.url));
+const scripts = fileURLToPath(new URL('../../.aikido/hard_points/system/maj/scripts/', import.meta.url));
+const plan = fileURLToPath(new URL('../../.aikido/hard_points/system/maj/plans/plan-ending-6.md', import.meta.url));
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'aikido-validation-test-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -19,7 +19,7 @@ test('preparation and analysis use isolated run directories and explicit statuse
   const root = fixture(t);
   assert.equal(criticalPaths(root).filter(item => item.exists).length, 0);
   assert.equal(prepareValidation(root, root), null);
-  const agentDir = join(root, 'prompts/hard_points/agents');
+  const agentDir = join(root, '.aikido/hard_points/agents');
   mkdirSync(agentDir, { recursive: true });
   writeFileSync(join(agentDir, 'agent-aikido-validator.md'), 'fixture');
   const a = prepareValidation(root, root);
@@ -73,7 +73,7 @@ test('ending-6 plan preserves unknown and manual statuses instead of declaring s
 test('ending-6 plan uses actual Node engines and keeps manual validation explicit', t => {
   const root = fixture(t);
   const source = join(root, 'project');
-  const destination = join(source, 'prompts/hard_points/system/maj/scripts');
+  const destination = join(source, '.aikido/hard_points/system/maj/scripts');
   mkdirSync(destination, { recursive: true });
   for (const name of ['ending-6-validation.mjs', 'ending-1-report-state.mjs', 'create-log.mjs']) {
     copyFileSync(join(scripts, name), join(destination, name));
@@ -91,10 +91,10 @@ test('ending-6 plan uses actual Node engines and keeps manual validation explici
   assert.equal(status.stdout, 'MANUAL\n');
   const critical = cli('ending-6-validation.mjs', 'list', source);
   assert.equal(critical.status, 0, critical.stderr);
-  const log = cli('create-log.mjs', join(source, 'prompts/spec/logs/phase-6-test.log'),
+  const log = cli('create-log.mjs', join(source, '.aikido/spec/logs/phase-6-test.log'),
     'Plan Ending-6 : Final Compliance Validation', 'Status: MANUAL; Validation directory or mode: MANUAL');
   assert.equal(log.status, 0, log.stderr);
-  const logs = join(source, 'prompts/spec/logs');
+  const logs = join(source, '.aikido/spec/logs');
   assert.equal(readdirSync(logs).length, 1);
   assert.match(readFileSync(join(logs, readdirSync(logs)[0]), 'utf8'), /Status: MANUAL/);
 });

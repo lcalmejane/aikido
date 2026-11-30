@@ -206,7 +206,7 @@ test('workflow CLI validates without a store and updates only immutable matching
 test('historical plans preview losslessly, create only with approval, pin workflows and instantiate separately', () => {
   const { open } = harness('historical-plan-import');
   const store = open();
-  const analysisPath = 'prompts/hard_points/system/analyse/plans/plan-standard.md';
+  const analysisPath = '.aikido/hard_points/system/analyse/plans/plan-standard.md';
   const analysisText = readFileSync(join(REPO, analysisPath), 'utf8');
   const analysisHash = createHash('sha256').update(analysisText).digest('hex');
   const preview = preparePrivatePlan({
@@ -256,7 +256,7 @@ test('historical plans preview losslessly, create only with approval, pin workfl
     ],
   };
   const customWorkflow = store.registerWorkflow(customDefinition);
-  const searchPath = 'prompts/hard_points/system/search/plans/plan-generic.md';
+  const searchPath = '.aikido/hard_points/system/search/plans/plan-generic.md';
   const searchText = readFileSync(join(REPO, searchPath), 'utf8');
   const searchPreview = preparePrivatePlan({
     store,
@@ -287,7 +287,7 @@ test('historical plans preview losslessly, create only with approval, pin workfl
 
 test('CLI import binds create approval to preview hash and instantiation to plan revision', () => {
   const storeRoot = join(runRoot, 'historical-plan-cli-store');
-  const sourcePath = 'prompts/hard_points/system/search/plans/plan-generic.md';
+  const sourcePath = '.aikido/hard_points/system/search/plans/plan-generic.md';
   const content = readFileSync(join(REPO, sourcePath), 'utf8');
   const sourceHash = createHash('sha256').update(content).digest('hex');
   const invoke = (...args) => runTaskCLI([
@@ -321,14 +321,17 @@ test('CLI import binds create approval to preview hash and instantiation to plan
 });
 
 test('canonical task-store skill runtime is shipped and byte-synced into both distributions', () => {
-  const source = join(REPO, 'prompts', 'hard_points', 'system', 'task-store');
+  const source = join(REPO, '.aikido', 'hard_points', 'system', 'task-store');
   const catalog = JSON.parse(readFileSync(join(REPO, 'distribution', 'catalog.json'), 'utf8'));
   assert.ok(catalog.systemSkills.some((skill) => skill.name === 'task-store'
-    && skill.source === 'prompts/hard_points/system/task-store'));
+    && skill.source === '.aikido/hard_points/system/task-store'));
   for (const file of ['index.mjs', 'index.d.ts', 'cli.mjs', 'hosted-cli.mjs', 'module-link.mjs', 'workflow-library.mjs']) {
     const canonical = readFileSync(join(source, file));
-    assert.deepEqual(readFileSync(join(REPO, 'distribution', 'lib', 'task-store', file)), canonical);
-    assert.deepEqual(readFileSync(join(REPO, 'distribution', 'npm', 'lib', 'task-store', file)), canonical);
+    for (const copy of [join(REPO, 'distribution', 'lib', 'task-store', file), join(REPO, 'distribution', 'npm', 'lib', 'task-store', file)]) {
+      // O1: Git keeps a one-line re-export of each module; the build and prepack ship the file itself.
+      if (file.endsWith('.mjs')) assert.ok(readFileSync(copy, 'utf8').includes(`.aikido/hard_points/system/task-store/${file}';`), copy);
+      else assert.deepEqual(readFileSync(copy), canonical);
+    }
   }
   const canonicalDoc = readFileSync(join(source, 'task-store.md'));
   assert.deepEqual(readFileSync(join(REPO, 'distribution', 'docs', 'task-store.md')), canonicalDoc);
@@ -447,7 +450,7 @@ test('host-command preparation is typed, scoped, idempotent and never executes',
   writeFileSync(inputFile, JSON.stringify(input));
   for (const script of [
     join(REPO, 'distribution', 'npm', 'bin', 'aikido.mjs'),
-    join(REPO, 'prompts', 'hard_points', 'system', 'task-store', 'task.mjs'),
+    join(REPO, '.aikido', 'hard_points', 'system', 'task-store', 'task.mjs'),
   ]) {
     const args = script.endsWith('aikido.mjs')
       ? [script, 'task', 'host-command', 'prepare-create', '--file', inputFile, '--service-file', serviceFile]
@@ -546,13 +549,18 @@ test('host-command preparation fails closed for invalid dates, unknown targets a
   writeFileSync(inputFile, JSON.stringify({ ...input, scheduledAt: '2030-02-30T10:30:00Z' }));
   assert.equal(prepare().result.code, 'host_command_input');
   writeFileSync(inputFile, JSON.stringify({ ...input, scheduledAt: '2020-01-10T10:30:00Z' }));
-  assert.equal(prepare().result.code, 'host_command_input');
+  const invalidSchedule = prepare().result;
+  assert.equal(invalidSchedule.code, 'host_command_input');
+  assert.match(invalidSchedule.message, /host launch action/);
+  assert.doesNotMatch(invalidSchedule.message, /\/aikido-launch-task/);
   writeFileSync(inputFile, JSON.stringify({ ...input, timezone: 'not/a-timezone' }));
   assert.equal(prepare().result.code, 'host_command_input');
   writeFileSync(inputFile, JSON.stringify({ ...input, scheduledAt: '2030-01-10T10:30:00Z', timezone: 'Europe/Paris' }));
   assert.equal(prepare().result.code, 'host_command_input');
   writeFileSync(inputFile, JSON.stringify({ ...input, targetId: 'copilot-cloud' }));
-  assert.equal(prepare().result.code, 'host_unavailable');
+  const unsupportedTarget = prepare().result;
+  assert.equal(unsupportedTarget.code, 'host_unavailable');
+  assert.doesNotMatch(unsupportedTarget.message, /Copilot Cloud/);
   writeFileSync(inputFile, JSON.stringify(input));
   writeFileSync(serviceFile, JSON.stringify({ ...service, enabled: false }));
   assert.equal(prepare().result.code, 'host_unavailable');
@@ -567,11 +575,11 @@ test('task prompt commands use prefixed canonical names and contain no unprefixe
   assert.deepEqual(validateCatalog(catalog), []);
   const byName = new Map(catalog.commands.map((command) => [command.name, command]));
   const expectedSources = new Map([
-    ['aikido-launch-task', 'prompts/hard_points/commands/aikido-launch-task.md'],
-    ['aikido-schedule-task', 'prompts/hard_points/commands/aikido-schedule-task.md'],
-    ['aikido-plan-task', 'prompts/hard_points/commands/aikido-plan-task.md'],
-    ['aikido-show-tasks', 'prompts/hard_points/commands/aikido-show-tasks.md'],
-    ['aikido-resume-task', 'prompts/hard_points/commands/aikido-resume-task.md'],
+    ['aikido-launch-task', '.aikido/hard_points/commands/aikido-launch-task.md'],
+    ['aikido-schedule-task', '.aikido/hard_points/commands/aikido-schedule-task.md'],
+    ['aikido-plan-task', '.aikido/hard_points/commands/aikido-plan-task.md'],
+    ['aikido-show-tasks', '.aikido/hard_points/commands/aikido-show-tasks.md'],
+    ['aikido-resume-task', '.aikido/hard_points/commands/aikido-resume-task.md'],
   ]);
   for (const [name, sourcePath] of expectedSources) {
     const command = byName.get(name);
@@ -583,7 +591,7 @@ test('task prompt commands use prefixed canonical names and contain no unprefixe
   }
   for (const oldName of ['plan-task', 'show-tasks', 'resume-task']) {
     assert.equal(byName.has(oldName), false, `catalog does not include ${oldName}`);
-    assert.equal(existsSync(join(REPO, 'prompts', 'hard_points', 'commands', `${oldName}.md`)), false);
+    assert.equal(existsSync(join(REPO, '.aikido', 'hard_points', 'commands', `${oldName}.md`)), false);
   }
   assert.equal(byName.has('launch-task'), false);
   assert.equal(byName.has('schedule-task'), false);
@@ -1043,7 +1051,7 @@ test('due preview is deterministic and host schedule outcomes are revisioned, co
 test('AI-KIDO task-store exposes no resident scheduler and does not execute scheduled work', () => {
   const { open } = harness('no-resident-scheduler');
   assert.equal(Object.hasOwn(taskStoreModule, 'startOptInScheduler'), false);
-  const runtime = readFileSync(new URL('../lib/task-store/index.mjs', import.meta.url), 'utf8');
+  const runtime = readFileSync(new URL('../../.aikido/hard_points/system/task-store/index.mjs', import.meta.url), 'utf8');
   assert.doesNotMatch(runtime, /\bsetInterval\s*\(/);
   assert.doesNotMatch(runtime, /\bsetTimeout\s*\(/);
   const store = open();

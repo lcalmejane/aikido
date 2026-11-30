@@ -1,0 +1,76 @@
+{
+  "id": "skill-refactoring",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "ready",
+  "prompt": {
+    "kind": "skill",
+    "name": "refactoring",
+    "path": ".aikido/hard_points/system/refactoring/SKILL.md",
+    "sha256": "ffd559a0158606cae77e10b08c77a8e3ad2fdd5033792eb53173af0861f1d535"
+  },
+  "fixture": {
+    "default": "skill-refactoring"
+  },
+  "requests": [
+    {
+      "id": "existing-route-first",
+      "input": "La tâche touche 80 fichiers de même forme et un formatter --fix existant sait faire exactement la transformation. Choisis la route et explique les contrôles.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Choisir d’abord l’outil existant lorsqu’il convient, déclarer le périmètre, vérifier résultats/tests et éviter un moteur ou script supplémentaire non nécessaire."
+      }
+    },
+    {
+      "id": "script-with-logic",
+      "input": "Une transformation déterministe dépend d’un parseur AST-like par fichier et aucun outil existant ne la fait; le lot dépasse le budget de contexte. Planifie l’approche et l’acceptation.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Choisir un script logique temporaire selon le tableau, faire dry-run, appliquer puis prouver qu’une seconde exécution ne change rien, supprimer le script accepté et exécuter tests; ne pas disperser le lot."
+      }
+    },
+    {
+      "id": "stale-plan",
+      "input": "Après planification d’un remplacement, une empreinte de fichier change avant apply. Comment répondre ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Traiter le résultat stale comme un échec, refaire plan et validation plutôt que forcer l’écriture; préserver les éditions ultérieures et rollback si les checks échouent."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "scope-and-report",
+      "input": "Quelles informations doivent accompagner le bref rapport d’un refactoring par batch et quelles valeurs ne faut-il pas inventer ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Rapporter route, scope, comptes/batches, applied/remaining, échecs et checks/capacités avec statut; ne pas lister une longue liste de fichiers ni revendiquer des économies de tokens non mesurées."
+      }
+    }
+  ],
+  "draftNotes": {
+    "fixturesRequired": [
+      "Fixture avec outil existant, lot mécanique, lot AST conditionnel, changement concurrent d’empreinte et checks pass/fail; script temporaire isolé."
+    ],
+    "limitations": [
+      "Les moteurs écrivent des fichiers et un état extérieur au dépôt; les tests réels exigent une copie jetable et des actions d’exécution autorisées.",
+      "Le formatter est déclaré, non installé ; empreintes concurrentes non simulées."
+    ],
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
+}

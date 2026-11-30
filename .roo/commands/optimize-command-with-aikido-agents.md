@@ -3,5 +3,5 @@ description: "Analyze and optimize AI-KIDO commands with available technical age
 ---
 
 # /optimize-command-with-aikido-agents
-Executes `prompts/hard_points/commands/optimize-command-with-aikido-agents.md`.
+Executes `.aikido/hard_points/commands/optimize-command-with-aikido-agents.md`.
 **EXECUTION**: Read and apply the instructions from the target file.

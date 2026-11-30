@@ -9,17 +9,17 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { generateById } from '../../prompts/hard_points/system/structure/scripts/generate-index-by-id.mjs';
-import { generateByPath, readEntries } from '../../prompts/hard_points/system/structure/scripts/generate-index-by-path.mjs';
-import { generateSecondary } from '../../prompts/hard_points/system/structure/scripts/generate-secondary-index.mjs';
-import { generateMaster } from '../../prompts/hard_points/system/structure/scripts/generate-index-master.mjs';
+import { generateById } from '../../.aikido/hard_points/system/structure/scripts/generate-index-by-id.mjs';
+import { generateByPath, readEntries } from '../../.aikido/hard_points/system/structure/scripts/generate-index-by-path.mjs';
+import { generateSecondary } from '../../.aikido/hard_points/system/structure/scripts/generate-secondary-index.mjs';
+import { generateMaster } from '../../.aikido/hard_points/system/structure/scripts/generate-index-master.mjs';
 
-const engine = fileURLToPath(new URL('../../prompts/hard_points/system/structure/scripts/generate-index-by-id.mjs', import.meta.url));
-const fullEngine = fileURLToPath(new URL('../../prompts/hard_points/system/structure/scripts/generate-all-indexes-v3.1.mjs', import.meta.url));
+const engine = fileURLToPath(new URL('../../.aikido/hard_points/system/structure/scripts/generate-index-by-id.mjs', import.meta.url));
+const fullEngine = fileURLToPath(new URL('../../.aikido/hard_points/system/structure/scripts/generate-all-indexes-v3.1.mjs', import.meta.url));
 function fixture(t) {
   const root = mkdtempSync(join(realpathSync(tmpdir()), 'aikido-by-id-test-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  mkdirSync(join(root, 'prompts/hard_points/system/structure'), { recursive: true });
+  mkdirSync(join(root, '.aikido/hard_points/system/structure'), { recursive: true });
   return root;
 }
 function file(root, path, value = 'fixture\n') {
@@ -58,7 +58,7 @@ test('by-id honors nested gitignore, negation, fixed exclusions and special name
   assert.equal(byPath.get(specialPath).lines, 4);
   assert.equal(byPath.get('sub/binary.bin').check_status, '❌ binary');
   assert.equal(byPath.get(specialPath).type, 'markdown');
-  assert.equal(readdirSync(join(root, 'prompts/hard_points/system/structure/indices/by-id')).length, 16);
+  assert.equal(readdirSync(join(root, '.aikido/hard_points/system/structure/indices/by-id')).length, 16);
   assert.equal(generateById(root).files, result.files);
 });
 
@@ -76,7 +76,7 @@ test('missing Git or invalid output does not overwrite existing batches', t => {
   const root = fixture(t);
   file(root, 'source.txt');
   generateById(root);
-  const batch = join(root, 'prompts/hard_points/system/structure/indices/by-id', `index-id-${hash('source.txt')[0]}.json`);
+  const batch = join(root, '.aikido/hard_points/system/structure/indices/by-id', `index-id-${hash('source.txt')[0]}.json`);
   const before = readFileSync(batch);
   const result = spawnSync(process.execPath, [engine], {
     env: { ...process.env, PROJECT_ROOT: root, PATH: join(root, 'no-git') }, encoding: 'utf8',
@@ -99,9 +99,9 @@ test('full Node CLI produces consistent indexes and reindexes without self-inclu
   });
   const first = run();
   assert.equal(first.status, 0, `${first.stdout}\n${first.stderr}`);
-  const master = join(root, 'prompts/hard_points/system/structure/index.json');
+  const master = join(root, '.aikido/hard_points/system/structure/index.json');
   assert.equal(JSON.parse(readFileSync(master, 'utf8')).metadata.statistics.total_files, 1);
-  const unrelated = join(root, 'prompts/hard_points/system/structure/indices/by-id/user.json');
+  const unrelated = join(root, '.aikido/hard_points/system/structure/indices/by-id/user.json');
   writeFileSync(unrelated, 'keep');
   const second = run();
   assert.equal(second.status, 0, `${second.stdout}\n${second.stderr}`);
@@ -118,7 +118,7 @@ test('full generation refuses unsafe outputs and Git absence without replacing p
     env: { ...process.env, PROJECT_ROOT: root, ...env }, encoding: 'utf8',
   });
   assert.equal(run({}).status, 0);
-  const structure = join(root, 'prompts/hard_points/system/structure');
+  const structure = join(root, '.aikido/hard_points/system/structure');
   const master = join(structure, 'index.json');
   const original = readFileSync(master);
   file(root, 'new-file.txt');

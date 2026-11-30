@@ -61,3 +61,13 @@ test('combined feature state preserves existing flags in one transaction and loa
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('feature report gives a reason for every feature that is not ON (C10)', async () => {
+  const { featureReport, RTK_OFF_REASON } = await import('../lib/features.mjs');
+  const off = featureReport({ rtk: 'OFF', kimono: { flag: 'OFF', reason: 'no provider' } });
+  assert.deepEqual(off, { rtk: { status: 'OFF', reason: RTK_OFF_REASON }, kimono: { status: 'OFF', reason: 'no provider' } });
+  const unknown = featureReport({ kimono: { flag: null, reason: 'no inventory' } });
+  assert.equal(unknown.rtk.status, 'unknown');
+  assert.ok(unknown.rtk.reason && unknown.kimono.reason);
+  assert.deepEqual(featureReport({ rtk: 'ON', kimono: { flag: 'ON' } }), { rtk: { status: 'ON' }, kimono: { status: 'ON' } });
+});

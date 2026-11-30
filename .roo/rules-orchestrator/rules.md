@@ -7,14 +7,14 @@
   ([mode](../../.roomodes)) collaborates with it: delegate to it (via `new_task`)
   for a dependency-safe JSON plan, direct/MCP tasks, or a parallel batch you
   cannot run yourself. Its replies are JSON (`task-result/1`) following the
-  [contract](../../prompts/hard_points/system/orchestrator/contract.schema.json);
+  [contract](../../.aikido/hard_points/system/orchestrator/contract.schema.json);
   never let it become a second coordinator. See the
-  [persona](../../prompts/hard_points/agents/agent-aikido-orchestrator.md).
+  [persona](../../.aikido/hard_points/agents/agent-aikido-orchestrator.md).
 - Sub-task messages to AI-KIDO agents/modes: give the objective, scope and
   acceptance checks, and require ONE JSON `task-result/1` in `attempt_completion.result`
   (include measured `usage` tokens when the mode knows them).
 - Tracking: `agent-aikido-orchestrator` may run commands and journals tasks with
-  `node prompts/hard_points/system/orchestrator/tracker.mjs status <req>`. Read
+  `node .aikido/hard_points/system/orchestrator/tracker.mjs status <req>`. Read
   that JSON to decide which failed sub-tasks to relaunch (it enforces the retry
   and token ceilings) instead of keeping your own counters.
 
@@ -22,7 +22,7 @@
   to the target mode through its API profile. To use the best model for a
   sub-task, pick the mode whose profile matches the route returned by the
   orchestrator (`selectRoute` -> `route.mode`, see the
-  [system skill](../../prompts/hard_points/system/orchestrator/SKILL.md)). Never
+  [system skill](../../.aikido/hard_points/system/orchestrator/SKILL.md)). Never
   invent a mode or a model; if no declared route qualifies, ask the operator.
 
 - Use the **`new_task`** tool for each sub-task.

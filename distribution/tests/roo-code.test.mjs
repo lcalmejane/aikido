@@ -7,11 +7,12 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { buildDistribution } from '../scripts/build.mjs';
-import { loadCatalog } from '../lib/catalog.mjs';
+import { appliesToHost, loadCatalog } from '../lib/catalog.mjs';
 import { validatePackage } from '../lib/package.mjs';
 
-const hosts = ['zoo-code', 'roo-code-legacy'];
+const hosts = ['zoo-code'];
 const catalog = loadCatalog();
+const hostCommands = catalog.commands.filter((command) => appliesToHost(command, 'zoo-code'));
 let workspace;
 const packages = new Map();
 
@@ -63,7 +64,7 @@ for (const host of hosts) {
     assert.equal(validatePackage(root).valid, true);
     const manifest = JSON.parse(readFileSync(join(root, 'package-manifest.json'), 'utf8'));
     assert.equal(manifest.host, host);
-    assert.equal(manifest.files.filter((entry) => entry.role === 'command').length, catalog.commands.length);
+    assert.equal(manifest.files.filter((entry) => entry.role === 'command').length, hostCommands.length);
     const modes = readFileSync(join(root, '.roomodes'), 'utf8');
     assert.equal(modes.match(/^  - slug: /gm).length, catalog.agents.length);
     assert.equal(modes.match(/^    description: /gm).length, catalog.agents.length);
@@ -86,7 +87,7 @@ for (const host of hosts) {
     assert.ok(blocked.conflicts.some((item) => item.target === '.roomodes'));
     assert.equal(readFileSync(join(conflicting, '.roomodes'), 'utf8'), 'customModes:\n  - slug: user-mode\n');
     assert.equal(readFileSync(join(conflicting, '.roo/commands/init-aikido.md'), 'utf8'), 'User-owned command.\n');
-    assert.equal(existsSync(join(conflicting, 'prompts/hard_points')), false);
+    assert.equal(existsSync(join(conflicting, '.aikido/hard_points')), false);
 
     const project = join(workspace, `${host} clean project`);
     mkdirSync(project);

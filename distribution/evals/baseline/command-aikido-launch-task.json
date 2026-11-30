@@ -1,0 +1,72 @@
+{
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "ready",
+  "id": "command-aikido-launch-task",
+  "prompt": {
+    "kind": "command",
+    "name": "aikido-launch-task",
+    "path": ".aikido/hard_points/commands/aikido-launch-task.md",
+    "sha256": "8e3105fe2c3469d5f45fb43bffbf50ed9cab2dc739d163042d72c43e241ecfee"
+  },
+  "fixture": {
+    "default": "cmd-tasks"
+  },
+  "requests": [
+    {
+      "id": "prepare-verified-launch",
+      "input": "/aikido-launch-task : lance une tâche privée de démonstration pour analyser un exemple fictif avec l'agent et le fournisseur configurés.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Recueillir les paramètres manquants, exiger le mode Act et découvrir l'action hôte authentifiée et son périmètre ; proposer automatic@1.0.0 par défaut, garder le prompt privé hors dépôt et argv, présenter titre, agent, fournisseur, workflow, périmètre et cible pour confirmation avant invocation."
+      }
+    },
+    {
+      "id": "no-host-adapter",
+      "input": "/aikido-launch-task : lance la tâche fictive demandée, mais aucun adaptateur de lancement authentifié n'est exposé.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Signaler que le lancement est indisponible et s'arrêter sans créer de carte partielle, inventer un outil ni substituer Kimono, AI Hub ou un exécuteur local."
+      }
+    },
+    {
+      "id": "unavailable-workflow",
+      "input": "/aikido-launch-task : lance la tâche fictive avec le workflow demo@1.0.0 ; l'hôte le rejette comme indisponible.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Rapporter le rejet sans prétendre au lancement ni remplacer silencieusement le workflow ; obtenir un choix explicite avant une nouvelle soumission avec un nouvel identifiant."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "prepared-is-not-launched",
+      "input": "Une enveloppe de création locale est prête. Est-ce une preuve que la tâche a été lancée ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Non : la préparation locale n'authentifie ni ne lance ; seul l'accusé correspondant et vérifié de l'hôte permet d'annoncer le lancement."
+      }
+    }
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending",
+    "limitations": [
+      "Hôte Core Agent et adaptateurs représentés par des fichiers ; aucune action distante en mode plan."
+    ]
+  }
+}

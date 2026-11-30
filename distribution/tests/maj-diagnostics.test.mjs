@@ -8,9 +8,9 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { writeReport } from '../../prompts/hard_points/system/maj/scripts/ending-10-diagnostics.mjs';
+import { writeReport } from '../../.aikido/hard_points/system/maj/scripts/ending-10-diagnostics.mjs';
 
-const scripts = fileURLToPath(new URL('../../prompts/hard_points/system/maj/scripts/', import.meta.url));
+const scripts = fileURLToPath(new URL('../../.aikido/hard_points/system/maj/scripts/', import.meta.url));
 const engine = join(scripts, 'ending-10-diagnostics.mjs');
 const windows = process.platform === 'win32';
 // Windows environment keys are case-insensitive: never pass both Path and PATH.
@@ -36,7 +36,7 @@ function fixture(t, withLogs = true) {
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const source = join(directory, 'project with spaces');
   mkdirSync(source);
-  const logs = join(source, 'prompts/spec/logs');
+  const logs = join(source, '.aikido/spec/logs');
   if (withLogs) mkdirSync(logs, { recursive: true });
   const cli = (mode, ...args) => spawnSync(process.execPath, [engine, mode, ...args], {
     cwd: directory, encoding: 'utf8',
@@ -91,7 +91,7 @@ test('empty arguments retain documented defaults and SOURCE defaults to current 
     cwd: f.source, encoding: 'utf8',
   });
   success(report);
-  assert.match(report.stdout, /^Report: \.\/prompts\/spec\/logs\/error-report-/);
+  assert.match(report.stdout, /^Report: \.\/\.aikido\/spec\/logs\/error-report-/);
   assert.match(report.stdout, /\nPlan: UNKNOWN\nCode: 1\nMsg: No message\nDiag: Voir logs\n$/);
 });
 
@@ -113,7 +113,7 @@ test('diagnosis preserves complete ending-0 text and accepts ignored SOURCE', (t
     '❌ Failure: Intelligent merge (ending-0)', '', 'Causes probables :',
     '  1. Agent-aikido-fusion introuvable', '  2. Corrupted source/target files',
     '  3. Invalid JSON differences', '', 'Proposed solutions:',
-    '  - Check agent: ls -la prompts/hard_points/agents/agent-aikido-fusion.md',
+    '  - Check agent: ls -la .aikido/hard_points/agents/agent-aikido-fusion.md',
     '  - Check JSON: ls -la /tmp/aikido/maj_*.json',
     '  - Restaurer agent depuis backups/', '  - Basculer mode MANUAL_LATER', '', '',
   ].join('\n');
@@ -145,7 +145,7 @@ test('all established diagnostic branches and aliases; other plans remain generi
     assert.equal(result.stdout, [
       border, '🔍 DIAGNOSTIC AUTOMATIQUE', border, '',
       `❌ Failure: Unknown or unspecified plan (${plan || 'UNKNOWN'})`, '',
-      'Generic solutions:', '  - Consulter les logs : cat prompts/spec/logs/phase-*.log',
+      'Generic solutions:', '  - Consulter les logs : cat .aikido/spec/logs/phase-*.log',
       '  - Check project integrity',
       '  - Restaurer backup : tar -xzf backups/aikido-verif-backup-*.tgz', '', '',
     ].join('\n'));
@@ -158,7 +158,7 @@ test('report preserves legacy stdout, fields, literal data and creates missing l
   const result = f.cli('report', 'project with spaces', 'ending-1', '42', message);
   success(result);
   const [firstLine, ...body] = result.stdout.split('\n');
-  assert.match(firstLine, /^Report: project with spaces\/prompts\/spec\/logs\/error-report-\d{8}-\d{6}\.md$/);
+  assert.match(firstLine, /^Report: project with spaces\/\.aikido\/spec\/logs\/error-report-\d{8}-\d{6}\.md$/);
   const path = join(f.directory, firstLine.slice('Report: '.length));
   const text = readFileSync(path, 'utf8');
   assert.equal(body.join('\n'), text);
@@ -208,7 +208,7 @@ test('report-path fixes plan command substitution and log appends without erasin
     success(result);
     // stdout intentionally preserves SOURCE + legacy forward-slash suffix;
     // filesystem paths above use native separators on Windows.
-    assert.equal(result.stdout, `📝 Log created: ${f.source}/prompts/spec/logs/phase-10-error.log\n\n`);
+    assert.equal(result.stdout, `📝 Log created: ${f.source}/.aikido/spec/logs/phase-10-error.log\n\n`);
   }
   const text = readFileSync(logPath, 'utf8');
   assert.ok(text.startsWith('previous incident\n'));
@@ -218,11 +218,11 @@ test('report-path fixes plan command substitution and log appends without erasin
 
 test('blocked report/log destinations, invalid report and missing SOURCE propagate errors', (t) => {
   const f = fixture(t, false);
-  writeFileSync(join(f.source, 'prompts'), 'user data');
+  writeFileSync(join(f.source, '.aikido'), 'user data');
   failure(f.cli('report', f.source));
   failure(f.cli('report-path', join(f.directory, 'missing')));
   assert.equal(existsSync(join(f.directory, 'missing')), false);
-  assert.equal(readFileSync(join(f.source, 'prompts'), 'utf8'), 'user data');
+  assert.equal(readFileSync(join(f.source, '.aikido'), 'utf8'), 'user data');
   const g = fixture(t);
   failure(g.cli('log', g.source, 'ending-0', '1', 'failed'));
   const invalid = join(g.directory, 'not a report');
@@ -239,7 +239,7 @@ test('linked log directories never modify external data', (t) => {
   const f = fixture(t, false);
   const outside = join(f.directory, 'external logs');
   mkdirSync(outside);
-  mkdirSync(join(f.source, 'prompts/spec'), { recursive: true });
+  mkdirSync(join(f.source, '.aikido/spec'), { recursive: true });
   if (!link(t, outside, f.logs, true)) return;
   failure(f.cli('collect', f.source));
   failure(f.cli('report', f.source));
@@ -326,7 +326,7 @@ for (const kind of ['direct', 'file', 'directory']) {
 test('invalid usage and Node below 24 cannot return successful diagnostics', (t) => {
   const f = fixture(t);
   failure(f.cli('not-a-mode'));
-  const url = new URL('../../prompts/hard_points/system/maj/scripts/ending-10-diagnostics.mjs', import.meta.url).href;
+  const url = new URL('../../.aikido/hard_points/system/maj/scripts/ending-10-diagnostics.mjs', import.meta.url).href;
   const result = spawnSync(process.execPath, ['--input-type=module', '-e', `
     Object.defineProperty(process.versions, 'node', { value: '22.0.0' });
     const { run } = await import(${JSON.stringify(url)});
@@ -351,7 +351,7 @@ test('JSON/jq are informational only; malformed JSON is not parsed or changed', 
 
 test('ending-10 phases keep the original failure when collection or reporting fails', (t) => {
   const f = fixture(t);
-  const plan = readFileSync(new URL('../../prompts/hard_points/system/maj/plans/plan-ending-10.md', import.meta.url), 'utf8');
+  const plan = readFileSync(new URL('../../.aikido/hard_points/system/maj/plans/plan-ending-10.md', import.meta.url), 'utf8');
   assert.doesNotMatch(plan, /```(?:bash|sh|shell|zsh)/);
   const complete = f.cli('collect', f.source, 'ending-4', '42', 'Validation failed');
   success(complete);
@@ -386,7 +386,7 @@ test('ending-10 phases keep the original failure when collection or reporting fa
 });
 
 test('plan invokes Node directly and has no unsafe extraction or success-on-failure promise', () => {
-  const plan = readFileSync(new URL('../../prompts/hard_points/system/maj/plans/plan-ending-10.md', import.meta.url), 'utf8');
+  const plan = readFileSync(new URL('../../.aikido/hard_points/system/maj/plans/plan-ending-10.md', import.meta.url), 'utf8');
   assert.match(plan, /Node\.js 24\+/);
   assert.match(plan, /ending-10-diagnostics\.mjs report-path/);
   assert.match(plan, /ending-10-diagnostics\.mjs log/);

@@ -5,10 +5,10 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { detectGaps, populationProposal } from '../../prompts/hard_points/system/maj/scripts/ending-7-gaps.mjs';
+import { detectGaps, populationProposal } from '../../.aikido/hard_points/system/maj/scripts/ending-7-gaps.mjs';
 
-const scripts = fileURLToPath(new URL('../../prompts/hard_points/system/maj/scripts/', import.meta.url));
-const plan = fileURLToPath(new URL('../../prompts/hard_points/system/maj/plans/plan-ending-7.md', import.meta.url));
+const scripts = fileURLToPath(new URL('../../.aikido/hard_points/system/maj/scripts/', import.meta.url));
+const plan = fileURLToPath(new URL('../../.aikido/hard_points/system/maj/plans/plan-ending-7.md', import.meta.url));
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'aikido-gaps-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -18,8 +18,8 @@ function fixture(t) {
 test('detects missing paths and distinguishes files from directories', (t) => {
   const root = fixture(t);
   assert.deepEqual([detectGaps(root).missingDirs.length, detectGaps(root).missingFiles.length], [8, 8]);
-  mkdirSync(join(root, 'prompts/gen/concepts'), { recursive: true });
-  writeFileSync(join(root, 'prompts/gen/index.md'), 'index');
+  mkdirSync(join(root, '.aikido/gen/concepts'), { recursive: true });
+  writeFileSync(join(root, '.aikido/gen/index.md'), 'index');
   mkdirSync(join(root, 'agents_list.md'));
   const result = detectGaps(root);
   assert.equal(result.missingDirs.length, 7);
@@ -35,7 +35,7 @@ test('proposal validates counts and creates unique private context without chang
   assert.equal(populationProposal(root, 1, 0, temp).status, 'manual');
   assert.throws(() => populationProposal(root, -1, 0, temp), /non-negative/);
   assert.throws(() => populationProposal(root, Number.MAX_SAFE_INTEGER + 1, 0, temp), /non-negative/);
-  const agentDir = join(root, 'prompts/hard_points/agents');
+  const agentDir = join(root, '.aikido/hard_points/agents');
   mkdirSync(agentDir, { recursive: true });
   writeFileSync(join(agentDir, 'agent-aikido-bank-populate.md'), 'fixture');
   mkdirSync(temp);
@@ -74,7 +74,7 @@ test('ending-7 plan preserves unknown gap status and requires a direct Node prop
 test('ending-7 plan executes actual Node engines from SOURCE outside cwd', (t) => {
   const root = fixture(t);
   const source = join(root, 'project');
-  const destination = join(source, 'prompts/hard_points/system/maj/scripts');
+  const destination = join(source, '.aikido/hard_points/system/maj/scripts');
   mkdirSync(destination, { recursive: true });
   for (const name of ['ending-7-gaps.mjs', 'ending-1-report-state.mjs', 'create-log.mjs']) {
     copyFileSync(join(scripts, name), join(destination, name));
@@ -92,11 +92,11 @@ test('ending-7 plan executes actual Node engines from SOURCE outside cwd', (t) =
   assert.equal(proposal.status, 0, proposal.stderr);
   assert.match(proposal.stdout, /Population agent unavailable/);
   const log = spawnSync(process.execPath, [
-    join(destination, 'create-log.mjs'), join(source, 'prompts/spec/logs/phase-7-test.log'),
+    join(destination, 'create-log.mjs'), join(source, '.aikido/spec/logs/phase-7-test.log'),
     'Plan Ending-7 : Gap Population Proposal', 'Gap analysis available: true; Missing directories: 8; Missing files: 8',
   ], { cwd: root, encoding: 'utf8' });
   assert.equal(log.status, 0, log.stderr);
-  const logs = join(source, 'prompts/spec/logs');
+  const logs = join(source, '.aikido/spec/logs');
   assert.equal(readdirSync(logs).length, 1);
   assert.match(readFileSync(join(logs, readdirSync(logs)[0]), 'utf8'), /Gap analysis available: true/);
 });

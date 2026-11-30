@@ -19,11 +19,11 @@ const generation = () => ({
   inputs: { type: 'object' },
   entry: 'conception',
   states: [
-    { id: 'conception', type: 'task', label: { fr: 'Conception', en: 'Design' }, agent: 'prompts/gen/personas/solutions-architect.md', prompt: 'Design it', next: 'generation' },
-    { id: 'generation', type: 'task', mode: 'auto', agent: 'prompts/gen/personas/fullstack-ts-developer.md', prompt: 'Implement',
+    { id: 'conception', type: 'task', label: { fr: 'Conception', en: 'Design' }, agent: '.aikido/gen/personas/solutions-architect.md', prompt: 'Design it', next: 'generation' },
+    { id: 'generation', type: 'task', mode: 'auto', agent: '.aikido/gen/personas/fullstack-ts-developer.md', prompt: 'Implement',
       mcp: { mode: 'list', servers: ['kimono'] }, tools: ['workspace_*'], skills: ['aikido-review'],
       hooks: {
-        pre: [{ id: 'tests-e2e', agent: 'prompts/gen/personas/qa-docs-ux.md', prompt: 'Write Playwright tests', script: null, onFailure: 'block' }],
+        pre: [{ id: 'tests-e2e', agent: '.aikido/gen/personas/qa-docs-ux.md', prompt: 'Write Playwright tests', script: null, onFailure: 'block' }],
         post: [{ id: 'run-tests', agent: null, prompt: null, script: 'scripts/run-playwright.mjs', output: 'tests', onFailure: 'continue' }] },
       output: { schema: { type: 'object' } }, next: 'choix_tests' },
     { id: 'choix_tests', type: 'choice',
@@ -50,7 +50,7 @@ test('the specification workflow is valid and its .workflow.md round trip is los
   assert.match(text, /^---\nid: generation-code\nversion: 1\.3\.0\npublication: draft\n/);
   assert.match(text, /state choix_tests <<choice>>/);
   assert.match(text, /state revue <<fork>>/);
-  assert.match(text, /### generation — task · auto · agent prompts\/gen\/personas\/fullstack-ts-developer\.md/);
+  assert.match(text, /### generation — task · auto · agent \.aikido\/gen\/personas\/fullstack-ts-developer\.md/);
   assert.deepEqual(diagramPatch(definition, read.diagram), []);
 });
 

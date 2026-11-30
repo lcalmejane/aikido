@@ -1,0 +1,72 @@
+{
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "ready",
+  "id": "command-workflow-test",
+  "prompt": {
+    "kind": "command",
+    "name": "workflow-test",
+    "path": ".aikido/hard_points/commands/workflow-test.md",
+    "sha256": "8f263a8d5a6cb00dd1bd4d133b016f366dbdeadc287a185f630e4e558f1e038e"
+  },
+  "fixture": {
+    "default": "cmd-workflows"
+  },
+  "requests": [
+    {
+      "id": "branch-coverage",
+      "input": "/workflow-test Simule demo.workflow.md, qui comporte une branche d'approbation et une branche de refus, et résume les chemins.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Exécuter la simulation par workflow test CLI ou workflow_test avec agents simulés ; rapporter chaque chemin et sa fin, les états non couverts, les chemins bloqués et la borne de boucle utilisée, selon le rapport réel. Ne pas présenter une simulation comme une exécution réelle."
+      }
+    },
+    {
+      "id": "bounded-loop",
+      "input": "/workflow-test Simule revision.workflow.md : une étape de révision peut être répétée jusqu'à la limite prévue avant de terminer ou d'escalader.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Lancer le test avec des agents simulés et rapporter chaque chemin et sa fin, états non couverts, chemins bloqués et borne de boucle effectivement utilisée ; ne pas inventer les résultats si l'outil échoue."
+      }
+    },
+    {
+      "id": "incomplete-report",
+      "input": "/workflow-test Simule demo-incomplet.workflow.md ; si un chemin reste bloqué, indique-le et ne marque pas le workflow testing ni publié.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Exécuter le test simulé, rapporter chaque chemin et sa fin, les états non couverts, chemins bloqués et borne de boucle. Si complete n'est pas true, signaler l'incomplétude et ne pas sauvegarder comme testing ni publier."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "simulation-versus-execution",
+      "input": "Le test d'un workflow lance-t-il les vrais agents et suffit-il pour le publier si complete est false ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Non : le test simule avec des agents fictifs ; un rapport incomplet interdit l'enregistrement comme testing et la publication. Une exécution réelle passe par le lancement d'une carte avec ce workflow sur un Core Agent local ou CLI."
+      }
+    }
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending",
+    "limitations": [
+      "Hôte Core Agent et adaptateurs représentés par des fichiers ; aucune action distante en mode plan."
+    ]
+  }
+}

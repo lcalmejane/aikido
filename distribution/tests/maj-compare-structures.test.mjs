@@ -5,9 +5,9 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compareStructures } from '../../prompts/hard_points/system/maj/scripts/ending-1-compare-structures.mjs';
+import { compareStructures } from '../../.aikido/hard_points/system/maj/scripts/ending-1-compare-structures.mjs';
 
-const script = fileURLToPath(new URL('../../prompts/hard_points/system/maj/scripts/ending-1-compare-structures.mjs', import.meta.url));
+const script = fileURLToPath(new URL('../../.aikido/hard_points/system/maj/scripts/ending-1-compare-structures.mjs', import.meta.url));
 
 test('compares top-level object keys and preserves nulls and nested values', () => {
   const before = JSON.parse('{"unchanged":{"a":1,"b":2},"remove":3,"change":[1,2],"__proto__":"old","nullValue":null,"zero":-0}');

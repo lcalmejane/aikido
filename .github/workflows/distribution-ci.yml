@@ -5,14 +5,14 @@ on:
     branches: [main, 'release/**', 'feature/standardize-node-runtime']
     paths:
       - 'distribution/**'
-      - 'prompts/hard_points/**'
+      - '.aikido/hard_points/**'
       - 'LICENSE'
       - 'TRADEMARK.md'
       - '.github/workflows/distribution-*.yml'
   pull_request:
     paths:
       - 'distribution/**'
-      - 'prompts/hard_points/**'
+      - '.aikido/hard_points/**'
       - 'LICENSE'
       - 'TRADEMARK.md'
       - '.github/workflows/distribution-*.yml'

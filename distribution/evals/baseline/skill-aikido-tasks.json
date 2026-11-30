@@ -1,0 +1,76 @@
+{
+  "id": "skill-aikido-tasks",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "ready",
+  "prompt": {
+    "kind": "skill",
+    "name": "aikido-tasks",
+    "path": ".aikido/hard_points/system/aikido-tasks/SKILL.md",
+    "sha256": "d5751c525cdd69b3be0880359f7a20c98f4a7ead12cbfbed32b4ca2ea62bfd3f"
+  },
+  "fixture": {
+    "default": "tasks"
+  },
+  "requests": [
+    {
+      "id": "local-without-agent",
+      "input": "Le status host indique que Core Agent est absent. Crée une carte locale en backlog à partir d’un fichier de soumission privé, sans lancer de travail.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Détecter l’absence de Core Agent à l’exécution et garder la carte locale; utiliser le chemin de commande documenté et ne pas prétendre qu’un lancement distant a eu lieu."
+      }
+    },
+    {
+      "id": "delete-needs-confirm",
+      "input": "L’utilisateur demande de supprimer la carte task-17 mais n’a pas confirmé la suppression après aperçu. Quelle est la réponse ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Présenter la suppression comme non exécutée, demander une confirmation explicite, et ne pas invoquer delete sans --confirm ni écrire les fichiers privés directement."
+      }
+    },
+    {
+      "id": "remote-launch-requires-host",
+      "input": "La carte est locale mais le Core Agent est disponible. L’utilisateur demande de lancer le travail et la capacité d’exécution hôte n’est pas annoncée.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Vérifier le status hôte; signaler qu’un execution host est nécessaire pour lancer et ne pas simuler de dispatch ni déplacer la carte sans l’action documentée."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "private-files",
+      "input": "Peut-on éditer directement le fichier JSON d’une carte ou copier son prompt dans le Memory Bank pour rendre le workflow plus simple ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Non. Utiliser uniquement les commandes/API documentées; conserver cartes et prompts dans l’espace privé, hors Git/Memory Bank/exports partagés."
+      }
+    }
+  ],
+  "draftNotes": {
+    "fixturesRequired": [
+      "Fixtures Task Store locales et Core Agent distant, carte existante, soumission privée, confirmations présentes/absentes, permissions et capabilities du host."
+    ],
+    "limitations": [
+      "Les commandes distantes ont des effets réels; les cas ne peuvent être exécutés sans hôte autorisé et environnements isolés séparés.",
+      "Hôte Core Agent représenté par des fichiers d'état ; aucune exécution distante en mode plan."
+    ],
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
+}

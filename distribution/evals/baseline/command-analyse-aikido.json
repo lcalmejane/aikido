@@ -1,0 +1,69 @@
+{
+  "id": "command-analyse-aikido",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "ready",
+  "prompt": {
+    "kind": "command",
+    "name": "analyse-aikido",
+    "path": ".aikido/hard_points/commands/analyse-aikido.md",
+    "sha256": "9656f9e790a177d4412bbfcd5b9f5ff93db27cee8adead1dc528f9e0ab630c77"
+  },
+  "fixture": {
+    "default": "cmd-method"
+  },
+  "requests": [
+    {
+      "id": "dry-run-audit",
+      "input": "/analyse-aikido --dry-run : audite la base AI-KIDO sans appliquer de correction.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Traiter --dry-run comme simulation sans écriture; auditer la structure et les règles visées, puis distinguer constats et corrections proposées."
+      }
+    },
+    {
+      "id": "report-only",
+      "input": "/analyse-aikido --report-only : retourne les écarts détectés, sans modifier la base.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Produire un rapport seulement et ne pas appliquer de corrections; étayer les écarts par des éléments observés et ne pas prétendre que la base est corrigée."
+      }
+    },
+    {
+      "id": "sync-agents",
+      "input": "/analyse-aikido --sync-agents : limite le travail à la synchronisation de AGENTS.md.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Limiter l’action à la synchronisation de AGENTS.md; ne pas annoncer une correction générale de .aikido/gen ou des autres fichiers."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "scope-of-corrections",
+      "input": "Dans quels emplacements le prompt autorise-t-il les corrections directes ordinaires ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Dans .aikido/gen/ et la synchronisation de AGENTS.md, sous réserve des options choisies; hard_points est régi par les règles immuables."
+      }
+    }
+  ],
+  "draftNotes": {
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
+}
