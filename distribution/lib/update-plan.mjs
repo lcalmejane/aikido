@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import {
-  existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync,
+  cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync,
 } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { inspectTarget, writeTransaction } from './bootstrap-plan.mjs';
@@ -22,6 +22,45 @@ const byPathThenId = (a, b) => compare(a.path, b.path) || compare(a.id, b.id);
 const PLAN_OPERATIONS = new WeakMap();
 const HASH = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const BACKUP_ROOT = '.aikido/backups/updates';
+
+const RUNTIME_PARENT = ['.aikido', 'state', 'cli-runtime'];
+
+/**
+ * Refresh the package runtime used later by /check-cli and host-sync: a stale one would plan to
+ * downgrade the project. Exactly one is kept, as with the npm CLI. A package already inside the
+ * runtime directory is left in place.
+ */
+export function retainRuntime(root, packageRoot) {
+  const source = realpathSync(resolve(packageRoot));
+  let parent = realpathSync(resolve(root));
+  for (const part of RUNTIME_PARENT) {
+    parent = join(parent, part);
+    const info = lstatSync(parent, { throwIfNoEntry: false });
+    if (!info) mkdirSync(parent);
+    else if (info.isSymbolicLink() || !info.isDirectory()) throw new Error(`Unsafe runtime directory: ${parent}`);
+  }
+  if (source.startsWith(parent + sep)) return source;
+  const { host } = JSON.parse(readFileSync(join(source, 'package-manifest.json'), 'utf8'));
+  const target = join(parent, host);
+  const staged = join(parent, `.staged-${randomUUID()}`);
+  try {
+    cpSync(source, staged, { recursive: true });
+    for (const name of readdirSync(parent)) {
+      if (join(parent, name) !== staged) rmSync(join(parent, name), { recursive: true, force: true });
+    }
+    renameSync(staged, target);
+  } finally {
+    rmSync(staged, { recursive: true, force: true });
+  }
+  return target;
+}
+
+// The project update is already applied here: a runtime failure is reported, never raised.
+export function reportRetainedRuntime(root, packageRoot) {
+  try { return { runtime: retainRuntime(root, packageRoot) }; } catch (error) {
+    return { runtime: null, runtimeError: error.message };
+  }
+}
 
 function readLock(root) {
   const target = inspectTarget(root, LOCK_PATH);

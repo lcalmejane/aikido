@@ -209,6 +209,26 @@ test('Kimono and RTK flags update together with reviewed plans and recoverable b
   }
 });
 
+test('applying an update from the script replaces a stale retained runtime', () => {
+  const root = newProject();
+  try {
+    const installOptions = { root, packageRoot: basePackage, mode: 'STANDARD', projectName: 'Runtime update' };
+    applyBootstrap({ ...installOptions, expectedPlanId: planBootstrap(installOptions).planId });
+    const parent = join(root, '.aikido/state/cli-runtime');
+    mkdirSync(parent, { recursive: true });
+    cpSync(adapterBasePackage, join(parent, 'zoo-code'), { recursive: true });
+    const args = [join(nextPackage, 'scripts/update-plan.mjs'), '--root', root, '--package', nextPackage, '--trust', 'local'];
+    const { planId } = JSON.parse(spawnSync(process.execPath, args, { encoding: 'utf8' }).stdout);
+    assert.ok(existsSync(join(parent, 'zoo-code')), 'a plan writes nothing');
+    const applied = spawnSync(process.execPath, [...args, '--apply', '--confirm', planId], { encoding: 'utf8' });
+    assert.equal(applied.status, 0, applied.stderr);
+    assert.equal(existsSync(join(parent, 'zoo-code')), false, 'the stale runtime is gone');
+    assert.equal(JSON.parse(readFileSync(join(parent, 'claude-code/package-manifest.json'), 'utf8')).version, '1.5.1-dev');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('force overwrites conflicts except the files named by keep-local', () => {
   const root = newProject();
   try {

@@ -53,7 +53,7 @@ npx @aikido-method/cli sync            # pick up a CLI installed later
 ```
 
 `init`, `update` and `uninstall` always print the plan first and write nothing
-without `--yes`. After each run the package runtime is kept in
+without `--yes`. After each run (also `update-plan.mjs --apply`) the package runtime is kept in
 `.aikido/state/cli-runtime/<host>/` (ignored by Git). `/skill-manage`,
 `/create-skill`, `/create-command`, `/create-persona` and `/maj-aikido` then call
 `.aikido/hard_points/system/host-sync/host-sync.mjs`, so a new or updated Skill,
