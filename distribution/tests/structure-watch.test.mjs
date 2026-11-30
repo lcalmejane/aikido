@@ -19,7 +19,8 @@ function fixture(t) {
   const directory = mkdtempSync(join(realpathSync(tmpdir()), 'aikido-watch-test-'));
   const root = join(directory, 'project');
   mkdirSync(root);
-  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  // Windows keeps the folder locked until the daemon process has fully exited, after it removed its lock files.
+  t.after(() => rmSync(directory, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 }));
   return root;
 }
 
