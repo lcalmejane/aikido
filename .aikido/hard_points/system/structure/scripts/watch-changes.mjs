@@ -316,6 +316,9 @@ export function watchProject(root, options, log, dependencies = {}) {
       return;
     }
 
+    // Windows reports a watched directory as modified when a child changes: the child has its own event,
+    // and an ignored child must not trigger a rebuild.
+    if (directory && event === 'MODIFY' && watchers.has(path)) return;
     if (directory && event !== 'DELETE') {
       try {
         attachDirectory(path);
