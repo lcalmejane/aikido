@@ -1019,6 +1019,10 @@ export class TaskStore {
         fail('validation', 'acceptanceCriteria must contain non-empty strings');
       }
       next.acceptanceCriteria = [...patch.acceptanceCriteria];
+      if (next.verifications) {
+        next.verifications = Object.fromEntries(Object.entries(next.verifications)
+          .filter(([criterion]) => next.acceptanceCriteria.includes(criterion)));
+      }
     }
     for (const field of ['dueAt', 'notBefore', 'scheduledAt']) if (field in patch) next[field] = parseTime(patch[field], field);
     if ('timezone' in patch) next.timezone = patch.timezone === null ? null : validateTimezone(patch.timezone);
@@ -1085,7 +1089,8 @@ export class TaskStore {
     if (to === 'done') {
       if (current.acceptance.accepted !== true) fail('acceptance_required', 'A task must be explicitly accepted before done');
       const unverified = (current.acceptanceCriteria ?? [])
-        .filter((criterionId) => !current.verifications?.[criterionId]?.evidence);
+        .filter((criterionId) => !current.verifications || !Object.hasOwn(current.verifications, criterionId)
+          || !current.verifications[criterionId]?.evidence);
       if (unverified.length) fail('criteria_unverified', 'All acceptance criteria need recorded verification before done', unverified);
       const unfinishedChildren = [...this.tasks.values()]
         .filter((child) => child.parentId === current.id && child.requiredForParent !== false)
@@ -2049,15 +2054,17 @@ export class TaskStore {
   recordVerification(id, criterionId, evidence, { expectedRevision, causationId, rootEventId, hookDepth } = {}) {
     const task = this.requireTask(safeId(id, 'task id'));
     this.assertExpectedRevision(task, expectedRevision);
-    safeId(criterionId, 'criterionId');
-    if (!task.acceptanceCriteria.includes(criterionId) && !task.acceptanceCriteria.some((item) => item === criterionId)) {
+    if (typeof criterionId !== 'string' || !task.acceptanceCriteria.includes(criterionId)) {
       fail('validation', `Unknown acceptance criterion: ${criterionId}`);
     }
     if (typeof evidence !== 'string' || !evidence.trim()) fail('validation', 'evidence is required');
     const next = clone(task);
     next.verifications ??= {};
-    if (next.verifications[criterionId]?.evidence === evidence) return clone(task);
-    next.verifications[criterionId] = { evidence, actor: clone(this.actor), recordedAt: normalizeClock(this.clock) };
+    if (Object.hasOwn(next.verifications, criterionId) && next.verifications[criterionId]?.evidence === evidence) return clone(task);
+    Object.defineProperty(next.verifications, criterionId, {
+      value: { evidence, actor: clone(this.actor), recordedAt: normalizeClock(this.clock) },
+      enumerable: true, configurable: true, writable: true,
+    });
     next.revision = incrementRevision(next.revision);
     next.updatedAt = next.verifications[criterionId].recordedAt;
     this.appendEvent(this.makeEvent('task.verified', { task: next }, { causationId, rootEventId, hookDepth }));

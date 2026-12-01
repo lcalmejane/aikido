@@ -661,6 +661,23 @@ test('project task scope permits an owner across sessions without widening servi
   assert.throws(() => open({ actor: { id: 'alice', type: 'human' }, projectTaskScope: true }), { code: 'validation' });
 });
 
+test('text criteria can be verified and removed criteria do not retain stale evidence', () => {
+  const { open } = harness('text-criteria');
+  const store = open();
+  try {
+    let task = store.createTask({ id: 'text-criteria', title: 'Criteria',
+      acceptanceCriteria: ['Le test passe', '__proto__'] });
+    task = store.recordVerification(task.id, 'Le test passe', 'Test passed.', { expectedRevision: task.revision });
+    task = store.recordVerification(task.id, '__proto__', 'Prototype criterion passed.', { expectedRevision: task.revision });
+    assert.equal(Object.hasOwn(task.verifications, '__proto__'), true);
+    assert.equal(task.verifications.__proto__.evidence, 'Prototype criterion passed.');
+    task = store.updateTask(task.id, { acceptanceCriteria: ['__proto__'] }, { expectedRevision: task.revision });
+    task = store.updateTask(task.id, { acceptanceCriteria: ['Le test passe', '__proto__'] }, { expectedRevision: task.revision });
+    assert.equal(Object.hasOwn(task.verifications, 'Le test passe'), false);
+    assert.equal(task.verifications.__proto__.evidence, 'Prototype criterion passed.');
+  } finally { store.close(); }
+});
+
 test('dependency and parent graphs reject cycles and block dependent or parent completion', () => {
   const { open } = harness('dag');
   const store = open();

@@ -39,7 +39,8 @@ Memory Bank, Kimono, RAG, shared exports and model/tool output.
 - Results (`ok`, `partial`, `blocked`, `error`) are separate from acceptance.
   Results move a task to review or waiting, never to accepted or done.
   `acceptTask` records an explicit authorized decision; `done` is a further
-  explicit transition requiring acceptance and verified criteria.
+  explicit transition requiring acceptance and verified criteria. Criteria are
+  non-empty text; removing one also removes its recorded verification.
 - Review mode is explicit: the card label, else the review default of its
   pinned workflow, else `review:human`. `review:human` is accepted only by the
   user. `review:automated` is accepted from a scored agent review (accepted
