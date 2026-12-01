@@ -163,6 +163,7 @@ export type TaskStoreOptions = {
   actor: TaskActor;
   storeRoot?: string;
   dependencyReadiness?: 'done' | 'accepted';
+  projectTaskScope?: boolean;
   clock?: () => Date | string;
   idGenerator?: () => string;
   authorizedCommands?: string[];

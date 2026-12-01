@@ -632,6 +632,35 @@ test('creation, revisions, immutable createdAt, effective updatedAt, and scoped 
   otherProject.close();
 });
 
+test('project task scope permits an owner across sessions without widening service or project access', () => {
+  const { open } = harness('project-task-scope');
+  const firstActor = { id: 'alice', type: 'human', scope: { projectId: 'project-a', sessionId: 'session-a' } };
+  const secondActor = { id: 'alice', type: 'human', scope: { projectId: 'project-a', sessionId: 'session-b' } };
+  const first = open({ actor: firstActor });
+  const created = first.createTask({ id: 'first-session', title: 'first' });
+  first.close();
+  const legacy = open({ actor: secondActor });
+  assert.throws(() => legacy.getTask(created.id), { code: 'scope_mismatch' });
+  legacy.close();
+  const second = open({ actor: secondActor, projectTaskScope: true });
+  assert.equal(second.getTask(created.id).id, created.id);
+  assert.deepEqual(second.listTasks().map(task => task.id), [created.id]);
+  const dependent = second.createTask({ id: 'second-session', title: 'second', dependsOn: [created.id] });
+  assert.deepEqual(dependent.dependsOn, [created.id]);
+  assert.equal(dependent.scope.sessionId, 'session-b');
+  second.close();
+  const service = open({ actor: { ...secondActor, type: 'service' }, projectTaskScope: true });
+  assert.throws(() => service.getTask(created.id), { code: 'scope_mismatch' });
+  service.close();
+  const other = open({ actor: { ...secondActor, id: 'bob' }, projectTaskScope: true });
+  assert.throws(() => other.getTask(created.id), { code: 'unauthorized' });
+  other.close();
+  const otherProject = open({ actor: { ...secondActor, scope: { projectId: 'project-b', sessionId: 'session-b' } }, projectTaskScope: true });
+  assert.throws(() => otherProject.getTask(created.id), { code: 'scope_mismatch' });
+  otherProject.close();
+  assert.throws(() => open({ actor: { id: 'alice', type: 'human' }, projectTaskScope: true }), { code: 'validation' });
+});
+
 test('dependency and parent graphs reject cycles and block dependent or parent completion', () => {
   const { open } = harness('dag');
   const store = open();

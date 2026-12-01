@@ -500,7 +500,7 @@ function validateBeforeHookResults(references, results) {
 export class TaskStore {
   constructor({
     workspacePath, actor, storeRoot, clock = () => new Date(), idGenerator = randomUUID,
-    hookRegistry = [], authorizedCommands = [], lockStaleCheck, dependencyReadiness = 'done',
+    hookRegistry = [], authorizedCommands = [], lockStaleCheck, dependencyReadiness = 'done', projectTaskScope = false,
   } = {}) {
     if (typeof workspacePath !== 'string' || !isAbsolute(workspacePath)) fail('validation', 'workspacePath must be absolute');
     if (!['done', 'accepted'].includes(dependencyReadiness)) {
@@ -513,10 +513,14 @@ export class TaskStore {
     }
     this.workspaceId = createHash('sha256').update(this.workspacePath).digest('hex').slice(0, 24);
     this.actor = validateActor(actor);
+    if (typeof projectTaskScope !== 'boolean' || (projectTaskScope && !this.actor.scope?.projectId)) {
+      fail('validation', 'projectTaskScope requires a projectId and must be boolean');
+    }
     if (typeof clock !== 'function' || typeof idGenerator !== 'function') fail('validation', 'clock and idGenerator must be functions');
     this.clock = clock;
     this.idGenerator = idGenerator;
     this.dependencyReadiness = dependencyReadiness;
+    this.projectTaskScope = projectTaskScope;
     this.limits = { ...DEFAULT_LIMITS };
     this.authorizedCommands = new Set(authorizedCommands);
     if (!Array.isArray(hookRegistry) || hookRegistry.length) {
@@ -850,6 +854,7 @@ export class TaskStore {
     if (task.ownerId !== this.actor.id && this.actor.type !== 'service') fail('unauthorized', 'Actor does not own this task');
     if (task.workspaceId !== this.workspaceId) fail('scope_mismatch', 'Task belongs to another workspace');
     for (const [key, value] of Object.entries(this.actor.scope ?? {})) {
+      if (key === 'sessionId' && this.projectTaskScope && this.actor.type === 'human') continue;
       if (task.scope?.[key] !== value) fail('scope_mismatch', `Task belongs to another ${key}`);
     }
   }
@@ -872,7 +877,8 @@ export class TaskStore {
   listTasks(filter = {}) {
     return [...this.tasks.values()]
       .filter((task) => (this.actor.type === 'service' || task.ownerId === this.actor.id)
-        && Object.entries(this.actor.scope ?? {}).every(([key, value]) => task.scope?.[key] === value))
+        && Object.entries(this.actor.scope ?? {}).every(([key, value]) =>
+          (key === 'sessionId' && this.projectTaskScope && this.actor.type === 'human') || task.scope?.[key] === value))
       .filter((task) => !filter.state || task.state === filter.state)
       .filter((task) => !filter.backlogId || task.backlogId === filter.backlogId)
       .filter((task) => !filter.workflowId || task.workflowId === filter.workflowId)

@@ -32,6 +32,10 @@ Memory Bank, Kimono, RAG, shared exports and model/tool output.
   this opt-in does not change parent completion requirements. Hosts can call
   `blockingDependencies(task)` to get the IDs still blocking that task under
   the configured policy.
+- `projectTaskScope: true` allows a human owner to access their own tasks from
+  other sessions of the same project. It requires `actor.scope.projectId`,
+  preserves each task's original session, and does not widen service, plan,
+  other-owner or other-project access. The default remains session-scoped.
 - Results (`ok`, `partial`, `blocked`, `error`) are separate from acceptance.
   Results move a task to review or waiting, never to accepted or done.
   `acceptTask` records an explicit authorized decision; `done` is a further
