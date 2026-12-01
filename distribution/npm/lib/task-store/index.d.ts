@@ -162,6 +162,7 @@ export type TaskStoreOptions = {
   workspacePath: string;
   actor: TaskActor;
   storeRoot?: string;
+  dependencyReadiness?: 'done' | 'accepted';
   clock?: () => Date | string;
   idGenerator?: () => string;
   authorizedCommands?: string[];
@@ -177,6 +178,7 @@ export class TaskStore {
   readonly storeRoot: string;
   readonly actor: TaskActor;
   getTask(id: string): TaskCard | null;
+  blockingDependencies(task: Pick<TaskCard, 'dependsOn'>): string[];
   isTaskPurged(id: string): boolean;
   listTasks(filter?: Record<string, unknown>): TaskCard[];
   createTask(input: TaskCardInput, options?: Record<string, unknown>): TaskCard;

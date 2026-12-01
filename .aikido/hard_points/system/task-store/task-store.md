@@ -26,6 +26,12 @@ Memory Bank, Kimono, RAG, shared exports and model/tool output.
   only for effective changes. Pass the current integer revision to mutations.
 - `parentId` and `dependsOn` form a validated DAG. Required children and
   dependencies must be complete before a parent can become `done`.
+- By default, a dependency unblocks only when it is accepted and `done`.
+  Hosts that need to start downstream work immediately after an authorized
+  acceptance can open the store with `dependencyReadiness: 'accepted'`;
+  this opt-in does not change parent completion requirements. Hosts can call
+  `blockingDependencies(task)` to get the IDs still blocking that task under
+  the configured policy.
 - Results (`ok`, `partial`, `blocked`, `error`) are separate from acceptance.
   Results move a task to review or waiting, never to accepted or done.
   `acceptTask` records an explicit authorized decision; `done` is a further

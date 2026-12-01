@@ -657,6 +657,53 @@ test('dependency and parent graphs reject cycles and block dependent or parent c
   store.close();
 });
 
+test('accepted dependencies can unblock work only when explicitly configured', () => {
+  const acceptDependency = (store, id) => {
+    const dependency = store.createTask({ id, title: 'Dependency', state: 'ready' });
+    const attempt = store.startAttempt(dependency.id, null, { expectedRevision: dependency.revision });
+    const running = store.markAttemptStarted(dependency.id, attempt.attempt.id, {
+      expectedRevision: attempt.task.revision,
+    });
+    const review = store.recordAttemptResult(dependency.id, running.attempt.id, { status: 'ok' }).task;
+    return store.acceptTask(dependency.id, { accepted: true }, { expectedRevision: review.revision });
+  };
+
+  const defaults = harness('dependency-policy-default').open();
+  const completedOnly = acceptDependency(defaults, 'default-dependency');
+  assert.equal(completedOnly.state, 'review');
+  const blocked = defaults.createTask({
+    id: 'default-dependent', title: 'Default dependent', state: 'ready', dependsOn: [completedOnly.id],
+  });
+  assert.deepEqual(defaults.blockingDependencies(blocked), [completedOnly.id]);
+  assert.throws(() => defaults.startAttempt(blocked.id, null, { expectedRevision: blocked.revision }), {
+    code: 'dependency_blocked',
+  });
+  assert.throws(() => defaults.prepareDispatch({
+    taskInput: { id: 'default-dispatch', title: 'Default dispatch', dependsOn: [completedOnly.id] },
+    idempotencyKey: 'default-dispatch-key',
+  }), { code: 'dependency_blocked' });
+  defaults.close();
+
+  const optedIn = harness('dependency-policy-accepted').open({ dependencyReadiness: 'accepted' });
+  const accepted = acceptDependency(optedIn, 'accepted-dependency');
+  assert.equal(accepted.state, 'review');
+  const ready = optedIn.createTask({
+    id: 'accepted-dependent', title: 'Accepted dependent', state: 'ready', dependsOn: [accepted.id],
+  });
+  assert.deepEqual(optedIn.blockingDependencies(ready), []);
+  const attempt = optedIn.startAttempt(ready.id, null, { expectedRevision: ready.revision });
+  assert.equal(attempt.task.attemptCount, 1);
+  assert.equal(optedIn.markAttemptStarted(ready.id, attempt.attempt.id, {
+    expectedRevision: attempt.task.revision,
+  }).task.state, 'running');
+  const dispatch = optedIn.prepareDispatch({
+    taskInput: { id: 'accepted-dispatch', title: 'Accepted dispatch', dependsOn: [accepted.id] },
+    idempotencyKey: 'accepted-dispatch-key',
+  });
+  assert.equal(dispatch.task.id, 'accepted-dispatch');
+  optedIn.close();
+});
+
 test('completion requires criteria verification in addition to result and acceptance', () => {
   const { open } = harness('acceptance-criteria');
   const store = open();

@@ -500,9 +500,12 @@ function validateBeforeHookResults(references, results) {
 export class TaskStore {
   constructor({
     workspacePath, actor, storeRoot, clock = () => new Date(), idGenerator = randomUUID,
-    hookRegistry = [], authorizedCommands = [], lockStaleCheck,
+    hookRegistry = [], authorizedCommands = [], lockStaleCheck, dependencyReadiness = 'done',
   } = {}) {
     if (typeof workspacePath !== 'string' || !isAbsolute(workspacePath)) fail('validation', 'workspacePath must be absolute');
+    if (!['done', 'accepted'].includes(dependencyReadiness)) {
+      fail('validation', 'dependencyReadiness must be done or accepted');
+    }
     try {
       this.workspacePath = realpathSync(workspacePath);
     } catch (error) {
@@ -513,6 +516,7 @@ export class TaskStore {
     if (typeof clock !== 'function' || typeof idGenerator !== 'function') fail('validation', 'clock and idGenerator must be functions');
     this.clock = clock;
     this.idGenerator = idGenerator;
+    this.dependencyReadiness = dependencyReadiness;
     this.limits = { ...DEFAULT_LIMITS };
     this.authorizedCommands = new Set(authorizedCommands);
     if (!Array.isArray(hookRegistry) || hookRegistry.length) {
@@ -1158,7 +1162,8 @@ export class TaskStore {
     const blocked = [];
     for (const id of task.dependsOn ?? []) {
       const dependency = this.tasks.get(id);
-      if (!dependency || dependency.state !== 'done' || dependency.acceptance?.accepted !== true) blocked.push(id);
+      if (!dependency || dependency.acceptance?.accepted !== true
+        || (this.dependencyReadiness === 'done' && dependency.state !== 'done')) blocked.push(id);
     }
     return blocked;
   }
@@ -1266,8 +1271,7 @@ export class TaskStore {
     if (value.workflowId && value.stepId && !workflow.definition.states.some((step) => step.id === value.stepId)) {
       fail('workflow_step', `Unknown workflow step: ${value.stepId}`);
     }
-    const blockers = value.dependsOn.filter((dependency) => this.tasks.get(dependency)?.state !== 'done'
-      || this.tasks.get(dependency)?.acceptance?.accepted !== true);
+    const blockers = this.blockingDependencies({ dependsOn: value.dependsOn });
     if (blockers.length) fail('dependency_blocked', `Dispatch has incomplete dependencies: ${blockers.join(', ')}`, blockers);
     const now = normalizeClock(this.clock);
     const task = {
