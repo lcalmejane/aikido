@@ -118,6 +118,7 @@ export type WorkflowCondition = { attemptsBelow: number } | { path: string; equa
 export type WorkflowStateHook = { id: string; agent?: string | null; prompt?: string | null; script?: string | null; sha256?: string; version?: string; output?: string; onFailure?: string };
 export type WorkflowState = { id: string; label?: WorkflowLabel; mode?: 'auto' | 'manual' } & (
   | { type: 'task'; stage?: 'plan' | 'dispatch' | 'verify'; agent?: string; prompt?: string; script?: string | null; mcp?: { mode: 'auto' | 'inherit' | 'list'; servers?: string[] };
+      route?: 'inherit' | { connection?: string; model?: string; fallbacks?: { connection?: string; model?: string }[] };
       tools?: 'auto' | 'inherit' | string[]; skills?: 'auto' | 'inherit' | string[]; hooks?: { pre?: WorkflowStateHook[]; post?: WorkflowStateHook[] }; output?: { schema?: Record<string, unknown> }; next: string }
   | { type: 'choice'; branches?: Array<{ when: WorkflowCondition; to: string; label?: string }>; decide?: { agent: string; prompt: string; options: Array<{ id: string; to: string; label?: WorkflowLabel }> }; otherwise?: string }
   | { type: 'parallel'; branches: string[][]; join?: 'all' | 'any' | number; next: string }

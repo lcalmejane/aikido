@@ -111,6 +111,17 @@ function validateCapabilities(state, where, error) {
     const value = state[name];
     if (value !== undefined && value !== 'auto' && value !== 'inherit' && !isTextList(value)) error(`${where}: ${name} must be auto, inherit or a list of names`);
   }
+  // Model route of a state: `inherit` (launch envelope) or connection and model references with ordered fallbacks; no secret.
+  if (state.route !== undefined && state.route !== 'inherit') {
+    const ref = value => value === undefined || (isText(value) && value.length <= 200);
+    const pair = value => isObject(value) && Object.keys(value).every(key => key === 'connection' || key === 'model')
+      && ref(value.connection) && ref(value.model) && (value.connection !== undefined || value.model !== undefined);
+    if (!isObject(state.route) || Object.keys(state.route).some(key => !['connection', 'model', 'fallbacks'].includes(key))
+      || !ref(state.route.connection) || !ref(state.route.model)
+      || (state.route.fallbacks !== undefined && !(Array.isArray(state.route.fallbacks) && state.route.fallbacks.length <= 5 && state.route.fallbacks.every(pair)))) {
+      error(`${where}: route must be inherit or { connection, model, fallbacks[] } references`);
+    }
+  }
 }
 
 function validateStateHooks(state, where, ids, error) {
