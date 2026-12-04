@@ -1410,3 +1410,77 @@ test('writer lock: a legacy lock with a reused PID is recovered, a live writer n
   recovered.close();
   assert.equal(JSON.parse(readFileSync(lock, 'utf8')).token, 'replacement');
 });
+
+test('PIL-06: role-based project cards, masked member view, short numbers and backlog order', () => {
+  const { open } = harness('pil06-roles');
+  const alice = { id: 'alice', type: 'human', scope: { projectId: 'project-a', sessionId: 'session-a' } };
+  const bob = { id: 'bob', type: 'human', scope: { projectId: 'project-a', sessionId: 'session-b' } };
+  const root = { id: 'root', type: 'human', scope: { projectId: 'project-a', sessionId: 'session-r' } };
+  const a = open({ actor: alice, access: { role: 'member' } });
+  const first = a.createTask({ id: 'pil06-a1', title: 'A1', prompt: 'secret prompt of alice', backlogId: 'pilotage', state: 'ready' });
+  const second = a.createTask({ id: 'pil06-a2', title: 'A2', prompt: 'p' });
+  assert.equal(first.number, 1);
+  assert.equal(second.number, 2);
+  assert.equal(first.originSessionId, 'session-a');
+  assert.equal(first.backlogId, 'pilotage');
+  const started = a.startAttempt(first.id, null, { expectedRevision: first.revision });
+  const running = a.markAttemptStarted(first.id, started.attempt.id, { expectedRevision: started.task.revision });
+  a.recordAttemptResult(first.id, running.attempt.id, { status: 'ok', summary: 'validated summary', artifacts: [{ raw: 'raw answer' }] });
+  a.close();
+
+  // Member: sees every project card, others' prompt and raw result masked, writes only their own.
+  const b = open({ actor: bob, access: { role: 'member' } });
+  const seen = b.getTask(first.id);
+  assert.equal(seen.masked, true);
+  assert.equal(seen.prompt, '');
+  assert.equal(seen.result.summary, 'validated summary');
+  assert.equal(seen.result.artifacts, undefined);
+  assert.ok(!JSON.stringify(b.listTasks()).includes('secret prompt'));
+  assert.deepEqual(b.listTasks().map((task) => task.number), [1, 2]);
+  assert.throws(() => b.updateTask(first.id, { title: 'hijack' }, { expectedRevision: seen.revision }), { code: 'unauthorized' });
+  const linked = b.createTask({ id: 'pil06-b1', title: 'B1', dependsOn: [first.id] });
+  assert.deepEqual(linked.dependsOn, [first.id], 'a link to another person card is a read');
+  assert.equal(linked.number, 3);
+  assert.equal(b.getTask(first.id).revision, seen.revision, 'only the downstream card changes');
+  b.close();
+
+  // Admin: modifies every card; the journal keeps the real actor; order and backlog are editable.
+  const r = open({ actor: root, access: { role: 'admin' } });
+  assert.equal(r.getTask(first.id).prompt, 'secret prompt of alice');
+  const moved = r.updateTask(second.id, { order: 0, priority: 5, backlogId: 'urgent' }, { expectedRevision: r.getTask(second.id).revision });
+  assert.equal(moved.order, 0);
+  assert.equal(moved.backlogId, 'urgent');
+  assert.equal(moved.ownerId, 'alice');
+  assert.equal(r.events.at(-1).actor.id, 'root');
+  r.close();
+
+  // Owner role (default) keeps the former owner-only behaviour; a service actor stays in its conversation.
+  const legacy = open({ actor: bob });
+  assert.deepEqual(legacy.listTasks().map((task) => task.id), ['pil06-b1'], 'owner role: own cards only');
+  legacy.close();
+  assert.throws(() => open({ actor: { ...bob, type: 'service' }, access: { role: 'admin' } }), { code: 'validation' });
+  assert.throws(() => open({ actor: { id: 'bob', type: 'human' }, access: { role: 'member' } }), { code: 'validation' });
+
+  // Project isolation: another project sees nothing and numbers restart.
+  const other = open({ actor: { ...root, scope: { projectId: 'project-b', sessionId: 's' } }, access: { role: 'admin' } });
+  assert.deepEqual(other.listTasks(), []);
+  assert.throws(() => other.getTask(first.id), { code: 'scope_mismatch' });
+  assert.equal(other.createTask({ id: 'pil06-other', title: 'O' }).number, 1);
+  other.close();
+});
+
+test('PIL-06: a backlog plan is imported then instantiated without launch, numbered in order', () => {
+  const { open } = harness('pil06-plan');
+  const store = open({ actor: { id: 'alice', type: 'human', scope: { projectId: 'project-a', sessionId: 's1' } }, access: { role: 'admin' } });
+  try {
+    const plan = store.createPlan({ id: 'pilotage', title: 'Pilotage', type: 'implementation', tasks: [
+      { key: 'pil-01', title: 'One', backlogId: 'pilotage', priority: 50, acceptanceCriteria: ['c1'], prompt: 'do one' },
+      { key: 'pil-02', title: 'Two', backlogId: 'pilotage', priority: 40, dependsOn: ['pil-01'] },
+    ] });
+    const { tasks } = store.instantiatePlan(plan.id);
+    assert.deepEqual(tasks.map((task) => [task.number, task.state, task.executionStatus, task.attemptCount]),
+      [[1, 'backlog', 'idle', 0], [2, 'backlog', 'idle', 0]]);
+    assert.deepEqual(tasks[1].dependsOn, [tasks[0].id]);
+    assert.equal(tasks[0].originSessionId, 's1');
+  } finally { store.close(); }
+});

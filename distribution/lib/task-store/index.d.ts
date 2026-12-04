@@ -76,6 +76,12 @@ export type TaskCard = {
   workspaceId: string;
   ownerId: string;
   scope: { workspaceId: string; tenantId?: string; projectId?: string; sessionId?: string };
+  /** Short per-project number (PIL-06); absent on cards written before it. */
+  number?: number;
+  /** Conversation that created the card; project-wide roles read it across conversations. */
+  originSessionId?: string | null;
+  /** True when a member reads another person card: prompt, context and raw result removed. */
+  masked?: boolean;
   revision: number;
   createdAt: string;
   updatedAt: string;
@@ -118,6 +124,7 @@ export type WorkflowCondition = { attemptsBelow: number } | { path: string; equa
 export type WorkflowStateHook = { id: string; agent?: string | null; prompt?: string | null; script?: string | null; sha256?: string; version?: string; output?: string; onFailure?: string };
 export type WorkflowState = { id: string; label?: WorkflowLabel; mode?: 'auto' | 'manual' } & (
   | { type: 'task'; stage?: 'plan' | 'dispatch' | 'verify'; agent?: string; prompt?: string; script?: string | null; mcp?: { mode: 'auto' | 'inherit' | 'list'; servers?: string[] };
+      route?: 'inherit' | { connection?: string; model?: string; fallbacks?: { connection?: string; model?: string }[] };
       tools?: 'auto' | 'inherit' | string[]; skills?: 'auto' | 'inherit' | string[]; hooks?: { pre?: WorkflowStateHook[]; post?: WorkflowStateHook[] }; output?: { schema?: Record<string, unknown> }; next: string }
   | { type: 'choice'; branches?: Array<{ when: WorkflowCondition; to: string; label?: string }>; decide?: { agent: string; prompt: string; options: Array<{ id: string; to: string; label?: WorkflowLabel }> }; otherwise?: string }
   | { type: 'parallel'; branches: string[][]; join?: 'all' | 'any' | number; next: string }
@@ -164,6 +171,8 @@ export type TaskStoreOptions = {
   storeRoot?: string;
   dependencyReadiness?: 'done' | 'accepted';
   projectTaskScope?: boolean;
+  /** PIL-D17 role supplied by the authenticated host: owner (default, own cards), member (project read, own writes, others masked), admin (all). */
+  access?: { role: TaskAccessRole };
   clock?: () => Date | string;
   idGenerator?: () => string;
   authorizedCommands?: string[];
@@ -252,6 +261,8 @@ export const BUILTIN_WORKFLOW_VERSION: '2.0.0';
 export const TASK_EVENT_SCHEMA: 'task-event/1';
 export const PRIVATE_PLAN_IMPORT_REF_KIND: 'aikido-legacy-plan-sha256';
 export const TASK_RESULT_STATUSES: readonly TaskResultStatus[];
+export type TaskAccessRole = "owner" | "member" | "admin";
+export const TASK_ACCESS_ROLES: readonly TaskAccessRole[];
 export const TASK_STATES: readonly TaskState[];
 export const EXECUTION_STATES: readonly ExecutionState[];
 export const SCHEDULE_STATUSES: readonly ScheduleStatus[];

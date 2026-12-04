@@ -12,6 +12,7 @@ import { WORKFLOW_SCHEMA, validateWorkflow, workflowGraph, hostHooks } from './w
 export * from './workflow.mjs';
 export const TASK_EVENT_SCHEMA = 'task-event/1';
 export const PRIVATE_PLAN_IMPORT_REF_KIND = 'aikido-legacy-plan-sha256';
+export const TASK_ACCESS_ROLES = Object.freeze(['owner', 'member', 'admin']);
 export const TASK_RESULT_STATUSES = Object.freeze(['ok', 'partial', 'blocked', 'error']);
 export const TASK_STATES = Object.freeze(['backlog', 'ready', 'running', 'waiting', 'review', 'done', 'cancelled']);
 export const EXECUTION_STATES = Object.freeze(['queued', 'running', 'idle', 'interrupted', 'closed']);
@@ -501,6 +502,7 @@ export class TaskStore {
   constructor({
     workspacePath, actor, storeRoot, clock = () => new Date(), idGenerator = randomUUID,
     hookRegistry = [], authorizedCommands = [], lockStaleCheck, dependencyReadiness = 'done', projectTaskScope = false,
+    access = { role: 'owner' },
   } = {}) {
     if (typeof workspacePath !== 'string' || !isAbsolute(workspacePath)) fail('validation', 'workspacePath must be absolute');
     if (!['done', 'accepted'].includes(dependencyReadiness)) {
@@ -521,6 +523,15 @@ export class TaskStore {
     this.idGenerator = idGenerator;
     this.dependencyReadiness = dependencyReadiness;
     this.projectTaskScope = projectTaskScope;
+    // PIL-D17: the authenticated host supplies the actor's project role. owner = former owner-only access; member =
+    // reads every card of the project (others' prompt and raw result masked) and writes its own; admin = all.
+    if (!access || typeof access !== 'object' || !TASK_ACCESS_ROLES.includes(access.role)) {
+      fail('validation', `access.role must be ${TASK_ACCESS_ROLES.join('|')}`);
+    }
+    if (access.role !== 'owner' && (this.actor.type !== 'human' || !this.actor.scope?.projectId)) {
+      fail('validation', 'member and admin access require a human actor with a projectId');
+    }
+    this.access = { role: access.role };
     this.limits = { ...DEFAULT_LIMITS };
     this.authorizedCommands = new Set(authorizedCommands);
     if (!Array.isArray(hookRegistry) || hookRegistry.length) {
@@ -850,42 +861,100 @@ export class TaskStore {
     }
   }
 
-  assertTaskOwner(task) {
-    if (task.ownerId !== this.actor.id && this.actor.type !== 'service') fail('unauthorized', 'Actor does not own this task');
-    if (task.workspaceId !== this.workspaceId) fail('scope_mismatch', 'Task belongs to another workspace');
+  /** Project-wide roles and projectTaskScope ignore the conversation: the card keeps it as originSessionId. */
+  projectWide() {
+    return this.actor.type === 'human' && (this.projectTaskScope || this.access.role !== 'owner');
+  }
+
+  /** member/admin roles only: plans stay session-scoped under projectTaskScope. */
+  projectRole() {
+    return this.actor.type === 'human' && this.access.role !== 'owner';
+  }
+
+  taskReadable(task) {
+    if (task.workspaceId !== this.workspaceId) return 'scope_mismatch';
     for (const [key, value] of Object.entries(this.actor.scope ?? {})) {
-      if (key === 'sessionId' && this.projectTaskScope && this.actor.type === 'human') continue;
-      if (task.scope?.[key] !== value) fail('scope_mismatch', `Task belongs to another ${key}`);
+      if (key === 'sessionId' && this.projectWide()) continue;
+      if (task.scope?.[key] !== value) return 'scope_mismatch';
     }
+    if (this.access.role === 'owner' && task.ownerId !== this.actor.id && this.actor.type !== 'service') return 'unauthorized';
+    return null;
+  }
+
+  assertTaskReadable(task) {
+    const refused = this.taskReadable(task);
+    if (refused === 'scope_mismatch') fail('scope_mismatch', 'Task belongs to another workspace or scope');
+    if (refused) fail('unauthorized', 'Actor cannot read this task');
+  }
+
+  /** Write check: readable, then own card unless admin (service actors keep their conversation scope). */
+  assertTaskOwner(task) {
+    this.assertTaskReadable(task);
+    if (task.ownerId !== this.actor.id && this.actor.type !== 'service' && this.access.role !== 'admin') {
+      fail('unauthorized', 'Actor does not own this task');
+    }
+  }
+
+  /** Card as shown to the actor: a member gets others' cards without prompt, context or raw result (PIL-D21). */
+  view(task) {
+    const value = clone(task);
+    if (this.access.role !== 'member' || task.ownerId === this.actor.id) return value;
+    value.prompt = '';
+    value.inputRefs = [];
+    value.desiredAssignment = null;
+    delete value.lateResults;
+    if (value.result) {
+      value.result = { status: value.result.status, ...(typeof value.result.summary === 'string' ? { summary: value.result.summary } : {}),
+        attemptId: value.result.attemptId, recordedAt: value.result.recordedAt };
+    }
+    value.masked = true;
+    return value;
+  }
+
+  requireReadableTask(id) {
+    const task = this.tasks.get(safeId(id, 'task id'));
+    if (!task) fail('not_found', `Task not found: ${id}`);
+    this.assertTaskReadable(task);
+    return task;
+  }
+
+  /** Next short number of the actor's project (purged cards keep theirs in the tombstone). */
+  nextTaskNumber() {
+    const project = this.actor.scope?.projectId;
+    let max = 0;
+    for (const item of [...this.tasks.values(), ...this.tombstones.values()]) {
+      const itemProject = item.scope ? item.scope.projectId : item.projectId;
+      if (item.workspaceId === this.workspaceId && itemProject === project && Number.isSafeInteger(item.number)) max = Math.max(max, item.number);
+    }
+    return max + 1;
   }
 
   getTask(id) {
     safeId(id, 'task id');
     const task = this.tasks.get(id);
-    if (task) this.assertTaskOwner(task);
-    return task ? clone(task) : null;
+    if (task) this.assertTaskReadable(task);
+    return task ? this.view(task) : null;
   }
 
   isTaskPurged(id) {
     safeId(id, 'task id');
     const tombstone = this.tombstones.get(id);
     return Boolean(tombstone && tombstone.workspaceId === this.workspaceId &&
-      (this.actor.type === 'service' ||
+      (this.actor.type === 'service' || this.access.role !== 'owner' ||
         tombstone.ownerIdHash === createHash('sha256').update(this.actor.id).digest('hex')));
   }
 
   listTasks(filter = {}) {
     return [...this.tasks.values()]
-      .filter((task) => (this.actor.type === 'service' || task.ownerId === this.actor.id)
-        && Object.entries(this.actor.scope ?? {}).every(([key, value]) =>
-          (key === 'sessionId' && this.projectTaskScope && this.actor.type === 'human') || task.scope?.[key] === value))
+      .filter((task) => this.taskReadable(task) === null)
+      .filter((task) => !filter.writable || task.ownerId === this.actor.id || this.actor.type === 'service' || this.access.role === 'admin')
       .filter((task) => !filter.state || task.state === filter.state)
       .filter((task) => !filter.backlogId || task.backlogId === filter.backlogId)
       .filter((task) => !filter.workflowId || task.workflowId === filter.workflowId)
       .filter((task) => !filter.planId || task.planId === filter.planId)
       .filter((task) => filter.archived === undefined || Boolean(task.archivedAt) === Boolean(filter.archived))
       .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0) || a.order - b.order || a.id.localeCompare(b.id))
-      .map(clone);
+      .map((task) => this.view(task));
   }
 
   createTask(input, options = {}) {
@@ -896,8 +965,8 @@ export class TaskStore {
     const value = validateTaskInput(input);
     const id = safeId(input.id ?? this.idGenerator(), 'task id');
     if (this.tasks.has(id) || this.tombstones.has(id)) fail('duplicate_id', `Task id already exists: ${id}`);
-    if (value.parentId) this.requireTask(value.parentId);
-    for (const relation of [...value.dependsOn, ...value.relatedTo]) this.requireTask(relation);
+    if (value.parentId) this.requireReadableTask(value.parentId);
+    for (const relation of [...value.dependsOn, ...value.relatedTo]) this.requireReadableTask(relation);
     const workflow = value.workflowId
       ? this.getWorkflow(value.workflowId, value.workflowVersion)
       : suppressDefaultWorkflow ? null : this.getWorkflow('automatic', BUILTIN_WORKFLOW_VERSION);
@@ -912,6 +981,8 @@ export class TaskStore {
       workspaceId: this.workspaceId,
       ownerId: this.actor.id,
       scope: buildActorScope(this.actor, this.workspaceId),
+      number: this.nextTaskNumber(),
+      originSessionId: this.actor.scope?.sessionId ?? null,
       revision: 1,
       createdAt: now,
       updatedAt: now,
@@ -984,7 +1055,7 @@ export class TaskStore {
     const current = this.requireTask(safeId(id, 'task id'));
     this.assertExpectedRevision(current, expectedRevision);
     if (!patch || typeof patch !== 'object' || Array.isArray(patch)) fail('validation', 'patch must be an object');
-    const allowed = new Set(['title', 'summary', 'prompt', 'inputRefs', 'labels', 'priority', 'acceptanceCriteria', 'dueAt', 'notBefore', 'scheduledAt', 'timezone', 'desiredAssignment', 'retryPolicy']);
+    const allowed = new Set(['title', 'summary', 'prompt', 'inputRefs', 'labels', 'priority', 'acceptanceCriteria', 'dueAt', 'notBefore', 'scheduledAt', 'timezone', 'desiredAssignment', 'retryPolicy', 'order', 'backlogId']);
     for (const key of Object.keys(patch)) if (!allowed.has(key)) fail('validation', `Task field is not editable: ${key}`);
     const next = clone(current);
     if ('title' in patch) {
@@ -1024,6 +1095,11 @@ export class TaskStore {
           .filter(([criterion]) => next.acceptanceCriteria.includes(criterion)));
       }
     }
+    if ('order' in patch) {
+      if (!Number.isFinite(patch.order)) fail('validation', 'order must be a finite number');
+      next.order = patch.order;
+    }
+    if ('backlogId' in patch) next.backlogId = safeId(patch.backlogId, 'backlogId');
     for (const field of ['dueAt', 'notBefore', 'scheduledAt']) if (field in patch) next[field] = parseTime(patch[field], field);
     if ('timezone' in patch) next.timezone = patch.timezone === null ? null : validateTimezone(patch.timezone);
     for (const field of ['desiredAssignment', 'retryPolicy']) if (field in patch) next[field] = clone(patch[field]);
@@ -1043,17 +1119,17 @@ export class TaskStore {
     const next = clone(current);
     if ('parentId' in links) {
       next.parentId = links.parentId === null ? null : safeId(links.parentId, 'parentId');
-      if (next.parentId) this.requireTask(next.parentId);
+      if (next.parentId) this.requireReadableTask(next.parentId);
     }
     if ('dependsOn' in links) {
       if (!Array.isArray(links.dependsOn)) fail('validation', 'dependsOn must be an array');
       next.dependsOn = [...new Set(links.dependsOn.map((value) => safeId(value, 'dependsOn id')))];
-      for (const dependency of next.dependsOn) this.requireTask(dependency);
+      for (const dependency of next.dependsOn) this.requireReadableTask(dependency);
     }
     if ('relatedTo' in links) {
       if (!Array.isArray(links.relatedTo)) fail('validation', 'relatedTo must be an array');
       next.relatedTo = [...new Set(links.relatedTo.map((value) => safeId(value, 'relatedTo id')))];
-      for (const related of next.relatedTo) this.requireTask(related);
+      for (const related of next.relatedTo) this.requireReadableTask(related);
       if (next.relatedTo.includes(id)) fail('validation', 'A task cannot be related to itself');
     }
     if (canonicalJson(next) === canonicalJson(current)) return clone(current);
@@ -1273,7 +1349,7 @@ export class TaskStore {
     }
     const value = validateTaskInput(input);
     if (value.parentId) this.requireTask(value.parentId);
-    for (const dep of value.dependsOn) this.requireTask(dep);
+    for (const dep of value.dependsOn) this.requireReadableTask(dep);
     const id = safeId(input.id ?? this.idGenerator(), 'task id');
     if (this.tasks.has(id) || this.tombstones.has(id)) fail('duplicate_id', `Task id already exists: ${id}`);
     const workflow = value.workflowId ? this.getWorkflow(value.workflowId, value.workflowVersion) : null;
@@ -1288,6 +1364,7 @@ export class TaskStore {
     const task = {
       schemaVersion: TASK_CARD_SCHEMA, id, workspaceId: this.workspaceId, ownerId: this.actor.id,
       scope: buildActorScope(this.actor, this.workspaceId),
+      number: this.nextTaskNumber(), originSessionId: this.actor.scope?.sessionId ?? null,
       revision: 1, createdAt: now, updatedAt: now, state: 'ready', executionStatus: 'queued',
       backlogId: value.backlogId ?? 'default', order: this.tasks.size, title: value.title,
       summary: value.summary ?? '', labels: value.labels, priority: value.priority ?? 0,
@@ -1782,16 +1859,20 @@ export class TaskStore {
 
   listPlans() {
     return [...this.plans.values()]
-      .filter((plan) => (this.actor.type === 'service' || plan.ownerId === this.actor.id)
-        && Object.entries(this.actor.scope ?? {}).every(([key, value]) => plan.scope?.[key] === value))
+      .filter((plan) => (this.actor.type === 'service' || plan.ownerId === this.actor.id || this.access.role === 'admin')
+        && Object.entries(this.actor.scope ?? {}).every(([key, value]) =>
+          (key === 'sessionId' && this.projectRole()) || plan.scope?.[key] === value))
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
       .map(clone);
   }
 
   assertPlanOwner(plan) {
-    if (plan.ownerId !== this.actor.id && this.actor.type !== 'service') fail('unauthorized', 'Actor does not own this plan');
+    if (plan.ownerId !== this.actor.id && this.actor.type !== 'service' && this.access.role !== 'admin') {
+      fail('unauthorized', 'Actor does not own this plan');
+    }
     if (plan.workspaceId !== this.workspaceId) fail('scope_mismatch', 'Plan belongs to another workspace');
     for (const [key, value] of Object.entries(this.actor.scope ?? {})) {
+      if (key === 'sessionId' && this.projectRole()) continue;
       if (plan.scope?.[key] !== value) fail('scope_mismatch', `Plan belongs to another ${key}`);
     }
   }
@@ -1820,6 +1901,7 @@ export class TaskStore {
     if (!workflow || workflow.sha256 !== ref.sha256) fail('workflow_snapshot', 'Plan workflow snapshot is missing or changed');
     const ids = new Map(plan.tasks.map((item) => [item.key, safeId(this.idGenerator(), 'task id')]));
     const now = normalizeClock(this.clock);
+    const firstNumber = this.nextTaskNumber();
     const tasks = plan.tasks.map((item, index) => {
       const dependencies = (item.dependsOn ?? []).map((key) => ids.get(key));
       const taskInput = validateTaskInput({
@@ -1844,6 +1926,8 @@ export class TaskStore {
         workspaceId: this.workspaceId,
         ownerId: this.actor.id,
         scope: buildActorScope(this.actor, this.workspaceId),
+        number: firstNumber + index,
+        originSessionId: this.actor.scope?.sessionId ?? null,
         revision: 1,
         createdAt: now,
         updatedAt: now,
@@ -1901,7 +1985,7 @@ export class TaskStore {
     if (dryRun !== true) fail('dispatcher_unavailable', 'AI-KIDO only previews due tasks; an authenticated host must dispatch them');
     const instant = parseTime(now, 'now', { required: true });
     const nowMs = Date.parse(instant);
-    const due = this.listTasks().filter((task) => task.scheduledAt && Date.parse(task.scheduledAt) <= nowMs);
+    const due = this.listTasks({ writable: true }).filter((task) => task.scheduledAt && Date.parse(task.scheduledAt) <= nowMs);
     const eligible = [];
     const blocked = [];
     const missed = [];
@@ -2099,7 +2183,7 @@ export class TaskStore {
   }
 
   previewPurge(filter = {}) {
-    const candidates = this.listTasks({ archived: true }).filter((task) => {
+    const candidates = this.listTasks({ archived: true, writable: true }).filter((task) => {
       if (filter.taskId && task.id !== filter.taskId) return false;
       if (filter.before && Date.parse(task.archivedAt) >= Date.parse(parseTime(filter.before, 'before', { required: true }))) return false;
       if (filter.workflowId && task.workflowId !== filter.workflowId) return false;
@@ -2162,6 +2246,7 @@ export class TaskStore {
         taskId: task.id,
         workspaceId: this.workspaceId,
         ownerIdHash: createHash('sha256').update(task.ownerId).digest('hex'),
+        ...(Number.isSafeInteger(task.number) ? { number: task.number, projectId: task.scope?.projectId } : {}),
         purgedAt: normalizeClock(this.clock),
         revision: incrementRevision(task.revision),
       };

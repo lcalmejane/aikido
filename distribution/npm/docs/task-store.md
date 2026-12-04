@@ -36,6 +36,18 @@ Memory Bank, Kimono, RAG, shared exports and model/tool output.
   other sessions of the same project. It requires `actor.scope.projectId`,
   preserves each task's original session, and does not widen service, plan,
   other-owner or other-project access. The default remains session-scoped.
+- `access: { role }` carries the project role decided by the authenticated
+  host (PIL-D17). `owner` (default) keeps the rules above. `member` reads
+  every card and plan of its project across conversations, writes only its
+  own cards, and sees other people's cards masked (`masked: true`: empty
+  prompt and inputRefs, result reduced to status and summary). `admin` reads
+  and writes every card and plan of the project; events keep the real actor.
+  Both roles require a human actor with `scope.projectId`; workspace, tenant
+  and project isolation never widen. Linking to a readable card (parent,
+  dependency, related) is a read and changes only the downstream card.
+- Cards carry a short per-project `number` (also for plan instantiation and
+  dispatched children) and `originSessionId`; `updateTask` accepts `order`
+  and `backlogId` to reorder or move a card between backlogs.
 - Results (`ok`, `partial`, `blocked`, `error`) are separate from acceptance.
   Results move a task to review or waiting, never to accepted or done.
   `acceptTask` records an explicit authorized decision; `done` is a further
