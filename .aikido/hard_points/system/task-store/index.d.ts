@@ -20,6 +20,31 @@ export type ScheduleRegistration = {
   requestedAt: string | null;
   acknowledgedAt: string | null;
 };
+/**
+ * PIL-40 conditional predecessor (replaces `dependsOn` on cards). Without `until`: `integrated` when the upstream produced an
+ * integration and the successor reads its files (`touches` overlap or unknown), else `accepted`. Default kind: order.
+ */
+export type PredecessorCondition = 'accepted' | 'integrated' | 'finished' | 'failed' | 'cancelled';
+export type TaskPredecessor = {
+  taskId: string;
+  until?: PredecessorCondition;
+  /** Seconds after the event before the condition is met. */
+  delay?: number;
+  kind?: 'order' | 'resource' | 'information';
+  origin?: 'manual' | 'proposed' | 'plan';
+  reason?: string;
+};
+export type TaskPredecessors = { join: 'all' | 'any'; items: TaskPredecessor[] };
+export type PredecessorChoice = 'unlink' | 'retry' | 'cancel';
+export type PredecessorStatus = {
+  join: 'all' | 'any';
+  satisfied: boolean;
+  items: Array<{ taskId: string; until: PredecessorCondition; kind: string; state: 'met' | 'waiting' | 'delayed' | 'impossible';
+    wakeAt?: string; reason?: string; detail?: string; choices?: PredecessorChoice[] }>;
+  blockers: string[];
+  impossible: Array<{ taskId: string; until: string; reason: string; detail: string; choices: PredecessorChoice[] }>;
+  wakeAt?: string;
+};
 export type TaskCardInput = {
   id?: string;
   title: string;
@@ -33,7 +58,9 @@ export type TaskCardInput = {
   state?: 'backlog' | 'ready';
   executionStatus?: ExecutionState;
   parentId?: string | null;
-  dependsOn?: string[];
+  predecessors?: TaskPredecessors;
+  /** Planned paths, relative to the project. */
+  touches?: string[];
   relatedTo?: string[];
   workflowId?: string;
   workflowVersion?: string;
@@ -91,7 +118,10 @@ export type TaskCard = {
   summary: string;
   prompt: string;
   parentId: string | null;
-  dependsOn: string[];
+  predecessors: TaskPredecessors;
+  touches?: string[];
+  /** Integration outcome recorded after an accepted run (PIL-39, read by `until: integrated`). */
+  integration?: { state: string; detail?: string; recordedAt: string };
   relatedTo: string[];
   workflowId: string | null;
   workflowVersion: string | null;
@@ -169,7 +199,6 @@ export type TaskStoreOptions = {
   workspacePath: string;
   actor: TaskActor;
   storeRoot?: string;
-  dependencyReadiness?: 'done' | 'accepted';
   projectTaskScope?: boolean;
   /** PIL-D17 role supplied by the authenticated host: owner (default, own cards), member (project read, own writes, others masked), admin (all). */
   access?: { role: TaskAccessRole };
@@ -188,7 +217,11 @@ export class TaskStore {
   readonly storeRoot: string;
   readonly actor: TaskActor;
   getTask(id: string): TaskCard | null;
-  blockingDependencies(task: Pick<TaskCard, 'dependsOn'>): string[];
+  blockingDependencies(task: { predecessors?: TaskPredecessors; touches?: string[] }): string[];
+  predecessorStatus(task: { predecessors?: TaskPredecessors; touches?: string[] }): PredecessorStatus;
+  linkPredecessor(id: string, predecessor: TaskPredecessor, options: { expectedRevision: number }): TaskCard;
+  unlinkPredecessor(id: string, predecessorId: string, options: { expectedRevision: number }): TaskCard;
+  recordIntegration(id: string, integration: { state: string; detail?: string }, options: { expectedRevision: number }): TaskCard;
   isTaskPurged(id: string): boolean;
   listTasks(filter?: Record<string, unknown>): TaskCard[];
   createTask(input: TaskCardInput, options?: Record<string, unknown>): TaskCard;
@@ -264,6 +297,8 @@ export const TASK_RESULT_STATUSES: readonly TaskResultStatus[];
 export type TaskAccessRole = "owner" | "member" | "admin";
 export const TASK_ACCESS_ROLES: readonly TaskAccessRole[];
 export const TASK_STATES: readonly TaskState[];
+export const PREDECESSOR_CONDITIONS: readonly PredecessorCondition[];
+export const PREDECESSOR_KINDS: readonly ('order' | 'resource' | 'information')[];
 export const EXECUTION_STATES: readonly ExecutionState[];
 export const SCHEDULE_STATUSES: readonly ScheduleStatus[];
 export const HOOK_COMMAND_TYPES: readonly string[];

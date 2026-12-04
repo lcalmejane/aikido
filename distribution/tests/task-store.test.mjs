@@ -645,8 +645,8 @@ test('project task scope permits an owner across sessions without widening servi
   const second = open({ actor: secondActor, projectTaskScope: true });
   assert.equal(second.getTask(created.id).id, created.id);
   assert.deepEqual(second.listTasks().map(task => task.id), [created.id]);
-  const dependent = second.createTask({ id: 'second-session', title: 'second', dependsOn: [created.id] });
-  assert.deepEqual(dependent.dependsOn, [created.id]);
+  const dependent = second.createTask({ id: 'second-session', title: 'second', predecessors: { join: 'all', items: [{ taskId: created.id }] } });
+  assert.deepEqual(dependent.predecessors.items, [{ taskId: created.id }]);
   assert.equal(dependent.scope.sessionId, 'session-b');
   second.close();
   const service = open({ actor: { ...secondActor, type: 'service' }, projectTaskScope: true });
@@ -703,51 +703,36 @@ test('dependency and parent graphs reject cycles and block dependent or parent c
   store.close();
 });
 
-test('accepted dependencies can unblock work only when explicitly configured', () => {
-  const acceptDependency = (store, id) => {
-    const dependency = store.createTask({ id, title: 'Dependency', state: 'ready' });
-    const attempt = store.startAttempt(dependency.id, null, { expectedRevision: dependency.revision });
-    const running = store.markAttemptStarted(dependency.id, attempt.attempt.id, {
-      expectedRevision: attempt.task.revision,
-    });
-    const review = store.recordAttemptResult(dependency.id, running.attempt.id, { status: 'ok' }).task;
-    return store.acceptTask(dependency.id, { accepted: true }, { expectedRevision: review.revision });
-  };
-
-  const defaults = harness('dependency-policy-default').open();
-  const completedOnly = acceptDependency(defaults, 'default-dependency');
-  assert.equal(completedOnly.state, 'review');
-  const blocked = defaults.createTask({
-    id: 'default-dependent', title: 'Default dependent', state: 'ready', dependsOn: [completedOnly.id],
+test('a predecessor unblocks work once accepted, by default and on dispatch', () => {
+  const store = harness('dependency-policy-default').open();
+  const dependency = store.createTask({ id: 'default-dependency', title: 'Dependency', state: 'ready' });
+  const blocked = store.createTask({
+    id: 'default-dependent', title: 'Default dependent', state: 'ready',
+    predecessors: { join: 'all', items: [{ taskId: dependency.id }] },
   });
-  assert.deepEqual(defaults.blockingDependencies(blocked), [completedOnly.id]);
-  assert.throws(() => defaults.startAttempt(blocked.id, null, { expectedRevision: blocked.revision }), {
+  assert.deepEqual(store.blockingDependencies(blocked), [dependency.id]);
+  assert.throws(() => store.startAttempt(blocked.id, null, { expectedRevision: blocked.revision }), {
     code: 'dependency_blocked',
   });
-  assert.throws(() => defaults.prepareDispatch({
-    taskInput: { id: 'default-dispatch', title: 'Default dispatch', dependsOn: [completedOnly.id] },
-    idempotencyKey: 'default-dispatch-key',
+  assert.throws(() => store.prepareDispatch({
+    taskInput: { id: 'blocked-dispatch', title: 'Blocked dispatch', predecessors: { join: 'all', items: [{ taskId: dependency.id }] } },
+    idempotencyKey: 'blocked-dispatch-key',
   }), { code: 'dependency_blocked' });
-  defaults.close();
-
-  const optedIn = harness('dependency-policy-accepted').open({ dependencyReadiness: 'accepted' });
-  const accepted = acceptDependency(optedIn, 'accepted-dependency');
+  const attempt = store.startAttempt(dependency.id, null, { expectedRevision: dependency.revision });
+  const running = store.markAttemptStarted(dependency.id, attempt.attempt.id, { expectedRevision: attempt.task.revision });
+  const review = store.recordAttemptResult(dependency.id, running.attempt.id, { status: 'ok' }).task;
+  const accepted = store.acceptTask(dependency.id, { accepted: true }, { expectedRevision: review.revision });
   assert.equal(accepted.state, 'review');
-  const ready = optedIn.createTask({
-    id: 'accepted-dependent', title: 'Accepted dependent', state: 'ready', dependsOn: [accepted.id],
-  });
-  assert.deepEqual(optedIn.blockingDependencies(ready), []);
-  const attempt = optedIn.startAttempt(ready.id, null, { expectedRevision: ready.revision });
-  assert.equal(attempt.task.attemptCount, 1);
-  assert.equal(optedIn.markAttemptStarted(ready.id, attempt.attempt.id, {
-    expectedRevision: attempt.task.revision,
-  }).task.state, 'running');
-  const dispatch = optedIn.prepareDispatch({
-    taskInput: { id: 'accepted-dispatch', title: 'Accepted dispatch', dependsOn: [accepted.id] },
+  const ready = store.getTask(blocked.id);
+  assert.deepEqual(store.blockingDependencies(ready), []);
+  const started = store.startAttempt(ready.id, null, { expectedRevision: ready.revision });
+  assert.equal(started.task.attemptCount, 1);
+  const dispatch = store.prepareDispatch({
+    taskInput: { id: 'accepted-dispatch', title: 'Accepted dispatch', predecessors: { join: 'all', items: [{ taskId: dependency.id }] } },
     idempotencyKey: 'accepted-dispatch-key',
   });
   assert.equal(dispatch.task.id, 'accepted-dispatch');
-  optedIn.close();
+  store.close();
 });
 
 test('completion requires criteria verification in addition to result and acceptance', () => {
@@ -856,7 +841,7 @@ test('workflow validation, immutable snapshots, and repeatable plan instantiatio
   const instance = store.instantiatePlan(plan.id);
   assert.equal(instance.tasks.length, 2);
   assert.equal(instance.tasks[1].parentId, instance.tasks[0].id);
-  assert.deepEqual(instance.tasks[1].dependsOn, [instance.tasks[0].id]);
+  assert.deepEqual(instance.tasks[1].predecessors.items, [{ taskId: instance.tasks[0].id, origin: 'plan' }]);
   assert.deepEqual(store.instantiatePlan(plan.id).tasks.map((task) => task.id), instance.tasks.map((task) => task.id));
   assert.throws(() => store.registerWorkflow({
     schemaVersion: 'workflow/2',
@@ -1438,8 +1423,8 @@ test('PIL-06: role-based project cards, masked member view, short numbers and ba
   assert.ok(!JSON.stringify(b.listTasks()).includes('secret prompt'));
   assert.deepEqual(b.listTasks().map((task) => task.number), [1, 2]);
   assert.throws(() => b.updateTask(first.id, { title: 'hijack' }, { expectedRevision: seen.revision }), { code: 'unauthorized' });
-  const linked = b.createTask({ id: 'pil06-b1', title: 'B1', dependsOn: [first.id] });
-  assert.deepEqual(linked.dependsOn, [first.id], 'a link to another person card is a read');
+  const linked = b.createTask({ id: 'pil06-b1', title: 'B1', predecessors: { join: 'all', items: [{ taskId: first.id }] } });
+  assert.deepEqual(linked.predecessors.items, [{ taskId: first.id }], 'a link to another person card is a read');
   assert.equal(linked.number, 3);
   assert.equal(b.getTask(first.id).revision, seen.revision, 'only the downstream card changes');
   b.close();
@@ -1480,7 +1465,7 @@ test('PIL-06: a backlog plan is imported then instantiated without launch, numbe
     const { tasks } = store.instantiatePlan(plan.id);
     assert.deepEqual(tasks.map((task) => [task.number, task.state, task.executionStatus, task.attemptCount]),
       [[1, 'backlog', 'idle', 0], [2, 'backlog', 'idle', 0]]);
-    assert.deepEqual(tasks[1].dependsOn, [tasks[0].id]);
+    assert.deepEqual(tasks[1].predecessors.items, [{ taskId: tasks[0].id, origin: 'plan' }]);
     assert.equal(tasks[0].originSessionId, 's1');
   } finally { store.close(); }
 });

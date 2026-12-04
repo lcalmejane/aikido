@@ -346,17 +346,27 @@ function workflowDefaults(id, version) {
   return BUILTIN_WORKFLOWS.find((workflow) => workflow.id === id && (!version || workflow.version === version));
 }
 
-function dependencyGraph(tasks) {
+const predecessorIds = (task) => (task.predecessors?.items ?? []).map((item) => item.taskId);
+// task-plan/1 keeps `dependsOn` as plan keys; instantiated cards receive them as predecessors with origin `plan`.
+const planGraphNode = (item) => ({ id: item.key, parentId: item.parentKey ?? null,
+  predecessors: { items: (item.dependsOn ?? []).map((taskId) => ({ taskId })) } });
+
+/** Cycle check over every predecessor link (information included, whatever the condition) and parents. */
+function dependencyGraph(tasks, startId) {
   const byId = new Map(tasks.map((task) => [task.id, task]));
-  const visiting = new Set();
+  const stack = [];
   const visited = new Set();
   function visit(id) {
-    if (visiting.has(id)) fail('cycle', `Task dependency cycle detected at ${id}`);
+    const at = stack.indexOf(id);
+    if (at >= 0) {
+      const path = [...stack.slice(at), id];
+      fail('cycle', `Task dependency cycle: ${path.join(' → ')}`, { path });
+    }
     if (visited.has(id)) return;
-    visiting.add(id);
+    stack.push(id);
     const task = byId.get(id);
     if (!task) fail('validation', `Unknown task reference: ${id}`);
-    for (const dependency of task.dependsOn ?? []) {
+    for (const dependency of predecessorIds(task)) {
       if (!byId.has(dependency)) fail('validation', `Unknown dependency ${dependency} for ${id}`);
       visit(dependency);
     }
@@ -364,21 +374,96 @@ function dependencyGraph(tasks) {
       if (!byId.has(task.parentId)) fail('validation', `Unknown parent ${task.parentId} for ${id}`);
       visit(task.parentId);
     }
-    visiting.delete(id);
+    stack.pop();
     visited.add(id);
   }
+  if (startId && byId.has(startId)) visit(startId);
   for (const id of byId.keys()) visit(id);
   return byId;
 }
+
+// PIL-40: conditional predecessors (donnees-api § 2) replace `dependsOn` on cards; task-plan/1 keeps key lists.
+export const PREDECESSOR_CONDITIONS = Object.freeze(['accepted', 'integrated', 'finished', 'failed', 'cancelled']);
+export const PREDECESSOR_KINDS = Object.freeze(['order', 'resource', 'information']);
+const PREDECESSOR_ORIGINS = ['manual', 'proposed', 'plan'];
+const INTEGRATION_STATES = ['integrated', 'proposed', 'branch', 'conflict', 'refused', 'unchanged', 'partial'];
+const MAX_PREDECESSOR_DELAY = 366 * 24 * 3600;
+
+function validatePredecessorItem(item) {
+  if (!item || typeof item !== 'object' || Array.isArray(item)) fail('validation', 'predecessor must be an object');
+  const allowed = new Set(['taskId', 'until', 'delay', 'kind', 'origin', 'reason']);
+  for (const key of Object.keys(item)) if (!allowed.has(key)) fail('validation', `Unknown predecessor field: ${key}`);
+  const value = { taskId: safeId(item.taskId, 'predecessor taskId') };
+  if (item.until !== undefined) {
+    if (!PREDECESSOR_CONDITIONS.includes(item.until)) fail('validation', `predecessor until must be ${PREDECESSOR_CONDITIONS.join('|')}`);
+    value.until = item.until;
+  }
+  if (item.delay !== undefined) {
+    if (!Number.isInteger(item.delay) || item.delay < 0 || item.delay > MAX_PREDECESSOR_DELAY) {
+      fail('validation', `predecessor delay must be whole seconds in 0..${MAX_PREDECESSOR_DELAY}`);
+    }
+    value.delay = item.delay;
+  }
+  if (item.kind !== undefined) {
+    if (!PREDECESSOR_KINDS.includes(item.kind)) fail('validation', `predecessor kind must be ${PREDECESSOR_KINDS.join('|')}`);
+    value.kind = item.kind;
+  }
+  if (item.origin !== undefined) {
+    if (!PREDECESSOR_ORIGINS.includes(item.origin)) fail('validation', `predecessor origin must be ${PREDECESSOR_ORIGINS.join('|')}`);
+    value.origin = item.origin;
+  }
+  if (item.reason !== undefined) {
+    if (typeof item.reason !== 'string' || item.reason.length > 1000) fail('validation', 'predecessor reason must be a string of 1000 characters at most');
+    value.reason = item.reason;
+  }
+  return value;
+}
+
+function validatePredecessors(input) {
+  if (input === undefined) return { join: 'all', items: [] };
+  if (!input || typeof input !== 'object' || Array.isArray(input)) fail('validation', 'predecessors must be an object');
+  for (const key of Object.keys(input)) if (!['join', 'items'].includes(key)) fail('validation', `Unknown predecessors field: ${key}`);
+  const join = input.join ?? 'all';
+  if (!['all', 'any'].includes(join)) fail('validation', 'predecessors join must be all|any');
+  if (!Array.isArray(input.items) || input.items.length > 128) fail('validation', 'predecessors items must be an array of 128 items at most');
+  const items = input.items.map(validatePredecessorItem);
+  const ids = items.map((item) => item.taskId);
+  if (new Set(ids).size !== ids.length) fail('validation', 'predecessors items must name each task once');
+  return { join, items };
+}
+
+/** Planned paths of a card (relative, POSIX); same normalisation as the Core Agent write keys. */
+function validateTouches(input) {
+  if (input === undefined) return undefined;
+  if (!Array.isArray(input) || input.length > 256) fail('validation', 'touches must be an array of 256 paths at most');
+  const paths = input.map((item) => {
+    if (typeof item !== 'string' || !item.trim() || item.length > 1024) fail('validation', 'touches must contain non-empty paths');
+    const path = item.trim().replace(/\\/g, '/').replace(/^\.\/+/, '').replace(/\/+$/, '');
+    if (!path || path.startsWith('/') || /^[A-Za-z]:/.test(path) || path.split('/').includes('..')) {
+      fail('validation', `touches path must stay inside the project: ${item}`);
+    }
+    return path;
+  });
+  return [...new Set(paths)].sort();
+}
+
+const touchesOverlap = (a, b) => a.some((left) => b.some((right) => left === right
+  || right.startsWith(`${left}/`) || left.startsWith(`${right}/`)));
+
+const timeOf = (value) => (value ? Date.parse(value) : NaN);
+const taskFailed = (task) => ['error', 'blocked'].includes(task.result?.status)
+  && !['running', 'review', 'done'].includes(task.state) && !['queued', 'running'].includes(task.executionStatus);
 
 function validateTaskInput(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) fail('validation', 'task input must be an object');
   if (typeof input.title !== 'string' || !input.title.trim()) fail('validation', 'title is required');
   const labels = input.labels ?? [];
   if (!Array.isArray(labels) || labels.some((label) => typeof label !== 'string')) fail('validation', 'labels must be strings');
-  const dependsOn = input.dependsOn ?? [];
+  if (input.dependsOn !== undefined) fail('validation', 'dependsOn is replaced by predecessors { join, items }');
   const relatedTo = input.relatedTo ?? [];
-  if (!Array.isArray(dependsOn) || !Array.isArray(relatedTo)) fail('validation', 'task links must be arrays');
+  if (!Array.isArray(relatedTo)) fail('validation', 'task links must be arrays');
+  const predecessors = validatePredecessors(input.predecessors);
+  const touches = validateTouches(input.touches);
   const acceptanceCriteria = input.acceptanceCriteria ?? [];
   if (!Array.isArray(acceptanceCriteria) || acceptanceCriteria.some((item) => typeof item !== 'string' || !item.trim())) {
     fail('validation', 'acceptanceCriteria must contain non-empty strings');
@@ -415,7 +500,8 @@ function validateTaskInput(input) {
     ...(Number.isInteger(input.priority) ? { priority: input.priority } : {}),
     ...(input.stepId ? { stepId: safeId(input.stepId, 'stepId') } : {}),
     ...(input.parentId ? { parentId: safeId(input.parentId, 'parentId') } : {}),
-    dependsOn: [...new Set(dependsOn.map((id) => safeId(id, 'dependsOn id')))],
+    predecessors,
+    ...(touches ? { touches } : {}),
     relatedTo: [...new Set(relatedTo.map((id) => safeId(id, 'relatedTo id')))],
     acceptanceCriteria: [...acceptanceCriteria],
     ...(workflowId ? { workflowId } : {}),
@@ -501,13 +587,10 @@ function validateBeforeHookResults(references, results) {
 export class TaskStore {
   constructor({
     workspacePath, actor, storeRoot, clock = () => new Date(), idGenerator = randomUUID,
-    hookRegistry = [], authorizedCommands = [], lockStaleCheck, dependencyReadiness = 'done', projectTaskScope = false,
+    hookRegistry = [], authorizedCommands = [], lockStaleCheck, projectTaskScope = false,
     access = { role: 'owner' },
   } = {}) {
     if (typeof workspacePath !== 'string' || !isAbsolute(workspacePath)) fail('validation', 'workspacePath must be absolute');
-    if (!['done', 'accepted'].includes(dependencyReadiness)) {
-      fail('validation', 'dependencyReadiness must be done or accepted');
-    }
     try {
       this.workspacePath = realpathSync(workspacePath);
     } catch (error) {
@@ -521,7 +604,6 @@ export class TaskStore {
     if (typeof clock !== 'function' || typeof idGenerator !== 'function') fail('validation', 'clock and idGenerator must be functions');
     this.clock = clock;
     this.idGenerator = idGenerator;
-    this.dependencyReadiness = dependencyReadiness;
     this.projectTaskScope = projectTaskScope;
     // PIL-D17: the authenticated host supplies the actor's project role. owner = former owner-only access; member =
     // reads every card of the project (others' prompt and raw result masked) and writes its own; admin = all.
@@ -966,7 +1048,7 @@ export class TaskStore {
     const id = safeId(input.id ?? this.idGenerator(), 'task id');
     if (this.tasks.has(id) || this.tombstones.has(id)) fail('duplicate_id', `Task id already exists: ${id}`);
     if (value.parentId) this.requireReadableTask(value.parentId);
-    for (const relation of [...value.dependsOn, ...value.relatedTo]) this.requireReadableTask(relation);
+    for (const relation of [...predecessorIds(value), ...value.relatedTo]) this.requireReadableTask(relation);
     const workflow = value.workflowId
       ? this.getWorkflow(value.workflowId, value.workflowVersion)
       : suppressDefaultWorkflow ? null : this.getWorkflow('automatic', BUILTIN_WORKFLOW_VERSION);
@@ -997,7 +1079,8 @@ export class TaskStore {
       labels: value.labels,
       priority: value.priority ?? 0,
       parentId: value.parentId ?? null,
-      dependsOn: value.dependsOn,
+      predecessors: value.predecessors,
+      ...(value.touches ? { touches: value.touches } : {}),
       relatedTo: value.relatedTo,
       workflowId: workflow?.id ?? value.workflowId ?? null,
       workflowVersion: workflow?.version ?? null,
@@ -1055,7 +1138,7 @@ export class TaskStore {
     const current = this.requireTask(safeId(id, 'task id'));
     this.assertExpectedRevision(current, expectedRevision);
     if (!patch || typeof patch !== 'object' || Array.isArray(patch)) fail('validation', 'patch must be an object');
-    const allowed = new Set(['title', 'summary', 'prompt', 'inputRefs', 'labels', 'priority', 'acceptanceCriteria', 'dueAt', 'notBefore', 'scheduledAt', 'timezone', 'desiredAssignment', 'retryPolicy', 'order', 'backlogId']);
+    const allowed = new Set(['title', 'summary', 'prompt', 'inputRefs', 'labels', 'priority', 'acceptanceCriteria', 'dueAt', 'notBefore', 'scheduledAt', 'timezone', 'desiredAssignment', 'retryPolicy', 'order', 'backlogId', 'touches']);
     for (const key of Object.keys(patch)) if (!allowed.has(key)) fail('validation', `Task field is not editable: ${key}`);
     const next = clone(current);
     if ('title' in patch) {
@@ -1100,6 +1183,10 @@ export class TaskStore {
       next.order = patch.order;
     }
     if ('backlogId' in patch) next.backlogId = safeId(patch.backlogId, 'backlogId');
+    if ('touches' in patch) {
+      const touches = patch.touches === null ? undefined : validateTouches(patch.touches);
+      if (touches) next.touches = touches; else delete next.touches;
+    }
     for (const field of ['dueAt', 'notBefore', 'scheduledAt']) if (field in patch) next[field] = parseTime(patch[field], field);
     if ('timezone' in patch) next.timezone = patch.timezone === null ? null : validateTimezone(patch.timezone);
     for (const field of ['desiredAssignment', 'retryPolicy']) if (field in patch) next[field] = clone(patch[field]);
@@ -1121,11 +1208,11 @@ export class TaskStore {
       next.parentId = links.parentId === null ? null : safeId(links.parentId, 'parentId');
       if (next.parentId) this.requireReadableTask(next.parentId);
     }
-    if ('dependsOn' in links) {
-      if (!Array.isArray(links.dependsOn)) fail('validation', 'dependsOn must be an array');
-      next.dependsOn = [...new Set(links.dependsOn.map((value) => safeId(value, 'dependsOn id')))];
-      for (const dependency of next.dependsOn) this.requireReadableTask(dependency);
+    if ('predecessors' in links) {
+      next.predecessors = validatePredecessors(links.predecessors);
+      for (const dependency of predecessorIds(next)) if (dependency !== id) this.requireReadableTask(dependency);
     }
+    if ('dependsOn' in links) fail('validation', 'dependsOn is replaced by predecessors { join, items }');
     if ('relatedTo' in links) {
       if (!Array.isArray(links.relatedTo)) fail('validation', 'relatedTo must be an array');
       next.relatedTo = [...new Set(links.relatedTo.map((value) => safeId(value, 'relatedTo id')))];
@@ -1134,12 +1221,134 @@ export class TaskStore {
     }
     if (canonicalJson(next) === canonicalJson(current)) return clone(current);
     const allTasks = [...this.tasks.values()].map((task) => task.id === id ? next : task);
-    dependencyGraph(allTasks);
+    dependencyGraph(allTasks, id);
     next.revision = incrementRevision(next.revision);
     next.updatedAt = normalizeClock(this.clock);
     this.appendEvent(this.makeEvent('task.updated', { task: next }));
     this.writeTaskProjection(next);
     return clone(next);
+  }
+
+  /** PIL-40 `link`: adds or replaces the condition on one predecessor of `id`; cycles are refused with their path. */
+  linkPredecessor(id, item, { expectedRevision } = {}) {
+    const current = this.requireTask(safeId(id, 'task id'));
+    this.assertExpectedRevision(current, expectedRevision);
+    const value = validatePredecessorItem(item);
+    if (value.taskId !== current.id) this.requireReadableTask(value.taskId);
+    const next = clone(current);
+    const items = [...(current.predecessors?.items ?? [])];
+    const at = items.findIndex((entry) => entry.taskId === value.taskId);
+    if (at >= 0) items[at] = value; else items.push(value);
+    if (items.length > 128) fail('validation', 'predecessors items must be an array of 128 items at most');
+    next.predecessors = { join: current.predecessors?.join ?? 'all', items };
+    return this.writeLinks(current, next);
+  }
+
+  /** PIL-40 `unlink`: removes one predecessor, e.g. the decision taken on an impossible condition. */
+  unlinkPredecessor(id, predecessorId, { expectedRevision } = {}) {
+    const current = this.requireTask(safeId(id, 'task id'));
+    this.assertExpectedRevision(current, expectedRevision);
+    const target = safeId(predecessorId, 'predecessor id');
+    if (!predecessorIds(current).includes(target)) fail('not_found', `Task ${current.id} has no predecessor ${target}`);
+    const next = clone(current);
+    next.predecessors = { ...current.predecessors, items: current.predecessors.items.filter((entry) => entry.taskId !== target) };
+    return this.writeLinks(current, next);
+  }
+
+  writeLinks(current, next) {
+    dependencyGraph([...this.tasks.values()].map((task) => task.id === current.id ? next : task), current.id);
+    next.revision = incrementRevision(next.revision);
+    next.updatedAt = normalizeClock(this.clock);
+    this.appendEvent(this.makeEvent('task.updated', { task: next }));
+    this.writeTaskProjection(next);
+    return clone(next);
+  }
+
+  /** Records the integration outcome of an accepted task (PIL-39), read by `until: integrated` successors. */
+  recordIntegration(id, integration, { expectedRevision } = {}) {
+    const current = this.requireTask(safeId(id, 'task id'));
+    this.assertExpectedRevision(current, expectedRevision);
+    if (!integration || !INTEGRATION_STATES.includes(integration.state)) fail('validation', `integration state must be ${INTEGRATION_STATES.join('|')}`);
+    if (integration.detail !== undefined && (typeof integration.detail !== 'string' || integration.detail.length > 2000)) {
+      fail('validation', 'integration detail must be a string of 2000 characters at most');
+    }
+    const next = clone(current);
+    next.integration = { state: integration.state, ...(integration.detail ? { detail: integration.detail } : {}), recordedAt: normalizeClock(this.clock) };
+    next.revision = incrementRevision(next.revision);
+    next.updatedAt = next.integration.recordedAt;
+    this.appendEvent(this.makeEvent('task.updated', { task: next }));
+    this.writeTaskProjection(next);
+    return clone(next);
+  }
+
+  /**
+   * Condition of a predecessor without explicit `until` (decision of 2026-12-04): `integrated` when the upstream produced
+   * an integration and the successor reads its files (planned paths overlap, or are unknown on either side), else `accepted`.
+   */
+  defaultCondition(task, upstream) {
+    if (!upstream?.integration) return 'accepted';
+    const reads = !task.touches?.length || !upstream.touches?.length || touchesOverlap(task.touches, upstream.touches);
+    return reads ? 'integrated' : 'accepted';
+  }
+
+  /**
+   * PIL-40: evaluates each predecessor (met, waiting, delayed or impossible) and the join. A predecessor the actor
+   * cannot see or that was purged counts as waiting. Information links never hold execution.
+   */
+  predecessorStatus(task) {
+    const now = Date.parse(normalizeClock(this.clock));
+    const items = (task.predecessors?.items ?? []).map((item) => {
+      const kind = item.kind ?? 'order';
+      const upstream = this.tasks.get(item.taskId);
+      const until = item.until ?? this.defaultCondition(task, upstream);
+      const base = { taskId: item.taskId, until, kind };
+      if (!upstream) return { ...base, state: 'waiting', detail: 'Predecessor unavailable' };
+      const accepted = upstream.acceptance?.accepted === true;
+      let met = null;
+      let impossible = null;
+      let detail;
+      if (until === 'accepted') {
+        met = accepted ? upstream.acceptance.acceptedAt ?? upstream.updatedAt : null;
+        if (!met && upstream.state === 'cancelled') impossible = 'cancelled';
+      } else if (until === 'integrated') {
+        const state = upstream.integration?.state;
+        met = ['integrated', 'unchanged'].includes(state) ? upstream.integration.recordedAt : null;
+        if (!met && upstream.state === 'cancelled') impossible = 'cancelled';
+        else if (!met && ['conflict', 'refused'].includes(state)) impossible = `integration_${state}`;
+        // Proposed changes, a task branch or a partial integration wait for a person to apply or merge them.
+        else if (!met && state) detail = `Integration ${state}: waiting to be applied`;
+      } else if (until === 'finished') {
+        met = ['done', 'cancelled'].includes(upstream.state) || taskFailed(upstream) ? upstream.updatedAt : null;
+      } else if (until === 'failed') {
+        met = taskFailed(upstream) ? upstream.result?.recordedAt ?? upstream.updatedAt : null;
+        if (!met && ['done', 'cancelled'].includes(upstream.state)) impossible = upstream.state;
+      } else if (until === 'cancelled') {
+        met = upstream.state === 'cancelled' ? upstream.updatedAt : null;
+        if (!met && upstream.state === 'done') impossible = 'done';
+      }
+      if (impossible) {
+        // A refused or conflicting integration can be retried upstream; a cancelled or finished card cannot.
+        const choices = ['unlink', ...(impossible.startsWith('integration_') ? ['retry'] : []), 'cancel'];
+        return { ...base, state: 'impossible', reason: impossible, choices,
+          detail: `Predecessor ${upstream.id} is ${impossible.replace('_', ' ')}; condition ${base.until} can no longer be met` };
+      }
+      if (!met) return { ...base, state: 'waiting', ...(detail ? { detail } : {}) };
+      const wakeMs = timeOf(met) + (item.delay ?? 0) * 1000;
+      if (Number.isFinite(wakeMs) && wakeMs > now) return { ...base, state: 'delayed', wakeAt: new Date(wakeMs).toISOString() };
+      return { ...base, state: 'met' };
+    });
+    const holding = items.filter((item) => item.kind !== 'information');
+    const join = task.predecessors?.join ?? 'all';
+    const satisfied = !holding.length || (join === 'any' ? holding.some((item) => item.state === 'met') : holding.every((item) => item.state === 'met'));
+    const open = satisfied ? [] : holding.filter((item) => item.state !== 'met');
+    const impossible = join === 'any' && open.some((item) => item.state !== 'impossible') ? [] : open.filter((item) => item.state === 'impossible');
+    const wakes = open.filter((item) => item.state === 'delayed').map((item) => item.wakeAt).sort();
+    return {
+      join, satisfied, items,
+      blockers: open.map((item) => item.taskId),
+      impossible: impossible.map(({ taskId, until, reason, detail, choices }) => ({ taskId, until, reason, detail, choices })),
+      ...(wakes.length ? { wakeAt: wakes[0] } : {}),
+    };
   }
 
   transitionTask(id, { to, reason } = {}, {
@@ -1246,13 +1455,7 @@ export class TaskStore {
   }
 
   blockingDependencies(task) {
-    const blocked = [];
-    for (const id of task.dependsOn ?? []) {
-      const dependency = this.tasks.get(id);
-      if (!dependency || dependency.acceptance?.accepted !== true
-        || (this.dependencyReadiness === 'done' && dependency.state !== 'done')) blocked.push(id);
-    }
-    return blocked;
+    return this.predecessorStatus(task).blockers;
   }
 
   startAttempt(id, assignment, { expectedRevision, idempotencyKey } = {}) {
@@ -1349,7 +1552,7 @@ export class TaskStore {
     }
     const value = validateTaskInput(input);
     if (value.parentId) this.requireTask(value.parentId);
-    for (const dep of value.dependsOn) this.requireReadableTask(dep);
+    for (const dep of predecessorIds(value)) this.requireReadableTask(dep);
     const id = safeId(input.id ?? this.idGenerator(), 'task id');
     if (this.tasks.has(id) || this.tombstones.has(id)) fail('duplicate_id', `Task id already exists: ${id}`);
     const workflow = value.workflowId ? this.getWorkflow(value.workflowId, value.workflowVersion) : null;
@@ -1358,7 +1561,7 @@ export class TaskStore {
     if (value.workflowId && value.stepId && !workflow.definition.states.some((step) => step.id === value.stepId)) {
       fail('workflow_step', `Unknown workflow step: ${value.stepId}`);
     }
-    const blockers = this.blockingDependencies({ dependsOn: value.dependsOn });
+    const blockers = this.blockingDependencies({ predecessors: value.predecessors, touches: value.touches });
     if (blockers.length) fail('dependency_blocked', `Dispatch has incomplete dependencies: ${blockers.join(', ')}`, blockers);
     const now = normalizeClock(this.clock);
     const task = {
@@ -1369,7 +1572,8 @@ export class TaskStore {
       backlogId: value.backlogId ?? 'default', order: this.tasks.size, title: value.title,
       summary: value.summary ?? '', labels: value.labels, priority: value.priority ?? 0,
       prompt: value.prompt ?? '', inputRefs: value.inputRefs ?? [],
-      parentId: value.parentId ?? null, dependsOn: value.dependsOn, relatedTo: value.relatedTo,
+      parentId: value.parentId ?? null, predecessors: value.predecessors, ...(value.touches ? { touches: value.touches } : {}),
+      relatedTo: value.relatedTo,
       workflowId: workflow?.id ?? value.workflowId ?? null, workflowVersion: workflow?.version ?? null,
       workflowSha256: workflow?.sha256 ?? null, planId: value.planId ?? null,
       requiredForParent: value.required,
@@ -1800,10 +2004,7 @@ export class TaskStore {
       if (item.parentKey && !keys.has(item.parentKey)) fail('validation', `Unknown parent ${item.parentKey} for ${item.key}`);
       for (const related of item.relatedTo ?? []) if (!keys.has(related)) fail('validation', `Unknown related task ${related} for ${item.key}`);
     }
-    dependencyGraph(taskDefinitions.map((item) => ({
-      id: item.key, dependsOn: item.dependsOn ?? [],
-      parentId: item.parentKey ?? null,
-    })));
+    dependencyGraph(taskDefinitions.map(planGraphNode));
     const now = normalizeClock(this.clock);
     const value = {
       schemaVersion: 'task-plan/1',
@@ -1843,7 +2044,7 @@ export class TaskStore {
     if (patch.tasks) {
       if (!Array.isArray(patch.tasks) || patch.tasks.length === 0) fail('validation', 'Plan tasks must be non-empty');
       const definitions = patch.tasks.map((item, index) => ({ ...clone(item), key: safeId(item.key ?? item.id ?? `task-${index + 1}`, 'plan task key') }));
-      dependencyGraph(definitions.map((item) => ({ id: item.key, dependsOn: item.dependsOn ?? [], parentId: item.parentKey ?? null })));
+      dependencyGraph(definitions.map(planGraphNode));
       next.tasks = definitions;
     }
     this.appendEvent(this.makeEvent('plan.updated', { plan: next }));
@@ -1903,12 +2104,12 @@ export class TaskStore {
     const now = normalizeClock(this.clock);
     const firstNumber = this.nextTaskNumber();
     const tasks = plan.tasks.map((item, index) => {
-      const dependencies = (item.dependsOn ?? []).map((key) => ids.get(key));
       const taskInput = validateTaskInput({
         ...item,
         title: item.title,
         parentId: item.parentKey ? ids.get(item.parentKey) : undefined,
-        dependsOn: dependencies,
+        dependsOn: undefined,
+        predecessors: { join: 'all', items: (item.dependsOn ?? []).map((key) => ({ taskId: ids.get(key), origin: 'plan' })) },
         relatedTo: (item.relatedTo ?? []).map((key) => ids.get(key)),
         workflowId: ref.id,
         planId: plan.id,
@@ -1942,7 +2143,8 @@ export class TaskStore {
         labels: taskInput.labels,
         priority: taskInput.priority ?? 0,
         parentId: taskInput.parentId ?? null,
-        dependsOn: taskInput.dependsOn,
+        predecessors: taskInput.predecessors,
+        ...(taskInput.touches ? { touches: taskInput.touches } : {}),
         relatedTo: taskInput.relatedTo,
         workflowId: ref.id,
         workflowVersion: ref.version,
@@ -2003,9 +2205,10 @@ export class TaskStore {
         blocked.push({ task, reason: 'not_before' });
         continue;
       }
-      const dependencies = this.blockingDependencies(task);
-      if (dependencies.length) {
-        blocked.push({ task, reason: 'dependencies', dependencies });
+      const status = this.predecessorStatus(task);
+      if (status.blockers.length) {
+        blocked.push({ task, reason: 'dependencies', dependencies: status.blockers,
+          ...(status.impossible.length ? { impossible: status.impossible } : {}), ...(status.wakeAt ? { wakeAt: status.wakeAt } : {}) });
         continue;
       }
       eligible.push(task);

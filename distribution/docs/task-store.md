@@ -24,14 +24,29 @@ Memory Bank, Kimono, RAG, shared exports and model/tool output.
 
 - Cards have immutable `createdAt`, revision-checked mutations, and `updatedAt`
   only for effective changes. Pass the current integer revision to mutations.
-- `parentId` and `dependsOn` form a validated DAG. Required children and
-  dependencies must be complete before a parent can become `done`.
-- By default, a dependency unblocks only when it is accepted and `done`.
-  Hosts that need to start downstream work immediately after an authorized
-  acceptance can open the store with `dependencyReadiness: 'accepted'`;
-  this opt-in does not change parent completion requirements. Hosts can call
-  `blockingDependencies(task)` to get the IDs still blocking that task under
-  the configured policy.
+- `parentId` and `predecessors` form a validated DAG. Required children and
+  holding predecessors must be met before a parent can become `done`.
+- Conditional predecessors (PIL-40) replace `dependsOn` on cards, without a
+  second reading of the old field (`dependsOn` input is refused):
+  `predecessors: { join: 'all' | 'any', items: [{ taskId, until, delay, kind,
+  origin, reason }] }`. `until` is `accepted`, `integrated` (an `integrated`
+  or `unchanged` outcome recorded by `recordIntegration`), `finished` (done,
+  cancelled or failed), `failed` or `cancelled`. Without `until`, the
+  condition is `integrated` when the predecessor recorded an integration and
+  the successor reads its files (planned `touches` overlap, or are unknown on
+  either side), otherwise `accepted`. `delay` (seconds) counts from that
+  event. `kind: 'information'` never holds execution. `touches` lists planned
+  project-relative paths. `task-plan/1` keeps `dependsOn` as plan keys;
+  instantiated cards receive them as predecessors with `origin: 'plan'`.
+  `linkPredecessor` adds or replaces one item, `unlinkPredecessor` removes it
+  and `linkTasks({ predecessors })` replaces the set, all revision-checked.
+  Every link kind is checked for cycles, refused with code `cycle` and
+  `details.path`. `predecessorStatus(task)` returns `satisfied`, `blockers`,
+  `wakeAt` for a pending delay, and `impossible` items (for example accepted
+  after a cancellation) with a reason and choices: `unlink`, `retry` (refused
+  or conflicting integration) and `cancel`. `blockingDependencies(task)`
+  returns the IDs still blocking it; `dispatchDue` reports them with
+  `impossible` and `wakeAt`.
 - `projectTaskScope: true` allows a human owner to access their own tasks from
   other sessions of the same project. It requires `actor.scope.projectId`,
   preserves each task's original session, and does not widen service, plan,
@@ -92,7 +107,7 @@ the transition is rejected.
 expectedParentRevision?})` returns exactly `{task,attempt}` after persisting a
 child card and queued attempt. `taskInput` includes a required `title` and
 optional `summary`, `prompt`, `inputRefs`, `labels`, `backlogId`, `priority`,
-`parentId`, `dependsOn`, `relatedTo`, `workflowId`, `workflowVersion`,
+`parentId`, `predecessors`, `touches`, `relatedTo`, `workflowId`, `workflowVersion`,
 `workflowSha256`, `planId`, `stepId`, `required`, `acceptanceCriteria`,
 `retryPolicy`, dates and `timezone`. The host persists that returned binding
 before spawning its own worker, then calls
