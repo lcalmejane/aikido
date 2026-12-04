@@ -35,6 +35,8 @@ export type TaskPredecessor = {
   reason?: string;
 };
 export type TaskPredecessors = { join: 'all' | 'any'; items: TaskPredecessor[] };
+/** Planned duration; absent means unknown and is never guessed. */
+export type TaskEstimate = { value: number; unit: 'session' | 'minute'; source: 'manual' | 'measured' };
 export type PredecessorChoice = 'unlink' | 'retry' | 'cancel';
 export type PredecessorStatus = {
   join: 'all' | 'any';
@@ -61,6 +63,7 @@ export type TaskCardInput = {
   predecessors?: TaskPredecessors;
   /** Planned paths, relative to the project. */
   touches?: string[];
+  estimate?: TaskEstimate;
   relatedTo?: string[];
   workflowId?: string;
   workflowVersion?: string;
@@ -120,6 +123,7 @@ export type TaskCard = {
   parentId: string | null;
   predecessors: TaskPredecessors;
   touches?: string[];
+  estimate?: TaskEstimate;
   /** Integration outcome recorded after an accepted run (PIL-39, read by `until: integrated`). */
   integration?: { state: string; detail?: string; recordedAt: string };
   relatedTo: string[];

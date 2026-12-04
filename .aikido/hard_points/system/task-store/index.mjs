@@ -447,6 +447,21 @@ function validateTouches(input) {
   return [...new Set(paths)].sort();
 }
 
+/** Planned duration of a card: `{ value, unit: session|minute, source: manual|measured }`; never guessed when absent. */
+function validateEstimate(input) {
+  if (input === undefined || input === null) return undefined;
+  if (!input || typeof input !== 'object' || Array.isArray(input)) fail('validation', 'estimate must be an object');
+  const keys = Object.keys(input);
+  if (keys.some((key) => !['value', 'unit', 'source'].includes(key))) fail('validation', 'estimate accepts value, unit and source only');
+  if (typeof input.value !== 'number' || !Number.isFinite(input.value) || input.value <= 0 || input.value > 100_000) {
+    fail('validation', 'estimate value must be a positive number');
+  }
+  if (!['session', 'minute'].includes(input.unit)) fail('validation', 'estimate unit must be session|minute');
+  const source = input.source ?? 'manual';
+  if (!['manual', 'measured'].includes(source)) fail('validation', 'estimate source must be manual|measured');
+  return { value: input.value, unit: input.unit, source };
+}
+
 const touchesOverlap = (a, b) => a.some((left) => b.some((right) => left === right
   || right.startsWith(`${left}/`) || left.startsWith(`${right}/`)));
 
@@ -464,6 +479,7 @@ function validateTaskInput(input) {
   if (!Array.isArray(relatedTo)) fail('validation', 'task links must be arrays');
   const predecessors = validatePredecessors(input.predecessors);
   const touches = validateTouches(input.touches);
+  const estimate = validateEstimate(input.estimate);
   const acceptanceCriteria = input.acceptanceCriteria ?? [];
   if (!Array.isArray(acceptanceCriteria) || acceptanceCriteria.some((item) => typeof item !== 'string' || !item.trim())) {
     fail('validation', 'acceptanceCriteria must contain non-empty strings');
@@ -502,6 +518,7 @@ function validateTaskInput(input) {
     ...(input.parentId ? { parentId: safeId(input.parentId, 'parentId') } : {}),
     predecessors,
     ...(touches ? { touches } : {}),
+    ...(estimate ? { estimate } : {}),
     relatedTo: [...new Set(relatedTo.map((id) => safeId(id, 'relatedTo id')))],
     acceptanceCriteria: [...acceptanceCriteria],
     ...(workflowId ? { workflowId } : {}),
@@ -1081,6 +1098,7 @@ export class TaskStore {
       parentId: value.parentId ?? null,
       predecessors: value.predecessors,
       ...(value.touches ? { touches: value.touches } : {}),
+      ...(value.estimate ? { estimate: value.estimate } : {}),
       relatedTo: value.relatedTo,
       workflowId: workflow?.id ?? value.workflowId ?? null,
       workflowVersion: workflow?.version ?? null,
@@ -1138,7 +1156,7 @@ export class TaskStore {
     const current = this.requireTask(safeId(id, 'task id'));
     this.assertExpectedRevision(current, expectedRevision);
     if (!patch || typeof patch !== 'object' || Array.isArray(patch)) fail('validation', 'patch must be an object');
-    const allowed = new Set(['title', 'summary', 'prompt', 'inputRefs', 'labels', 'priority', 'acceptanceCriteria', 'dueAt', 'notBefore', 'scheduledAt', 'timezone', 'desiredAssignment', 'retryPolicy', 'order', 'backlogId', 'touches']);
+    const allowed = new Set(['title', 'summary', 'prompt', 'inputRefs', 'labels', 'priority', 'acceptanceCriteria', 'dueAt', 'notBefore', 'scheduledAt', 'timezone', 'desiredAssignment', 'retryPolicy', 'order', 'backlogId', 'touches', 'estimate']);
     for (const key of Object.keys(patch)) if (!allowed.has(key)) fail('validation', `Task field is not editable: ${key}`);
     const next = clone(current);
     if ('title' in patch) {
@@ -1183,6 +1201,10 @@ export class TaskStore {
       next.order = patch.order;
     }
     if ('backlogId' in patch) next.backlogId = safeId(patch.backlogId, 'backlogId');
+    if ('estimate' in patch) {
+      const estimate = validateEstimate(patch.estimate);
+      if (estimate) next.estimate = estimate; else delete next.estimate;
+    }
     if ('touches' in patch) {
       const touches = patch.touches === null ? undefined : validateTouches(patch.touches);
       if (touches) next.touches = touches; else delete next.touches;
@@ -1573,6 +1595,7 @@ export class TaskStore {
       summary: value.summary ?? '', labels: value.labels, priority: value.priority ?? 0,
       prompt: value.prompt ?? '', inputRefs: value.inputRefs ?? [],
       parentId: value.parentId ?? null, predecessors: value.predecessors, ...(value.touches ? { touches: value.touches } : {}),
+      ...(value.estimate ? { estimate: value.estimate } : {}),
       relatedTo: value.relatedTo,
       workflowId: workflow?.id ?? value.workflowId ?? null, workflowVersion: workflow?.version ?? null,
       workflowSha256: workflow?.sha256 ?? null, planId: value.planId ?? null,
@@ -2145,6 +2168,7 @@ export class TaskStore {
         parentId: taskInput.parentId ?? null,
         predecessors: taskInput.predecessors,
         ...(taskInput.touches ? { touches: taskInput.touches } : {}),
+        ...(taskInput.estimate ? { estimate: taskInput.estimate } : {}),
         relatedTo: taskInput.relatedTo,
         workflowId: ref.id,
         workflowVersion: ref.version,
