@@ -64,7 +64,6 @@ export type TaskCardInput = {
   /** Planned paths, relative to the project. */
   touches?: string[];
   estimate?: TaskEstimate;
-  dependencyProposals?: DependencyProposal[];
   relatedTo?: string[];
   workflowId?: string;
   workflowVersion?: string;
@@ -123,6 +122,7 @@ export type TaskCard = {
   prompt: string;
   parentId: string | null;
   predecessors: TaskPredecessors;
+  dependencyProposals?: DependencyProposal[];
   touches?: string[];
   estimate?: TaskEstimate;
   /** Integration outcome recorded after an accepted run (PIL-39, read by `until: integrated`). */
