@@ -231,6 +231,7 @@
     ".aikido/hard_points/system/task-store/private-plan-import.mjs",
     ".aikido/hard_points/system/task-store/references/commands.md",
     ".aikido/hard_points/system/task-store/references/task-launch.schema.json",
+    ".aikido/hard_points/system/task-store/sync.mjs",
     ".aikido/hard_points/system/task-store/task-store.md",
     ".aikido/hard_points/system/task-store/task.mjs",
     ".aikido/hard_points/system/task-store/workflow-library.mjs",

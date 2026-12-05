@@ -302,3 +302,12 @@ linear workflows missing from the library, through the Core Agent when it is pre
   chain. Target, workflow and rights come from the link and the upstream card; agent outputs only fill allowed task fields.
 - `parallel-plan.mjs`: `planSubtaskBatches` turns estimated touches into parallel batches and single-owner shared zones.
   Orchestrator recommendation only, never injected into agent prompts; sub-tasks without estimate stay apart.
+
+## Workflow synchronisation
+
+- `sync.mjs` (`workflow-sync/1`): three-way state per element (common base, here, there) with `classifySync`; first
+  contact with different contents is a conflict, never newest wins. `syncItem`, `syncDigest` (global fingerprint),
+  `syncPreview` (rows and `{ here, there, conflicts, missing, unknown }`), `selectSync` (manual, pull, mirror; never a
+  conflict or a deletion), `planSyncApply` (deletion needs `confirmDelete` or `restore`), `applySyncWrite` (expected
+  fingerprint at the destination; a replay writes nothing) and `draftFromPublished` (draft `version + patch`, marked
+  modified, published version untouched). The host moves the common base only on `ack`.

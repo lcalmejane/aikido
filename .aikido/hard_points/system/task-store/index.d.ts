@@ -368,3 +368,21 @@ export function simulateChain(chain: unknown, options?: { start?: string; maxPat
 export function touchesOverlap(left: string, right: string): boolean;
 export function planSubtaskBatches(subtasks: { id: string; touches?: string[] }[]): { batches: string[][];
   shared: { path: string; subtasks: string[]; owner: string }[]; unknown: string[]; conflicts: { between: string[]; paths: string[] }[]; parallel: boolean };
+export type SyncRef = { version: string; sha256: string };
+export type SyncItem = SyncRef & { id: string; updatedAt: string | null; updatedBy: string | null };
+export type SyncState = "identical" | "modified-here" | "modified-there" | "conflict" | "only-here" | "only-there" | "deleted-here" | "deleted-there" | "unknown";
+export type SyncRow = { id: string; state: SyncState; action: string | null; here: SyncItem | null; there: SyncItem | null; base: SyncRef | null; ack: boolean; missing?: string[] };
+export type SyncDifferences = { here: number; there: number; conflicts: number; missing: number; unknown: number };
+export type SyncPreview = { schemaVersion: "workflow-sync/1"; rows: SyncRow[]; differences: SyncDifferences };
+export type SyncStep = { id: string; op: "write" | "delete"; direction: "here" | "there"; expected: string | null; source: string | null; confirmDelete?: boolean };
+export const SYNC_SCHEMA: "workflow-sync/1";
+export function syncItem(definition: WorkflowDefinition, meta?: { updatedAt?: string; updatedBy?: string }): SyncItem;
+export function syncDigest(items: SyncItem[]): { schemaVersion: "workflow-sync/1"; sha256: string; items: SyncItem[] };
+export function classifySync(here: SyncRef | null, there: SyncRef | null, base: SyncRef | null, options?: { reachable?: boolean }): SyncState;
+export function syncPreview(input: { here: SyncItem[]; there: SyncItem[] | null; bases?: Record<string, SyncRef>; dependencies?: Record<string, string[]> }): SyncPreview;
+export function selectSync(preview: SyncPreview, mode?: "manual" | "pull" | "mirror"): SyncRow[];
+export function planSyncApply(preview: SyncPreview, selection: { id: string; confirmDelete?: boolean; restore?: boolean }[]): SyncStep[];
+export function applySyncWrite(current: { sha256: string } | null, write: { expected: string | null; definition?: WorkflowDefinition; delete?: boolean; confirmDelete?: boolean }):
+  { ok: true; write?: boolean; delete?: boolean } | { conflict: true; reason: string };
+export function draftFromPublished(published: WorkflowDefinition | null, edited: WorkflowDefinition, by: { author: string; at: string }):
+  { definition: WorkflowDefinition; modified: { author: string; at: string; origin: string | null; originVersion: string | null } };

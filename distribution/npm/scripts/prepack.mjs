@@ -30,7 +30,7 @@ rmSync(taskStoreTarget, { recursive: true, force: true });
 mkdirSync(join(NPM_ROOT, 'lib'), { recursive: true });
 // O1: Git keeps one-line re-exports; the published package receives the system skill files themselves.
 mkdirSync(taskStoreTarget, { recursive: true });
-for (const file of ['index.mjs', 'index.d.ts', 'cli.mjs', 'private-plan-import.mjs', 'hosted-cli.mjs', 'module-link.mjs', 'workflow-library.mjs', 'workflow.mjs', 'chain.mjs', 'parallel-plan.mjs']) {
+for (const file of ['index.mjs', 'index.d.ts', 'cli.mjs', 'private-plan-import.mjs', 'hosted-cli.mjs', 'module-link.mjs', 'workflow-library.mjs', 'workflow.mjs', 'chain.mjs', 'parallel-plan.mjs', 'sync.mjs']) {
   copyFileSync(join(REPO, '.aikido', 'hard_points', 'system', 'task-store', file), join(taskStoreTarget, file));
 }
 copyFileSync(join(REPO, '.aikido', 'hard_points', 'system', 'aikido-deps', 'deps-check.mjs'), join(NPM_ROOT, 'lib', 'deps-check.mjs'));

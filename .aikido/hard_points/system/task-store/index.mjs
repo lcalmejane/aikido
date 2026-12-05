@@ -12,6 +12,7 @@ import { WORKFLOW_SCHEMA, validateWorkflow, workflowGraph, hostHooks } from './w
 export * from './workflow.mjs';
 export * from './chain.mjs';
 export * from './parallel-plan.mjs';
+export * from './sync.mjs';
 export const TASK_EVENT_SCHEMA = 'task-event/1';
 export const PRIVATE_PLAN_IMPORT_REF_KIND = 'aikido-legacy-plan-sha256';
 export const TASK_ACCESS_ROLES = Object.freeze(['owner', 'member', 'admin']);
