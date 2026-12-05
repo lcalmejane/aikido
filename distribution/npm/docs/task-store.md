@@ -292,3 +292,13 @@ A draft is `{ "id?": "...", "label": "...", "description?": "...", "steps": [{ "
 with exactly one `dispatch` step; the final step and the version are generated.
 `workflow sync` registers library templates in the private store and publishes private
 linear workflows missing from the library, through the Core Agent when it is present.
+
+## Workflow chains and sub-task batches
+
+- `chain.mjs` (`workflow-chain/1`): ordered rules linking workflows outside their immutable versions. `validateChain`,
+  `simulateChain`, `planChainOutputs` (pure: the host applies the returned actions). Outputs: `backlog` (cards, nothing
+  launched), `workflow` (linked card, launched only in `auto`), `same-card`, `return`, `none`. A success leaves only once
+  accepted; idempotency key card + attempt + outcome + link; loops bounded by `maxVisits`, depth 8, card budget per
+  chain. Target, workflow and rights come from the link and the upstream card; agent outputs only fill allowed task fields.
+- `parallel-plan.mjs`: `planSubtaskBatches` turns estimated touches into parallel batches and single-owner shared zones.
+  Orchestrator recommendation only, never injected into agent prompts; sub-tasks without estimate stay apart.

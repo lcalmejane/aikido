@@ -346,3 +346,25 @@ export function simulateWorkflow(definition: WorkflowDefinition, options?: { max
 export type WorkflowValueProposal = { path: string; value?: unknown };
 export function proposeWorkflowValues(definition: WorkflowDefinition, proposals: WorkflowValueProposal[]): { valid: boolean; errors: string[]; definition: WorkflowDefinition; changes: WorkflowChange[] };
 export function hashWorkflow(definition: WorkflowDefinition): string;
+
+// PIL-33 workflow-chain/1 and PIL-44 sub-task batches.
+export const CHAIN_SCHEMA: 'workflow-chain/1';
+export const CHAIN_TARGETS: readonly ('backlog' | 'workflow' | 'same-card' | 'return' | 'none')[];
+export const CHAIN_MODES: readonly ('auto' | 'confirm' | 'manual')[];
+export const CHAIN_LIMITS: Readonly<{ links: number; depth: number; cards: number; maxVisits: number }>;
+export type WorkflowChain = { schemaVersion: 'workflow-chain/1'; id: string; version: string; select?: 'all' | 'first' | 'ask';
+  maxVisits?: number; maxCards?: number; links: Record<string, any>[] };
+export type ChainAction = { linkId: string; key: string; kind: string; mode?: 'auto' | 'confirm' | 'manual'; rootTaskId?: string;
+  parentId?: string; depth?: number; rights?: unknown; workflow?: string; backlogId?: string; state?: string; prompt?: string;
+  refs?: string[]; tasks?: Record<string, unknown>[]; dropped?: string[]; truncated?: boolean };
+export function valueAt(root: unknown, path: string): unknown;
+export function validateChain(chain: unknown): { valid: boolean; errors: string[]; warnings: string[] };
+export function matchLinks(chain: WorkflowChain, end: Record<string, unknown>): { select: string; links: Record<string, any>[]; ask: boolean };
+export function planChainOutputs(chain: WorkflowChain, end: { card: { id: string; attempt?: number; depth?: number; rootTaskId?: string;
+  rights?: unknown; cardsInChain?: number }; workflow: string; state?: string; outcome: string; accepted?: boolean; context?: unknown;
+  visits?: Record<string, number>; done?: Iterable<string> }): { actions: ChainAction[]; stopped: { linkId?: string; reason: string }[]; ask: boolean };
+export function simulateChain(chain: unknown, options?: { start?: string; maxPaths?: number }): { valid: boolean; errors: string[];
+  warnings?: string[]; paths: { trail: string[]; end: string }[]; truncated?: boolean; unused?: string[] };
+export function touchesOverlap(left: string, right: string): boolean;
+export function planSubtaskBatches(subtasks: { id: string; touches?: string[] }[]): { batches: string[][];
+  shared: { path: string; subtasks: string[]; owner: string }[]; unknown: string[]; conflicts: { between: string[]; paths: string[] }[]; parallel: boolean };

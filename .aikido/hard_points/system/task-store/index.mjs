@@ -10,6 +10,8 @@ export const TASK_STORE_SCHEMA = 'task-store/1';
 export const TASK_CARD_SCHEMA = 'task-card/1';
 import { WORKFLOW_SCHEMA, validateWorkflow, workflowGraph, hostHooks } from './workflow.mjs';
 export * from './workflow.mjs';
+export * from './chain.mjs';
+export * from './parallel-plan.mjs';
 export const TASK_EVENT_SCHEMA = 'task-event/1';
 export const PRIVATE_PLAN_IMPORT_REF_KIND = 'aikido-legacy-plan-sha256';
 export const TASK_ACCESS_ROLES = Object.freeze(['owner', 'member', 'admin']);
