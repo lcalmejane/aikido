@@ -64,6 +64,7 @@ export type TaskCardInput = {
   /** Planned paths, relative to the project. */
   touches?: string[];
   estimate?: TaskEstimate;
+  dependencyProposals?: DependencyProposal[];
   relatedTo?: string[];
   workflowId?: string;
   workflowVersion?: string;
@@ -225,6 +226,9 @@ export class TaskStore {
   predecessorStatus(task: { predecessors?: TaskPredecessors; touches?: string[] }): PredecessorStatus;
   linkPredecessor(id: string, predecessor: TaskPredecessor, options: { expectedRevision: number }): TaskCard;
   unlinkPredecessor(id: string, predecessorId: string, options: { expectedRevision: number }): TaskCard;
+  studyDependencies(filter?: Record<string, unknown>): DependencyStudy;
+  proposeDependency(input: DependencyProposalInput): { task: TaskCard; proposal: DependencyProposal };
+  decideDependency(id: string, proposalId: string, decision: { accept: boolean; reason?: string }): TaskCard;
   recordIntegration(id: string, integration: { state: string; detail?: string }, options: { expectedRevision: number }): TaskCard;
   isTaskPurged(id: string): boolean;
   listTasks(filter?: Record<string, unknown>): TaskCard[];
@@ -306,6 +310,20 @@ export const PREDECESSOR_KINDS: readonly ('order' | 'resource' | 'information')[
 export const EXECUTION_STATES: readonly ExecutionState[];
 export const SCHEDULE_STATUSES: readonly ScheduleStatus[];
 export const HOOK_COMMAND_TYPES: readonly string[];
+export type DependencyProposalType = 'order' | 'resource' | 'information';
+export interface DependencyProposalInput { from: string; to: string; type: DependencyProposalType; reason: string; evidence: string[] }
+export interface DependencyProposal extends DependencyProposalInput {
+  id: string; state: 'pending' | 'accepted' | 'rejected'; proposedBy: string; proposedAt: string;
+  decidedBy?: string; decidedAt?: string; decisionReason?: string;
+}
+export interface DependencyStudy {
+  conflicts: { tasks: [string, string]; paths: string[] }[];
+  unknownTouches: string[];
+  redundant: { taskId: string; predecessorId: string; via: string[] }[];
+  cycles: { path: string[] }[];
+}
+export const DEPENDENCY_PROPOSAL_TYPES: readonly DependencyProposalType[];
+export function studyDependencies(tasks: Array<Pick<TaskCard, 'id' | 'predecessors' | 'touches'>>): DependencyStudy;
 export function openTaskStore(options: TaskStoreOptions): TaskStore;
 export function resolveTaskStoreRoot(workspacePath: string, env?: Record<string, string | undefined>, platform?: string, home?: string): string;
 export function validateWorkflow(definition: WorkflowDefinition, options?: { resolve?: Partial<Record<'agent' | 'mcp' | 'skill' | 'script', (name: string) => boolean>> }): { valid: boolean; errors: string[] };

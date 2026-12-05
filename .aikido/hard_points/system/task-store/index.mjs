@@ -382,6 +382,86 @@ function dependencyGraph(tasks, startId) {
   return byId;
 }
 
+/**
+ * PIL-08 deterministic dependency study (donnees-api § 3), read-only: write conflicts between unordered cards whose
+ * `touches` overlap, cards without `touches` (unknown, never assumed safe), redundant (transitive) links and cycles.
+ * Same input, same output whatever the card order.
+ */
+export function studyDependencies(tasks) {
+  const cards = [...tasks].sort((a, b) => a.id.localeCompare(b.id));
+  const byId = new Map(cards.map((task) => [task.id, task]));
+  const preds = (id) => predecessorIds(byId.get(id) ?? {}).filter((other) => byId.has(other)).sort();
+  // Path from `from` up to `to` following predecessors (to → ... → from), excluding the direct link when asked.
+  function pathTo(to, from, skipDirect) {
+    const seen = new Set([to]);
+    const queue = [[to]];
+    while (queue.length) {
+      const path = queue.shift();
+      const at = path[path.length - 1];
+      for (const next of preds(at)) {
+        if (skipDirect && at === to && next === from) continue;
+        if (next === from) return [...path, next].reverse();
+        if (!seen.has(next)) { seen.add(next); queue.push([...path, next]); }
+      }
+    }
+    return null;
+  }
+  const cycles = [];
+  const reported = new Set();
+  const state = new Map();
+  const stack = [];
+  function visit(id) {
+    state.set(id, 1);
+    stack.push(id);
+    for (const next of preds(id)) {
+      if (state.get(next) === 1) {
+        const loop = [...stack.slice(stack.indexOf(next)), next];
+        const key = [...new Set(loop)].sort().join('|');
+        if (!reported.has(key)) { reported.add(key); cycles.push({ path: loop }); }
+      } else if (!state.has(next)) visit(next);
+    }
+    stack.pop();
+    state.set(id, 2);
+  }
+  for (const task of cards) if (!state.has(task.id)) visit(task.id);
+  const redundant = [];
+  if (!cycles.length) {
+    for (const task of cards) for (const predecessorId of preds(task.id)) {
+      const via = pathTo(task.id, predecessorId, true);
+      if (via) redundant.push({ taskId: task.id, predecessorId, via });
+    }
+  }
+  const ordered = (a, b) => Boolean(pathTo(a, b, false) || pathTo(b, a, false));
+  const conflicts = [];
+  for (let i = 0; i < cards.length; i += 1) for (let j = i + 1; j < cards.length; j += 1) {
+    const [a, b] = [cards[i], cards[j]];
+    if (!a.touches?.length || !b.touches?.length || !touchesOverlap(a.touches, b.touches) || ordered(a.id, b.id)) continue;
+    const paths = [...new Set([...a.touches, ...b.touches].filter((path) =>
+      [...a.touches, ...b.touches].some((other) => other !== path && touchesOverlap([path], [other])) ||
+      (a.touches.includes(path) && b.touches.includes(path))))].sort();
+    conflicts.push({ tasks: [a.id, b.id], paths });
+  }
+  const unknownTouches = cards.filter((task) => !task.touches?.length).map((task) => task.id);
+  return { conflicts, unknownTouches, redundant, cycles };
+}
+
+export const DEPENDENCY_PROPOSAL_TYPES = Object.freeze(['order', 'resource', 'information']);
+function validateDependencyProposal(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) fail('validation', 'proposal must be an object');
+  const allowed = new Set(['from', 'to', 'type', 'reason', 'evidence']);
+  for (const key of Object.keys(input)) if (!allowed.has(key)) fail('validation', `Unknown proposal field: ${key}`);
+  const from = safeId(input.from, 'proposal from');
+  const to = safeId(input.to, 'proposal to');
+  if (from === to) fail('validation', 'proposal from and to must differ');
+  if (!DEPENDENCY_PROPOSAL_TYPES.includes(input.type)) fail('validation', `proposal type must be ${DEPENDENCY_PROPOSAL_TYPES.join('|')}`);
+  if (typeof input.reason !== 'string' || !input.reason.trim() || input.reason.length > 1000) fail('validation', 'proposal reason must be 1..1000 characters');
+  if (!Array.isArray(input.evidence) || input.evidence.length > 32 ||
+      input.evidence.some((item) => typeof item !== 'string' || !item.trim() || item.length > 1000)) {
+    fail('validation', 'proposal evidence must be an array of 32 non-empty strings at most');
+  }
+  return { from, to, type: input.type, reason: input.reason.trim(), evidence: [...input.evidence] };
+}
+
 // PIL-40: conditional predecessors (donnees-api § 2) replace `dependsOn` on cards; task-plan/1 keeps key lists.
 export const PREDECESSOR_CONDITIONS = Object.freeze(['accepted', 'integrated', 'finished', 'failed', 'cancelled']);
 export const PREDECESSOR_KINDS = Object.freeze(['order', 'resource', 'information']);
@@ -1275,6 +1355,51 @@ export class TaskStore {
     const next = clone(current);
     next.predecessors = { ...current.predecessors, items: current.predecessors.items.filter((entry) => entry.taskId !== target) };
     return this.writeLinks(current, next);
+  }
+
+  /** PIL-08: deterministic study over the cards the actor can read. */
+  studyDependencies(filter = {}) {
+    return studyDependencies(this.listTasks(filter));
+  }
+
+  /** PIL-08: records an agent proposal on the successor card (`to`), pending; never applied without a decision. */
+  proposeDependency(input) {
+    const value = validateDependencyProposal(input);
+    this.requireReadableTask(value.from);
+    const current = this.requireTask(value.to);
+    this.assertTaskReadable(current);
+    const proposals = current.dependencyProposals ?? [];
+    if (proposals.length >= 64) fail('validation', 'a card keeps 64 dependency proposals at most');
+    const proposal = { id: `dp-${proposals.length + 1}`, ...value, state: 'pending',
+      proposedBy: this.actor.id, proposedAt: normalizeClock(this.clock) };
+    const next = clone(current);
+    next.dependencyProposals = [...proposals, proposal];
+    next.revision = incrementRevision(next.revision);
+    next.updatedAt = proposal.proposedAt;
+    this.appendEvent(this.makeEvent('task.updated', { task: next }));
+    this.writeTaskProjection(next);
+    return { task: this.view(next), proposal: clone(proposal) };
+  }
+
+  /** PIL-08: accept (adds the predecessor, cycle refused with its path) or reject; the decision is traced. */
+  decideDependency(id, proposalId, { accept, reason } = {}) {
+    const current = this.requireTask(safeId(id, 'task id'));
+    this.assertTaskReadable(current);
+    const at = (current.dependencyProposals ?? []).findIndex((item) => item.id === proposalId);
+    if (at < 0) fail('not_found', `Task ${current.id} has no proposal ${proposalId}`);
+    const proposal = current.dependencyProposals[at];
+    if (proposal.state !== 'pending') fail('conflict', `Proposal ${proposalId} already decided`);
+    if (typeof accept !== 'boolean') fail('validation', 'accept must be true or false');
+    if (reason !== undefined && (typeof reason !== 'string' || reason.length > 1000)) fail('validation', 'decision reason must be 1000 characters at most');
+    const next = clone(current);
+    if (accept) {
+      const items = (current.predecessors?.items ?? []).filter((item) => item.taskId !== proposal.from);
+      items.push({ taskId: proposal.from, kind: proposal.type, origin: 'proposed', reason: proposal.reason });
+      next.predecessors = { join: current.predecessors?.join ?? 'all', items };
+    }
+    next.dependencyProposals[at] = { ...proposal, state: accept ? 'accepted' : 'rejected', decidedBy: this.actor.id,
+      decidedAt: normalizeClock(this.clock), ...(reason ? { decisionReason: reason } : {}) };
+    return this.view(this.writeLinks(current, next));
   }
 
   writeLinks(current, next) {
