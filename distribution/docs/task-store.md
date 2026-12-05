@@ -311,3 +311,12 @@ linear workflows missing from the library, through the Core Agent when it is pre
   conflict or a deletion), `planSyncApply` (deletion needs `confirmDelete` or `restore`), `applySyncWrite` (expected
   fingerprint at the destination; a replay writes nothing) and `draftFromPublished` (draft `version + patch`, marked
   modified, published version untouched). The host moves the common base only on `ack`.
+
+## Moving a card between workflows
+
+- `move.mjs` (`workflow-move/1`, PIL-34): `previewWorkflowMove` lists proposed equivalent states (never applied on
+  their own), reused outputs, work redone, capabilities gained or lost, added criteria and downstream cards, with a
+  digest. `TaskStore.previewWorkflowMove`, `moveWorkflow` (same card, new pinned workflow, or `kind: 'return'` to an
+  earlier state) and `moveWorkflows` (batch, same state) require that digest. History (`workflowHistory`), results and
+  attempts are kept; acceptance is never carried, so dependents keep their link and wait for the new end. A running card
+  is refused: interrupt it, or move it at the next state. A linked follow-up is a new card with `originTaskId`.

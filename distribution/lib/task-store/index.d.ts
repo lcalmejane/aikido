@@ -60,6 +60,8 @@ export type TaskCardInput = {
   state?: 'backlog' | 'ready';
   executionStatus?: ExecutionState;
   parentId?: string | null;
+  /** Linked follow-up (PIL-34): card this one continues, separate history. */
+  originTaskId?: string | null;
   predecessors?: TaskPredecessors;
   /** Planned paths, relative to the project. */
   touches?: string[];
@@ -386,3 +388,18 @@ export function applySyncWrite(current: { sha256: string } | null, write: { expe
   { ok: true; write?: boolean; delete?: boolean } | { conflict: true; reason: string };
 export function draftFromPublished(published: WorkflowDefinition | null, edited: WorkflowDefinition, by: { author: string; at: string }):
   { definition: WorkflowDefinition; modified: { author: string; at: string; origin: string | null; originVersion: string | null } };
+export type WorkflowMovePreview = { schemaVersion: "workflow-move/1"; kind: "move" | "return"; taskId: string;
+  from: { workflowId: string | null; version: string | null; stepId: string | null }; to: { workflowId: string; version: string; stepId: string };
+  equivalents: { from: string; to: string; reason: string; applied: false }[]; reused: string[]; redo: string[];
+  capabilities: { gained: string[]; lost: string[] }; criteria: { added: string[] }; dependents: string[];
+  acceptanceDropped: boolean; running: boolean; digest: string };
+export function stateOrder(definition: WorkflowDefinition): string[];
+export function previewWorkflowMove(input: { card: Partial<TaskCard>; from: WorkflowDefinition | null; to: WorkflowDefinition | null; entry?: string;
+  kind?: "move" | "return"; dependents?: string[] }): WorkflowMovePreview;
+export type WorkflowMoveInput = { kind?: "move" | "return"; workflowId?: string; workflowVersion?: string; entry?: string; previewDigest?: string; reason?: string };
+export interface TaskStore {
+  dependentsOf(id: string): string[];
+  previewWorkflowMove(id: string, input: Omit<WorkflowMoveInput, "previewDigest" | "reason">): WorkflowMovePreview;
+  moveWorkflow(id: string, input: WorkflowMoveInput, options?: { expectedRevision?: number }): TaskCard;
+  moveWorkflows(items: { taskId: string; expectedRevision?: number; previewDigest: string }[], input: Omit<WorkflowMoveInput, "previewDigest">): TaskCard[];
+}

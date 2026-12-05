@@ -13,6 +13,8 @@ export * from './workflow.mjs';
 export * from './chain.mjs';
 export * from './parallel-plan.mjs';
 export * from './sync.mjs';
+export * from './move.mjs';
+import { previewWorkflowMove } from './move.mjs';
 export const TASK_EVENT_SCHEMA = 'task-event/1';
 export const PRIVATE_PLAN_IMPORT_REF_KIND = 'aikido-legacy-plan-sha256';
 export const TASK_ACCESS_ROLES = Object.freeze(['owner', 'member', 'admin']);
@@ -906,7 +908,7 @@ export class TaskStore {
       || operation === 'task.result' || operation === 'task.accepted' || operation === 'task.execution-event'
       || operation === 'task.paused' || operation === 'task.resumed' || operation === 'task.cancelled'
       || operation === 'task.verified' || operation === 'task.dispatch-prepared' || operation === 'task.step-transitioned'
-      || operation === 'task.schedule-outcome') {
+      || operation === 'task.schedule-outcome' || operation === 'task.workflow-moved') {
       this.tasks.set(data.task.id, clone(data.task));
       for (const attempt of data.attempts ?? []) this.attempts.set(attempt.id, clone(attempt));
       if (data.attempt) this.attempts.set(data.attempt.id, clone(data.attempt));
@@ -1149,6 +1151,8 @@ export class TaskStore {
     if (this.tasks.has(id) || this.tombstones.has(id)) fail('duplicate_id', `Task id already exists: ${id}`);
     if (value.parentId) this.requireReadableTask(value.parentId);
     for (const relation of [...predecessorIds(value), ...value.relatedTo]) this.requireReadableTask(relation);
+    const originTaskId = input.originTaskId === undefined || input.originTaskId === null ? null : safeId(input.originTaskId, 'originTaskId');
+    if (originTaskId) this.requireReadableTask(originTaskId);
     const workflow = value.workflowId
       ? this.getWorkflow(value.workflowId, value.workflowVersion)
       : suppressDefaultWorkflow ? null : this.getWorkflow('automatic', BUILTIN_WORKFLOW_VERSION);
@@ -1179,6 +1183,7 @@ export class TaskStore {
       labels: value.labels,
       priority: value.priority ?? 0,
       parentId: value.parentId ?? null,
+      ...(originTaskId ? { originTaskId } : {}),
       predecessors: value.predecessors,
       ...(value.touches ? { touches: value.touches } : {}),
       ...(value.estimate ? { estimate: value.estimate } : {}),
@@ -1602,6 +1607,85 @@ export class TaskStore {
     for (const item of events) this.appendEvent(item);
     this.writeTaskProjection(next);
     return clone(next);
+  }
+
+  /** PIL-34: cards that wait on this one (predecessor link of any kind). */
+  dependentsOf(id) {
+    return [...this.tasks.values()].filter((task) => (task.predecessors?.items ?? []).some((item) => item.taskId === id)).map((task) => task.id);
+  }
+
+  /** PIL-34: exact preview of a move to another workflow or a return to an earlier state; its digest confirms the move. */
+  previewWorkflowMove(id, { kind = 'move', workflowId, workflowVersion, entry } = {}) {
+    const card = this.requireTask(safeId(id, 'task id'));
+    const from = card.workflowId ? this.getWorkflow(card.workflowId, card.workflowVersion)?.definition : null;
+    let to = from;
+    if (kind === 'move') {
+      to = this.getWorkflow(safeId(workflowId, 'workflowId'), workflowVersion)?.definition;
+      if (!to) fail('workflow_missing', `Workflow not found: ${workflowId}`);
+    } else if (!from) fail('workflow_missing', 'Task is not associated with a workflow');
+    try {
+      return previewWorkflowMove({ card, from, to, entry, kind, dependents: this.dependentsOf(card.id) });
+    } catch (error) {
+      fail('workflow_step', error.message);
+    }
+  }
+
+  /**
+   * PIL-34: same card, new pinned workflow (move) or earlier state (return). History and results kept, acceptance never
+   * carried (dependents wait for the new end), refused while running and without the confirmed preview digest.
+   */
+  moveWorkflow(id, input = {}, { expectedRevision } = {}) {
+    const current = this.requireTask(safeId(id, 'task id'));
+    this.assertExpectedRevision(current, expectedRevision);
+    const { next, event } = this.planMove(current, input);
+    this.appendEvent(event);
+    this.writeTaskProjection(next);
+    return clone(next);
+  }
+
+  /** PIL-34: batch move of cards in the same state; every card is checked before any is written. */
+  moveWorkflows(items, input = {}) {
+    if (!Array.isArray(items) || !items.length || items.length > 100) fail('validation', 'items must list 1 to 100 cards');
+    const cards = items.map((item) => {
+      const card = this.requireTask(safeId(item?.taskId, 'task id'));
+      this.assertExpectedRevision(card, item.expectedRevision);
+      return card;
+    });
+    if (new Set(cards.map((card) => card.state)).size !== 1) fail('batch_state', 'Batch moves need cards in the same state');
+    const planned = cards.map((card, index) => this.planMove(card, { ...input, previewDigest: items[index].previewDigest }));
+    for (const { next, event } of planned) { this.appendEvent(event); this.writeTaskProjection(next); }
+    return planned.map(({ next }) => clone(next));
+  }
+
+  planMove(current, { kind = 'move', workflowId, workflowVersion, entry, previewDigest, reason } = {}) {
+    if (current.executionStatus === 'running') fail('move_running', 'Card is running: interrupt it, or move it at the next state');
+    if (['cancelled', 'done'].includes(current.state) && kind === 'return') fail('invalid_transition', `Cannot return a ${current.state} card`);
+    if (current.state === 'cancelled' || current.archivedAt) fail('invalid_transition', 'Cannot move a cancelled or archived card');
+    const preview = this.previewWorkflowMove(current.id, { kind, workflowId, workflowVersion, entry });
+    if (typeof previewDigest !== 'string' || previewDigest !== preview.digest) {
+      fail('preview_stale', 'Preview missing or outdated: preview again before confirming the move');
+    }
+    const workflow = this.getWorkflow(preview.to.workflowId, preview.to.version);
+    const now = normalizeClock(this.clock);
+    const next = clone(current);
+    next.workflowHistory = [...(current.workflowHistory ?? []), {
+      kind, at: now, by: this.actor.id, reason: typeof reason === 'string' ? reason.slice(0, 1000) : null,
+      from: { workflowId: current.workflowId, version: current.workflowVersion, sha256: current.workflowSha256, stepId: current.stepId },
+      to: { workflowId: workflow.id, version: workflow.version, sha256: workflow.sha256, stepId: preview.to.stepId },
+      acceptance: clone(current.acceptance), result: current.result ? clone(current.result) : null, attempts: [...current.attempts],
+      previewDigest: preview.digest,
+    }];
+    next.workflowId = workflow.id;
+    next.workflowVersion = workflow.version;
+    next.workflowSha256 = workflow.sha256;
+    next.stepId = preview.to.stepId;
+    next.acceptance = { accepted: false, reason: null, acceptedBy: null, acceptedAt: null };
+    if (current.state !== 'backlog') next.state = 'ready';
+    next.executionStatus = 'idle';
+    next.waitingReason = null;
+    next.revision = incrementRevision(next.revision);
+    next.updatedAt = now;
+    return { next, event: this.makeEvent('task.workflow-moved', { task: next, preview }) };
   }
 
   blockingDependencies(task) {

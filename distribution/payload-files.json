@@ -227,6 +227,7 @@
     ".aikido/hard_points/system/task-store/index.d.ts",
     ".aikido/hard_points/system/task-store/index.mjs",
     ".aikido/hard_points/system/task-store/module-link.mjs",
+    ".aikido/hard_points/system/task-store/move.mjs",
     ".aikido/hard_points/system/task-store/parallel-plan.mjs",
     ".aikido/hard_points/system/task-store/private-plan-import.mjs",
     ".aikido/hard_points/system/task-store/references/commands.md",
