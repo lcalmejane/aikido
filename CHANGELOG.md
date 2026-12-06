@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `workflow/2`: optional `overrides` (card may replace prompt, agent, MCP) and `layout` (graph positions by state), validated.
 - Task Store: optional declared `complexity` on cards (create and update; `auto` clears it).
 - `optimize/complexity.mjs`: deterministic complexity level (`low`, `medium`, `high`, `auto`) with points, reasons and input hash, written in headers.
 

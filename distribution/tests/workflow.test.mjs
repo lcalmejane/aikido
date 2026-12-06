@@ -190,3 +190,15 @@ test('the CLI renders, tests, diffs and proposes without a task store', () => {
   assert.equal(call('propose', '--file', file, '--proposals', proposals).result.valid, true);
   assert.notEqual(call('diff', '--file', file).exitCode, 0);
 });
+
+test('overrides and layout are validated and survive the .workflow.md round trip', () => {
+  const definition = { ...generation(), overrides: ['prompt', 'mcp'] };
+  const first = definition.states[0].id;
+  definition.layout = { [first]: { column: 0, row: 1 } };
+  assert.deepEqual(validateWorkflow(definition), { valid: true, errors: [] });
+  assert.deepEqual(readWorkflowMarkdown(renderWorkflow(definition)).definition.layout, definition.layout);
+  for (const [field, value, message] of [['overrides', ['model'], /overrides/], ['overrides', ['agent', 'agent'], /overrides/],
+    ['layout', { ghost: { column: 0, row: 0 } }, /unknown state ghost/], ['layout', { [first]: { column: -1, row: 0 } }, /column, row/]]) {
+    assert.match(validateWorkflow({ ...definition, [field]: value }).errors.join('\n'), message);
+  }
+});
