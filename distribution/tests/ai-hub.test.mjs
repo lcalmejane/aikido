@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { validateHubProfile, negotiateHubProfile } from '../../.aikido/hard_points/system/orchestrator/hub-profile.mjs';
+import { validateHubProfile, negotiateHubProfile, HUB_FAMILIES } from '../../.aikido/hard_points/system/orchestrator/hub-profile.mjs';
 import { validateRequest, validateResult } from '../../.aikido/hard_points/system/orchestrator/exchange.mjs';
 import * as runtime from '../../.aikido/hard_points/system/orchestrator/runtime.mjs';
 
@@ -88,4 +88,40 @@ test('dependency-free canonical validator preserves runtime contracts and reject
   assert.equal(validateResult('plain text').valid, false);
   const source = readFileSync(new URL('../../.aikido/hard_points/system/orchestrator/exchange.mjs', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /node:|readFile|policy\.json/);
+});
+
+const v2 = () => ({
+  ...profile(), version: 2, contracts: ['ai-hub/2', 'task-request/2', 'task-result/1'],
+  families: {
+    models: [{ id: 'chat', state: 'verified', checkedAt: '2026-12-06T10:00:00Z', method: 'minimal call' }, { id: 'video-gen', state: 'unavailable' }],
+    routing: [{ id: 'fallback', state: 'declared' }],
+    agents: [{ id: 'parallel', state: 'declared' }, { id: 'x-voice-agents', state: 'unknown' }],
+    tools: [{ id: 'mcp-client', state: 'degraded', checkedAt: '2026-12-06T10:00:00Z', method: 'initialize', detail: 'tools only' }],
+    storage: [], governance: [{ id: 'budgets', state: 'declared', limits: { tokens: 200000 } }], observability: [],
+    publication: [{ id: 'agents', state: 'declared', formats: ['capability-bundle/1', '.github/agents'], scope: 'organization' }, { id: 'mcp', state: 'unavailable' }],
+  },
+});
+
+test('ai-hub/2 keeps the worker pool and adds eight capability families, declared then verified', () => {
+  assert.deepEqual(validateHubProfile(v2(), 'project'), { valid: true, errors: [] });
+  assert.equal(validateHubProfile({ ...v2(), contracts: ['ai-hub/1'] }).valid, false, 'contract must match the version');
+  const { families, ...withoutFamilies } = v2();
+  assert.ok(validateHubProfile(withoutFamilies).errors.includes('hub.families: required'));
+  assert.equal(validateHubProfile({ ...profile(), families }).valid, false, 'families are a version 2 field');
+  const broken = v2();
+  broken.families.models.push({ id: 'chat', state: 'declared' }, { id: 'telepathy', state: 'declared' }, { id: 'reasoning', state: 'verified' });
+  broken.families.publication.push({ id: 'skills', state: 'declared' });
+  broken.families.storage.push({ id: 'git', state: 'declared', formats: ['git'] });
+  delete broken.families.routing; broken.families.extra = [];
+  const errors = validateHubProfile(broken).errors;
+  for (const expected of ['hub.families.models[2].id: duplicate', 'hub.families.models[3].id: known id or x- prefix',
+    'hub.families.models[4]: verified or degraded requires checkedAt and method', 'hub.families.publication[2].formats: accepted formats required',
+    'hub.families.storage[0]: formats and scope are publication-only', 'hub.families.routing: array required', 'hub.families.extra: unknown family']) {
+    assert.ok(errors.includes(expected), expected);
+  }
+  const contradiction = v2(); contradiction.capabilities.parallel = false; contradiction.limits.maxParallel = 1;
+  assert.ok(validateHubProfile(contradiction).errors.includes('hub.families.agents.parallel: contradicts hub.capabilities.parallel'));
+  const schema = JSON.parse(readFileSync(new URL('../../.aikido/hard_points/system/orchestrator/ai-hub-2.schema.json', import.meta.url), 'utf8'));
+  assert.deepEqual(Object.keys(schema.properties.families.properties), Object.keys(HUB_FAMILIES));
+  for (const [family, ids] of Object.entries(HUB_FAMILIES)) assert.deepEqual(schema.properties.families.properties[family].items.properties.id.anyOf[0].enum, ids, family);
 });

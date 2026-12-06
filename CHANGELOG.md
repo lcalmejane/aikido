@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `ai-hub/2`: AI Hub profile keeps the `ai-hub/1` worker pool and adds eight capability families (models, routing, agents, tools, storage, publication, governance, observability), each declared then verified by a probe; schema `ai-hub-2.schema.json`, same validator.
 - `workflow/2`: optional `overrides` (card may replace prompt, agent, MCP) and `layout` (graph positions by state), validated.
 - Task Store: optional declared `complexity` on cards (create and update; `auto` clears it).
 - `optimize/complexity.mjs`: deterministic complexity level (`low`, `medium`, `high`, `auto`) with points, reasons and input hash, written in headers.

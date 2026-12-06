@@ -3,12 +3,15 @@
 > **Version**: 1.6.0 | **Date**: 2026-11-07 | **Status**: Active
 
 Navigation: [Swarm](swarm.md) · [Orchestration skill](SKILL.md) ·
-[Task exchanges](contract.schema.json) · [Capability schema](ai-hub.schema.json).
+[Task exchanges](contract.schema.json) · [Capability schema](ai-hub.schema.json) ·
+[Capability families schema](ai-hub-2.schema.json).
 
 ## Hub, model and MCP are separate objects
 
-An AI Hub is the authorized execution host: it discovers capabilities, owns
-worker state and dispatches tasks. A model API alone is not a Hub.
+An AI Hub is the authorized host that exposes, governs and makes verifiable the
+AI capabilities a project uses: it runs models and agents, provides tools and
+storage, accepts published items, discovers capabilities, owns worker state and
+dispatches tasks. A model API alone is not a Hub.
 A Kimono MCP knowledge server alone is not a worker pool. An adapter may combine
 them without making model selection, credentials or parent tools inheritable.
 Tatami Core is the default Hub in the Tatami stack. Tatami Agent may use a local
@@ -38,6 +41,36 @@ wrong project IDs and contradictory limits must produce explicit errors.
 `maxParallel <= maxWorkers`; parallel execution requires `maxParallel > 1`.
 State/reuse/peer features require a pool. A pool using AI-KIDO exchanges declares
 `task-request/2` and `task-result/1`. Names identify bindings, not authority.
+
+## `ai-hub/2`: capability families
+
+Running agents needs more than a worker pool. `ai-hub/2` keeps every `ai-hub/1`
+field and adds `families`, validated by the same
+[profile validator](hub-profile.mjs) and [schema](ai-hub-2.schema.json):
+
+| Family | Capability ids |
+|---|---|
+| `models` | `chat`, `reasoning`, `tools`, `structured-output`, `embeddings`, `rerank`, `image-gen`, `image-in`, `video-gen`, `video-in`, `speech-to-text`, `text-to-speech`, `realtime` |
+| `routing` | `fallback`, `strategy`, `cache`, `compression` |
+| `agents` | `custom-agents`, `workflows`, `background`, `sandbox`, `browser`, `browser-tests`, `parallel`, `cancellation`, `a2a` |
+| `tools` | `mcp-client`, `mcp-server`, `mcp-oauth`, `native-git`, `native-files`, `native-shell` |
+| `storage` | `project-files`, `git`, `artifacts`, `vector-memory`, `retention`, `residency` |
+| `publication` | `agents`, `skills`, `commands`, `workflows`, `mcp`, `context-files` |
+| `governance` | `sso`, `project-token`, `permissions`, `approvals`, `budgets`, `audit`, `zdr` |
+| `observability` | `usage`, `cost`, `traces`, `action-log` |
+
+Each entry has an `id` (from the table, or `x-` for a host-specific capability)
+and a `state`: `declared` (stated by an administrator or the hub), `verified`
+or `degraded` (a probe ran: `checkedAt` and `method` are required),
+`unavailable` or `unknown`. A declaration is not evidence: only a probe makes a
+capability `verified`. Optional `detail` explains a gap and `limits` gives
+numeric bounds. Publication entries also list accepted `formats` (for example
+`capability-bundle/1`) and a `scope` (`project`, `group`, `organization`).
+The `agents` family must not contradict the worker pool: a usable `parallel` or
+`cancellation` entry requires the matching pool capability.
+
+A hub reached through an adapter (an external platform behind a local host)
+describes what the adapter can actually translate, not what the platform claims.
 
 ## Worker tool bindings
 

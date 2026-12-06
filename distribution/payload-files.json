@@ -176,6 +176,7 @@
     ".aikido/hard_points/system/optimize/token-budget.mjs",
     ".aikido/hard_points/system/optimize/token-budget.test.mjs",
     ".aikido/hard_points/system/orchestrator/SKILL.md",
+    ".aikido/hard_points/system/orchestrator/ai-hub-2.schema.json",
     ".aikido/hard_points/system/orchestrator/ai-hub.md",
     ".aikido/hard_points/system/orchestrator/ai-hub.schema.json",
     ".aikido/hard_points/system/orchestrator/contract.schema.json",

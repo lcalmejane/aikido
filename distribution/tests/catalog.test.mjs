@@ -295,6 +295,7 @@ test('every enabled host package generates a native wrapper for every agent', ()
         '.aikido/hard_points/system/orchestrator/swarm.md',
         '.aikido/hard_points/system/orchestrator/ai-hub.md',
         '.aikido/hard_points/system/orchestrator/ai-hub.schema.json',
+        '.aikido/hard_points/system/orchestrator/ai-hub-2.schema.json',
         '.aikido/hard_points/system/orchestrator/exchange.mjs',
         '.aikido/hard_points/system/orchestrator/hub-profile.mjs',
         '.aikido/hard_points/system/host-actions.mjs',
