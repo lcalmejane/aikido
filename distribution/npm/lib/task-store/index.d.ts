@@ -66,6 +66,8 @@ export type TaskCardInput = {
   /** Planned paths, relative to the project. */
   touches?: string[];
   estimate?: TaskEstimate;
+  /** Complexité déclarée ; absente = calculée (`auto`). */
+  complexity?: "low" | "medium" | "high";
   relatedTo?: string[];
   workflowId?: string;
   workflowVersion?: string;
@@ -127,6 +129,8 @@ export type TaskCard = {
   dependencyProposals?: DependencyProposal[];
   touches?: string[];
   estimate?: TaskEstimate;
+  /** Complexité déclarée ; absente = calculée (`auto`). */
+  complexity?: "low" | "medium" | "high";
   /** Integration outcome recorded after an accepted run (PIL-39, read by `until: integrated`). */
   integration?: { state: string; detail?: string; recordedAt: string };
   relatedTo: string[];

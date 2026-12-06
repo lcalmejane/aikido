@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Task Store: optional declared `complexity` on cards (create and update; `auto` clears it).
 - `optimize/complexity.mjs`: deterministic complexity level (`low`, `medium`, `high`, `auto`) with points, reasons and input hash, written in headers.
 
 ### Changed

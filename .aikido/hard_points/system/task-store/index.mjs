@@ -554,6 +554,14 @@ const timeOf = (value) => (value ? Date.parse(value) : NaN);
 const taskFailed = (task) => ['error', 'blocked'].includes(task.result?.status)
   && !['running', 'review', 'done'].includes(task.state) && !['queued', 'running'].includes(task.executionStatus);
 
+/** Complexité déclarée (CX-1) : low, medium ou high ; `auto`, null ou absent = calculée par optimize/complexity.mjs. */
+const COMPLEXITY = ['low', 'medium', 'high'];
+function validateComplexity(value) {
+  if (value === undefined || value === null || value === 'auto') return undefined;
+  if (!COMPLEXITY.includes(value)) fail('validation', 'complexity must be low|medium|high|auto');
+  return value;
+}
+
 function validateTaskInput(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) fail('validation', 'task input must be an object');
   if (typeof input.title !== 'string' || !input.title.trim()) fail('validation', 'title is required');
@@ -565,6 +573,7 @@ function validateTaskInput(input) {
   const predecessors = validatePredecessors(input.predecessors);
   const touches = validateTouches(input.touches);
   const estimate = validateEstimate(input.estimate);
+  const complexity = validateComplexity(input.complexity);
   const acceptanceCriteria = input.acceptanceCriteria ?? [];
   if (!Array.isArray(acceptanceCriteria) || acceptanceCriteria.some((item) => typeof item !== 'string' || !item.trim())) {
     fail('validation', 'acceptanceCriteria must contain non-empty strings');
@@ -604,6 +613,7 @@ function validateTaskInput(input) {
     predecessors,
     ...(touches ? { touches } : {}),
     ...(estimate ? { estimate } : {}),
+    ...(complexity ? { complexity } : {}),
     relatedTo: [...new Set(relatedTo.map((id) => safeId(id, 'relatedTo id')))],
     acceptanceCriteria: [...acceptanceCriteria],
     ...(workflowId ? { workflowId } : {}),
@@ -1187,6 +1197,7 @@ export class TaskStore {
       predecessors: value.predecessors,
       ...(value.touches ? { touches: value.touches } : {}),
       ...(value.estimate ? { estimate: value.estimate } : {}),
+      ...(value.complexity ? { complexity: value.complexity } : {}),
       relatedTo: value.relatedTo,
       workflowId: workflow?.id ?? value.workflowId ?? null,
       workflowVersion: workflow?.version ?? null,
@@ -1244,7 +1255,7 @@ export class TaskStore {
     const current = this.requireTask(safeId(id, 'task id'));
     this.assertExpectedRevision(current, expectedRevision);
     if (!patch || typeof patch !== 'object' || Array.isArray(patch)) fail('validation', 'patch must be an object');
-    const allowed = new Set(['title', 'summary', 'prompt', 'inputRefs', 'labels', 'priority', 'acceptanceCriteria', 'dueAt', 'notBefore', 'scheduledAt', 'timezone', 'desiredAssignment', 'retryPolicy', 'order', 'backlogId', 'touches', 'estimate']);
+    const allowed = new Set(['title', 'summary', 'prompt', 'inputRefs', 'labels', 'priority', 'acceptanceCriteria', 'dueAt', 'notBefore', 'scheduledAt', 'timezone', 'desiredAssignment', 'retryPolicy', 'order', 'backlogId', 'touches', 'estimate', 'complexity']);
     for (const key of Object.keys(patch)) if (!allowed.has(key)) fail('validation', `Task field is not editable: ${key}`);
     const next = clone(current);
     if ('title' in patch) {
@@ -1289,6 +1300,10 @@ export class TaskStore {
       next.order = patch.order;
     }
     if ('backlogId' in patch) next.backlogId = safeId(patch.backlogId, 'backlogId');
+    if ('complexity' in patch) {
+      const complexity = validateComplexity(patch.complexity);
+      if (complexity) next.complexity = complexity; else delete next.complexity;
+    }
     if ('estimate' in patch) {
       const estimate = validateEstimate(patch.estimate);
       if (estimate) next.estimate = estimate; else delete next.estimate;
@@ -1808,6 +1823,7 @@ export class TaskStore {
       prompt: value.prompt ?? '', inputRefs: value.inputRefs ?? [],
       parentId: value.parentId ?? null, predecessors: value.predecessors, ...(value.touches ? { touches: value.touches } : {}),
       ...(value.estimate ? { estimate: value.estimate } : {}),
+      ...(value.complexity ? { complexity: value.complexity } : {}),
       relatedTo: value.relatedTo,
       workflowId: workflow?.id ?? value.workflowId ?? null, workflowVersion: workflow?.version ?? null,
       workflowSha256: workflow?.sha256 ?? null, planId: value.planId ?? null,
@@ -2381,6 +2397,7 @@ export class TaskStore {
         predecessors: taskInput.predecessors,
         ...(taskInput.touches ? { touches: taskInput.touches } : {}),
         ...(taskInput.estimate ? { estimate: taskInput.estimate } : {}),
+        ...(taskInput.complexity ? { complexity: taskInput.complexity } : {}),
         relatedTo: taskInput.relatedTo,
         workflowId: ref.id,
         workflowVersion: ref.version,

@@ -32,3 +32,17 @@ test('PIL-07 : estimate créé, modifié, retiré ; entrée invalide refusée', 
       assert.throws(() => s.createTask({ title: 'x', estimate: bad }));
   } finally { s.close(); }
 });
+
+test('CX-1 : complexité déclarée créée, modifiée, remise en auto ; valeur inconnue refusée', () => {
+  const s = store();
+  try {
+    assert.equal(s.createTask({ title: 'auto', complexity: 'auto' }).complexity, undefined, 'auto = calculée, rien de stocké');
+    const t = s.createTask({ title: 'c', complexity: 'high' });
+    assert.equal(t.complexity, 'high');
+    const u = s.updateTask(t.id, { complexity: 'low' }, { expectedRevision: t.revision });
+    assert.equal(u.complexity, 'low');
+    const v = s.updateTask(t.id, { complexity: 'auto' }, { expectedRevision: u.revision });
+    assert.equal(v.complexity, undefined);
+    assert.throws(() => s.createTask({ title: 'x', complexity: 'huge' }), /complexity/);
+  } finally { s.close?.(); }
+});
