@@ -35,6 +35,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `optimize/complexity.mjs`: deterministic complexity level (`low`, `medium`, `high`, `auto`) with points, reasons and input hash, written in headers.
+
+### Changed
+
+- Orchestrator `routing` v3: `selectRoute` matches the task complexity with the level each route serves (lowest matching level, `auto` routers, one level up per failed attempt). Cost axiom: low < medium < high.
+
+### Removed
+
+- Price grid routing: `price_sources`, `score_to_quality`, quality and price fields, `parsePriceSource`, `findSourceRow`, `deriveCatalog` and the volatile price source file.
+
 ## [1.6.0] - 2026-12-01
 
 ### Added

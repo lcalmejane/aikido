@@ -1,6 +1,6 @@
 ---
 name: aikido-orchestrator
-description: "Use when choosing how the AI-KIDO orchestrator coordinates (lead, collaborate with an existing native orchestrator, or work directly), inspecting context Tools/MCP, choosing sequential or parallel batches, validating the JSON exchange contract, or routing by measured cost and acceptance statistics. Do NOT use for single direct tasks the host can run itself, or inventing model costs."
+description: "Use when choosing how the AI-KIDO orchestrator coordinates (lead, collaborate with an existing native orchestrator, or work directly), inspecting context Tools/MCP, choosing sequential or parallel batches, validating the JSON exchange contract, or routing by deterministic complexity matching (low, medium, high, auto). Do NOT use for single direct tasks the host can run itself, or inventing model prices."
 ---
 
 # Orchestration - System Skill
@@ -106,41 +106,31 @@ Load [policy.json](policy.json) after choosing the mode. It has three sections:
 
 - `activation`: `lead_hosts`, `native_hosts` and this agent's ID.
 - `limits`: coordinator output, parallelism, retry and result-size ceilings.
-- `routing`: task classes, measured model/connection catalog, quality thresholds.
+- `routing` (v3): complexity levels, escalation on failure, measured success thresholds per task class.
 
 Host policy may restrict which hosts lead; a native host always collaborates.
 
-The supplied catalog is empty on purpose: do not invent prices, connections or
-success rates. Fill it from verified host availability, operator-authorized
-connections, current prices in one currency, and measured acceptance results.
-Example catalog row (illustrative, NOT an installed model):
+Routing matches **complexity**, never prices. A task, command, skill, agent or workflow carries a level
+(`low`, `medium`, `high`, or `auto` when nothing is declared), computed without any model call by
+[`optimize/complexity.mjs`](../optimize/complexity.mjs) and written in its header (`complexity`,
+`automation`, `complexity_basis`). Each available route declares the level it serves; `auto` is a router
+that chooses by itself (OmniRoute, Copilot Auto, Claude Code). Cost axiom: `low` < `medium` < `high`; no
+price is entered or estimated.
 
 ```json
-{
-  "model": "operator-model-id",
-  "connection": "authorized-connection-id",
-  "authorized": true,
-  "quality": 2,
-  "context_tokens": 32000,
-  "input_per_million": 0.2,
-  "output_per_million": 0.8,
-  "stats": {
-    "analysis": {"samples": 25, "passed": 24, "latency_ms": 1500}
-  }
-}
+{ "model": "operator-model-id", "connection": "authorized-connection-id", "complexity": "medium",
+  "context_tokens": 32000, "stats": { "medium": { "samples": 25, "passed": 24 } } }
 ```
 
-For each task:
+For each task (`task.complexity`, `task.attempt`, optional `task.class` and `context_tokens`):
 
-1. Filter routes by actual availability, authorization, context capacity and
-   required quality. Never allow statistics to override safety/acceptance checks.
-2. Require at least `min_samples` observations and `passed / samples` at least
-   the class threshold. Untested rows are ineligible for automatic routing.
-3. Estimate cost: `(input_tokens * input_per_million +
-   output_tokens * output_per_million) / 1000000`.
-4. Choose lowest cost; break ties by measured latency, then stable route ID.
-5. If the tool forbids model overrides, inherit and state that limitation.
-6. If selection is available but no route qualifies, return `blocked`; do not
+1. Required level = the task level, raised by one per failed attempt (`escalate_on_failure`), never lowered.
+2. Keep authorized routes with enough context whose level is at least the required level. A route whose
+   measured success rate at that level is below the class threshold after `min_samples` runs is skipped.
+3. Choose the lowest level, then the operator's route order. An `auto` route serves `auto` tasks first and
+   any other task only when no levelled route qualifies; it receives the required level as a hint.
+4. If the tool forbids model overrides, inherit and state that limitation.
+5. If selection is available but no route qualifies, return `blocked`; do not
    silently fall back to an ineligible model. Ask for configuration/authorization.
 
 ### Applying the route: model bound to a host mode (Roo Code)
@@ -171,65 +161,6 @@ passes that `mode` as the target of the delegation tool and records the route in
   widens tools or rights. Prefer cloned worker modes with the same `groups`.
 - A route without `mode` is applied through the tool's own model parameter if it
   has one; otherwise it cannot be applied: report `selection_unsupported`.
-
-### Price source: a volatile template, not a catalog
-
-[`sources/llm-pricing-5143-2026-10-09.json`](sources/llm-pricing-5143-2026-10-09.json)
-lists reference models (`name`, `score`, `input_per_million`, `output_per_million`, USD).
-These prices change constantly: the file is only a **template** that lets the
-agent price models it discovers itself in the live context and Tools. It never
-creates, authorizes or enables a model, and a price reported by the host or a
-measured catalog row always wins. It is declared in `policy.routing.price_sources`
-(`volatile: true`, `date`, `max_age_days`); older than `max_age_days` it is
-reported `stale` and must be refreshed or confirmed before being trusted.
-
-1. **Discover** the models actually callable now (selector, Tools, MCP, profiles).
-   Pass them as `discovered_models`: `{model, connection, authorized,
-   context_tokens, mode?, source_name?}`. Never list a model you did not see.
-2. **Match** each one to a source row by name (vendor prefix and date/`latest`/
-   `preview` suffix tolerated; `Flash Lite` never inherits `Flash`, `5.5` never
-   inherits `5`). When there is no exact match, deduce the closest row of the same
-   family and tier yourself and pass its name in `source_name`; the runtime only
-   accepts a name that exists in the file. Otherwise the model is reported
-   `unmatched` (`not_in_source`, `source_name_unknown`, `context_tokens_unknown`)
-   and is not priced: ask the operator, do not guess.
-3. **Derive** the catalog row: prices from the source row, `quality` from
-   `policy.routing.score_to_quality` (score thresholds, operator-tunable), flagged
-   `estimate: true` with empty `stats`. Only `authorized: true` models become routes.
-4. **Route** as usual. `evaluate` accepts `discovered_models` (+ optional `now`,
-   `price_source`) and returns `price_catalog` (`source`, `matched`, `unmatched`)
-   next to `route`. A measured row of `routing.models` replaces the estimate.
-
-Save the snapshot using the host's file editor, then pass it explicitly.
-```json
-{"host":"roo-code","can_select_model":true,
-  "discovered_models":[{"model":"gpt-6-luna","connection":"p1","authorized":true,
-    "context_tokens":128000,"mode":"aikido-cheap"}],
-  "task":{"class":"lookup","input_tokens":1000,"output_tokens":500,"context_tokens":1500}}
-```
-```text
-node .aikido/hard_points/system/orchestrator/runtime.mjs --input capabilities.json
-```
-
-**Cold start (bounded).** An `estimate` row has no measurements, so it would never
-reach `min_samples`. `policy.routing.cold_start` lets such a row be tried anyway,
-with limits: never for `excluded_classes` (default `critical`), never for a row
-that is not a source estimate, and it stops as soon as its few observed results
-fall under the class success rate. The selected route then carries
-`basis: "unmeasured_source_estimate"` and `latency_ms: null`: it is a priced
-guess, not a measurement. Count every real outcome after the acceptance checks;
-once `min_samples` is reached the row is judged like any measured row. Disable
-with `cold_start.enabled: false` to require measurements first.
-
-For the coordinator's own model, apply the `coordination` class in a capable
-host adapter or manually choose a qualified low-cost model in Copilot.
-No prompt can switch its own running model or create a provider connection.
-
-Statistics are per task class AND model/connection. After actual acceptance
-checks, increment samples/passed and update mean elapsed latency. Failed attempts
-count too. Record actual token usage/cost only if reported by the host. Missing
-measurements stay unknown; never fabricate telemetry. Updating persisted policy
-requires operator permission; do not store request content or secrets there.
 
 ## Local decision check (no network or model calls)
 

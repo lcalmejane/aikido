@@ -105,101 +105,73 @@ export function activation(snapshot, config = policy) {
   return { status: 'active', coordination: 'lead', reason: 'no_general_orchestrator', native_orchestrator: null };
 }
 
+/** Niveaux de complexité, du moins coûteux au plus coûteux (axiome : low < medium < high). */
+export const LEVELS = ['low', 'medium', 'high'];
+const rankOf = level => LEVELS.indexOf(level);
+
+/**
+ * Choix de la route par appariement de complexité (routing v3) : aucune grille de prix.
+ * `task.complexity` : niveau requis (low, medium, high) ou `auto`, calculé par `optimize/complexity.mjs`.
+ * `task.attempt` : rang de la tentative (0 la première) ; une reprise monte d'un niveau par tentative.
+ * Chaque route disponible déclare `complexity` (low, medium, high ou auto) ; l'ordre des routes est la préférence.
+ * Candidats : niveau ≥ niveau requis ; choix : le niveau le plus bas, puis l'ordre de préférence. Une route `auto`
+ * (routeur qui choisit lui-même) sert quand la tâche est `auto` ou qu'aucune route à niveau ne convient.
+ * Une route dont le taux de réussite mesuré à ce niveau est sous le seuil, après `min_samples` essais, est écartée.
+ */
 export function selectRoute(snapshot, task, config = policy) {
-  const rule = config.routing.classes[task?.class];
+  const routing = config.routing;
+  const rule = task?.class === undefined ? {} : routing.classes?.[task.class];
   if (!rule) throw new Error('Unknown task class');
-  const input = integer(task.input_tokens, 'input_tokens');
-  const output = integer(task.output_tokens, 'output_tokens');
-  const context = integer(task.context_tokens, 'context_tokens');
-  const quality = Math.max(rule.min_quality,
-    integer(task.min_quality ?? rule.min_quality, 'min_quality', 1));
-  if (typeof snapshot.can_select_model !== 'boolean') {
-    throw new TypeError('can_select_model must be a boolean');
-  }
+  if (typeof snapshot.can_select_model !== 'boolean') throw new TypeError('can_select_model must be a boolean');
+  const asked = task?.complexity ?? 'auto';
+  if (asked !== 'auto' && rankOf(asked) < 0) throw new Error('Unknown complexity level');
+  const attempt = integer(task?.attempt ?? 0, 'attempt');
+  const required = asked === 'auto' ? 'auto'
+    : LEVELS[Math.min(LEVELS.length - 1, rankOf(asked) + (routing.escalate_on_failure ? attempt : 0))];
   if (!snapshot.can_select_model) {
-    return { status: 'selection_unsupported', model: null, connection: null,
-      estimated_cost: null, reason: 'Use permitted inherited model; do not claim a selected route' };
+    return { status: 'selection_unsupported', model: null, connection: null, required,
+      reason: 'Use permitted inherited model; do not claim a selected route' };
   }
   if (!Array.isArray(snapshot.available_routes)) throw new Error('available_routes must be an array');
-  // A route may carry the host `mode` that applies it (Roo: the model is bound to a mode through
-  // its API profile, so choosing the target mode of the delegation tool IS choosing the model).
-  const available = new Map(snapshot.available_routes.map(route => {
-    const id = routeId(route);
-    if (route.mode !== undefined && route.mode !== null &&
-        (typeof route.mode !== 'string' || !route.mode.trim())) {
-      throw new Error('A route mode must be a nonempty string');
-    }
-    return [id, route.mode ?? null];
-  }));
-  const required = snapshot.required_route ? routeId(snapshot.required_route) : null;
-  const candidates = [];
+  const minSamples = integer(routing.min_samples, 'min_samples', 1);
+  const successRate = number(rule.min_success_rate ?? routing.min_success_rate, 'min_success_rate');
+  if (successRate > 1) throw new Error('min_success_rate must be <= 1');
+  const context = integer(task?.context_tokens ?? 0, 'context_tokens');
+  const pinned = snapshot.required_route ? routeId(snapshot.required_route) : null;
   const seen = new Set();
-  const minSamples = integer(config.routing.min_samples, 'min_samples', 1);
-  const coldStart = config.routing.cold_start?.enabled === true &&
-    !(config.routing.cold_start.excluded_classes ?? []).includes(task.class);
-  number(rule.min_success_rate, 'min_success_rate');
-  if (rule.min_success_rate > 1) throw new Error('min_success_rate must be <= 1');
-  for (const row of config.routing.models) {
-    const id = routeId(row);
+  const routes = snapshot.available_routes.map((route, order) => {
+    const id = routeId(route);
     if (seen.has(id)) throw new Error('Duplicate model/connection route');
     seen.add(id);
-    if (!available.has(id) || (required && id !== required)) continue;
-    const candidate = eligibleRoute(row, task.class,
-      { quality, context, input, output, minSamples, coldStart, successRate: rule.min_success_rate });
-    if (candidate) {
-      const mode = available.get(id);
-      candidates.push({ id, ...candidate, ...(mode ? { mode } : {}) });
+    if (route.mode !== undefined && route.mode !== null && (typeof route.mode !== 'string' || !route.mode.trim())) {
+      throw new Error('A route mode must be a nonempty string');
     }
-  }
-  candidates.sort((a, b) => a.estimated_cost - b.estimated_cost ||
-    a.latency_ms - b.latency_ms || compareIds(a.id, b.id));
-  if (!candidates.length) return { status: 'blocked', reason: 'no_eligible_route' };
-  const { id, ...selected } = candidates[0];
-  if (selected.basis) selected.latency_ms = null; // unmeasured: never present a placeholder as a measurement
-  return { status: 'selected', ...selected, currency: config.routing.currency };
+    const level = route.complexity ?? 'auto';
+    if (level !== 'auto' && rankOf(level) < 0) throw new Error('Unknown route complexity');
+    return { id, route, order, level };
+  }).filter(({ id, route, level }) => {
+    if (pinned && id !== pinned) return false;
+    if (route.authorized === false) return false;
+    if (route.context_tokens != null && integer(route.context_tokens, 'route context_tokens', 1) < context) return false;
+    const stats = route.stats?.[required === 'auto' ? level : required];
+    if (stats) {
+      const samples = integer(stats.samples, 'samples');
+      const passed = integer(stats.passed, 'passed');
+      if (passed > samples) throw new Error('passed cannot exceed samples');
+      if (samples >= minSamples && passed / samples < successRate) return false;
+    }
+    return true;
+  });
+  const tiered = routes.filter(item => item.level !== 'auto' && (required === 'auto' || rankOf(item.level) >= rankOf(required)))
+    .sort((x, y) => rankOf(x.level) - rankOf(y.level) || x.order - y.order);
+  const automatic = routes.filter(item => item.level === 'auto').sort((x, y) => x.order - y.order);
+  const chosen = required === 'auto' ? automatic[0] ?? tiered[0] : tiered[0] ?? automatic[0];
+  if (!chosen) return { status: 'blocked', reason: 'no_eligible_route', required };
+  return { status: 'selected', model: chosen.route.model, connection: chosen.route.connection, complexity: chosen.level, required,
+    ...(chosen.route.mode ? { mode: chosen.route.mode } : {}),
+    reason: chosen.level === 'auto' ? 'router_decides' : required === 'auto' ? 'lowest_level' : 'lowest_matching_level' };
 }
 
-function compareIds(a, b) {
-  if (a === b) return 0;
-  return a < b ? -1 : 1;
-}
-
-function eligibleRoute(row, taskClass, requirements) {
-  if (row.authorized !== true) return null;
-  const quality = integer(row.quality, 'quality', 1);
-  const capacity = integer(row.context_tokens, 'model context_tokens', 1);
-  const inputPrice = number(row.input_per_million, 'input_per_million');
-  const outputPrice = number(row.output_per_million, 'output_per_million');
-  const stats = row.stats?.[taskClass];
-  // Cold start: only a row DERIVED from a price source (`estimate: true`) may be tried before it
-  // has `min_samples` measurements, and only while its few observed results stay above the
-  // class threshold. Measured rows never get this allowance.
-  const coldAllowed = row.estimate === true && requirements.coldStart === true;
-  if ((!stats && !coldAllowed) || quality < requirements.quality ||
-      capacity < Math.max(requirements.context, requirements.input) + requirements.output) return null;
-  let latency = Number.MAX_SAFE_INTEGER;
-  let basis = null;
-  if (stats) {
-    const samples = integer(stats.samples, 'samples');
-    const passed = integer(stats.passed, 'passed');
-    if (passed > samples) throw new Error('passed cannot exceed samples');
-    const measured = number(stats.latency_ms, 'latency_ms');
-    if (coldAllowed && samples < requirements.minSamples) {
-      if (samples > 0 && passed / samples < requirements.successRate) return null;
-      basis = 'unmeasured_source_estimate';
-      if (samples > 0) latency = measured;
-    } else {
-      if (samples < requirements.minSamples || passed / samples < requirements.successRate) return null;
-      latency = measured;
-    }
-  } else {
-    basis = 'unmeasured_source_estimate';
-  }
-  const cost = (requirements.input * inputPrice + requirements.output * outputPrice) / 1_000_000;
-  if (!Number.isFinite(cost)) throw new Error('Estimated cost overflow');
-  return { model: row.model, connection: row.connection,
-    estimated_cost: cost, latency_ms: latency, ...(basis ? { basis } : {}) };
-}
 
 function inventory(entries, label) {
   if (!Array.isArray(entries)) throw new Error(`${label} must be an array`);
@@ -465,151 +437,15 @@ export function parseResult(text, request = null, config = policy) {
   return validateResult(value, request, config);
 }
 
-// ---------------------------------------------------------------------------
-// Price source: a VOLATILE reference table (model, score, input/output price per million tokens).
-// It is only a template to price models the agent discovers itself in the live context and Tools.
-// It never creates a route, never authorizes a model and never replaces a price the host reports.
-// ---------------------------------------------------------------------------
-
-const nameTokens = value => String(value).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
-  .split(' ').filter(Boolean);
-
-/** Validate the JSON price source (object with `models`, or its JSON text). Never evaluates anything. */
-export function parsePriceSource(source) {
-  const doc = typeof source === 'string' ? JSON.parse(source) : source;
-  if (!doc || typeof doc !== 'object' || !Array.isArray(doc.models)) throw new TypeError('Price source must have a models array');
-  if (doc.models.length === 0) throw new Error('Price source needs at least one model');
-  return doc.models.map((entry, index) => {
-    const label = `Price source model ${index}`;
-    const price = name => {
-      const value = entry?.[name];
-      if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) throw new Error(`${label}: invalid ${name}`);
-      return value;
-    };
-    const name = entry?.name;
-    if (typeof name !== 'string' || !name.trim()) throw new Error(`${label}: missing model name`);
-    return { name, tokens: nameTokens(name), score: price('score'),
-      input_per_million: price('input_per_million'), output_per_million: price('output_per_million') };
-  });
-}
-
-/**
- * Match a model ID discovered in the host (any vendor prefix/suffix) to a source row.
- * Token-based, longest match wins; "5.1" never matches "5"; ties with different prices are
- * ambiguous and left unmatched rather than guessed.
- */
-export function findSourceRow(modelId, rows) {
-  const wanted = nameTokens(modelId);
-  let best = [];
-  for (const row of rows) {
-    const key = row.tokens;
-    // Leading tokens (vendor/connection prefix) are free. Trailing tokens may only be a snapshot
-    // suffix (date, latest, preview): "Flash Lite" or "5.5" must never inherit the price of "Flash"/"5".
-    const found = key.length > 0 && wanted.some((_, start) => {
-      if (start + key.length > wanted.length || !key.every((token, i) => wanted[start + i] === token)) return false;
-      return wanted.slice(start + key.length).every(token => /^(\d{3,}|latest|preview)$/.test(token));
-    });
-    if (!found) continue;
-    if (!best.length || key.length > best[0].tokens.length) best = [row];
-    else if (key.length === best[0].tokens.length) best.push(row);
-  }
-  if (!best.length) return { row: null, reason: 'not_in_source' };
-  const [row] = best;
-  if (best.some(other => other.input_per_million !== row.input_per_million ||
-      other.output_per_million !== row.output_per_million || other.score !== row.score)) {
-    return { row: null, reason: 'ambiguous_source_match' };
-  }
-  return { row, match: row.tokens.length === wanted.length ? 'exact' : 'partial' };
-}
-
-function scoreToQuality(score, mapping) {
-  const levels = [...mapping].sort((a, b) => b.min_score - a.min_score);
-  return levels.find(level => score >= level.min_score)?.quality ?? 1;
-}
-
-function sourceAge(source, now) {
-  if (!source?.date) return { age_days: null, stale: true };
-  const age = (now.getTime() - Date.parse(source.date)) / 86_400_000;
-  if (!Number.isFinite(age)) return { age_days: null, stale: true };
-  return { age_days: Math.floor(age), stale: age > number(source.max_age_days ?? 0, 'max_age_days') };
-}
-
-/**
- * Turn models DISCOVERED in the live context ([{model, connection, authorized, context_tokens, mode?}])
- * into catalog rows priced from the source. Rows are flagged `estimate: true` and carry no
- * statistics; unmatched models are reported, never invented.
- */
-export function deriveCatalog(discovered, rows, config = policy, now = new Date()) {
-  if (!Array.isArray(discovered)) throw new Error('discovered_models must be an array');
-  const source = config.routing.price_sources?.[0] ?? null;
-  const mapping = config.routing.score_to_quality ?? [];
-  const models = [];
-  const unmatched = [];
-  const seen = new Set();
-  for (const entry of discovered) {
-    const id = routeId(entry);
-    if (seen.has(id)) throw new Error('Duplicate discovered model/connection');
-    seen.add(id);
-    // `source_name`: the agent deduced the closest source row itself (e.g. same family and tier);
-    // it must name an existing row, otherwise the model stays unmatched. Never invented here.
-    const found = typeof entry.source_name === 'string' && entry.source_name.trim()
-      ? (() => {
-        const row = rows.find(item => item.name.toLowerCase() === entry.source_name.trim().toLowerCase());
-        return row ? { row, match: 'deduced' } : { row: null, reason: 'source_name_unknown' };
-      })()
-      : findSourceRow(entry.model, rows);
-    const skip = reason => unmatched.push({ model: entry.model, connection: entry.connection, reason });
-    if (!found.row) skip(found.reason);
-    else if (!Number.isSafeInteger(entry.context_tokens) || entry.context_tokens < 1) skip('context_tokens_unknown');
-    else {
-      models.push({
-        model: entry.model, connection: entry.connection, authorized: entry.authorized === true,
-        quality: scoreToQuality(found.row.score, mapping), context_tokens: entry.context_tokens,
-        input_per_million: found.row.input_per_million, output_per_million: found.row.output_per_million,
-        estimate: true, stats: {},
-        source: { id: source?.id ?? null, name: found.row.name, match: found.match, score: found.row.score }
-      });
-    }
-  }
-  return { models, unmatched,
-    source: source ? { id: source.id, date: source.date, volatile: source.volatile === true,
-      ...sourceAge(source, now) } : null };
-}
-
-function withDerivedCatalog(snapshot, config) {
-  if (!Array.isArray(snapshot.discovered_models)) return { snapshot, config, price_catalog: null };
-  const now = snapshot.now === undefined ? new Date() : new Date(snapshot.now);
-  if (Number.isNaN(now.getTime())) throw new Error('now must be a valid date');
-  const file = config.routing.price_sources?.[0]?.file;
-  const source = snapshot.price_source !== undefined ? snapshot.price_source
-    : file ? readFileSync(new URL(file, import.meta.url), 'utf8') : null;
-  if (source === null) throw new Error('No price source configured');
-  const derived = deriveCatalog(snapshot.discovered_models, parsePriceSource(source), config, now);
-  const measured = new Set(config.routing.models.map(routeId));
-  const models = [...config.routing.models, ...derived.models.filter(row => !measured.has(routeId(row)))];
-  const routes = snapshot.discovered_models.filter(entry => entry.authorized === true)
-    .map(({ model, connection, mode }) => ({ model, connection, ...(mode ? { mode } : {}) }));
-  return {
-    snapshot: { ...snapshot, available_routes: snapshot.available_routes?.length ? snapshot.available_routes : routes },
-    config: { ...config, routing: { ...config.routing, models } },
-    price_catalog: { source: derived.source,
-      matched: derived.models.map(row => ({ model: row.model, connection: row.connection, quality: row.quality,
-        source_name: row.source.name, match: row.source.match })),
-      unmatched: derived.unmatched }
-  };
-}
-
 export function evaluate(snapshot, config = policy) {
   const gate = activation(snapshot, config);
   const profile = hostProfile(snapshot, config);
-  const routed = withDerivedCatalog(snapshot, config);
   return {
     ...gate,
     ...(profile ? { host_profile: { host: hostKey(snapshot),
       can_select_model: hostModelAllowed(snapshot, profile),
       dispatch_tool: profile.dispatch_tool, max_parallel_tasks: profile.max_parallel_tasks } } : {}),
-    ...(routed.price_catalog ? { price_catalog: routed.price_catalog } : {}),
-    ...(snapshot.task ? { route: selectRoute(withHostModelPolicy(routed.snapshot, profile), snapshot.task, routed.config) } : {}),
+    ...(snapshot.task ? { route: selectRoute(withHostModelPolicy(snapshot, profile), snapshot.task, config) } : {}),
     ...(snapshot.plan ? { schedule: nextBatch(snapshot, snapshot.plan, config) } : {}),
     ...(snapshot.request ? { request_validation: validateRequest(snapshot.request) } : {}),
     ...(Array.isArray(snapshot.results) ? {
