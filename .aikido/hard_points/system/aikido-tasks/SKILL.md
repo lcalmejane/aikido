@@ -14,7 +14,9 @@ Start with `aikido task host status` to see which modules are present.
 Each command detects Tatami Core Agent on every run. A card is handled where it
 lives: Core Agent cards are piloted on the Core Agent, local cards stay local.
 Without a Core Agent everything keeps working locally, except launching work,
-which needs an execution host. `--local` forces local operation.
+which needs an execution host. `--local` forces local operation. A Core Agent that
+is configured but stopped or refused is reported as `host_unavailable`: never work
+locally without `--local`. Every answer names its `route`.
 
 ## Cards
 
@@ -29,6 +31,10 @@ which needs an execution host. `--local` forces local operation.
 | Validate, close | `task accept <id> --accepted true`, `task done <id>` |
 | Archive, restore, delete | `task archive <id>`, `task restore <id>`, `task delete <id> --confirm` |
 | Move waiting local cards to the Core Agent | `task sync --confirm` |
+| Send an AI-KIDO plan to the Core Agent backlog | `task plan send --file <plan.json>` (preview), then `--confirm`; sending it again creates nothing new |
+| Link or unlink cards | `task link <id> --after <task id> [--until accepted] [--join all|any]`, `task unlink <id> --after <task id>` |
+| Check capabilities before launching | `task preflight --file <needs.json>` (verdict and state per need; `--full` for details) |
+| Retry a launch safely | `task launch ... --command-id <key>` (same key, same card) |
 
 Keep prompts in private files outside the checkout. Launching requires an explicit
 user request. Before any change (`launch`, `schedule`, `stop`, `resume`, `delete`, `sync`),

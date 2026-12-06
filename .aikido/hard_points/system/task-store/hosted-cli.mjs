@@ -1,4 +1,5 @@
 // Entry point of `aikido task`: uses Tatami Core Agent when it is present for this workspace, otherwise works locally.
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { runTaskCLI, taskSummary } from './cli.mjs';
@@ -7,9 +8,11 @@ import { BUILTIN_WORKFLOW_IDS, deleteFromLibrary, draftFromDefinition, hasLibrar
 
 const CLI_SESSION = 'AI-KIDO CLI';
 const TASK_OPERATIONS = new Set(['list', 'show', 'events', 'create', 'update', 'launch', 'transition', 'accept', 'done', 'schedule', 'unschedule',
-  'stop', 'pause', 'resume', 'cancel', 'archive', 'restore', 'delete', 'sync']);
+  'stop', 'pause', 'resume', 'cancel', 'archive', 'restore', 'delete', 'sync', 'link', 'unlink', 'preflight']);
+/** PIL-23 : opérations qui n'existent que sur le Core Agent ; sans lui, elles sont refusées, jamais faites en local. */
+const CORE_ONLY = new Set(['launch', 'sync', 'link', 'unlink', 'preflight', 'plan-send']);
 const HOSTED_VALUES = new Set(['--session', '--title', '--prompt-file', '--target', '--agent', '--mode', '--cursor', '--limit',
-  '--url', '--project', '--user', '--token', '--token-env', '--token-file']);
+  '--url', '--project', '--user', '--token', '--token-env', '--token-file', '--after', '--until', '--delay', '--join', '--kind', '--command-id']);
 const WORKFLOW_OPERATIONS = new Set(['list', 'show', 'save', 'delete', 'sync', 'register', 'create', 'update']);
 
 const storeOption = argv => value(argv, '--store') ? ['--store', value(argv, '--store')] : [];
@@ -152,7 +155,8 @@ function coreCommand(operation, argv, cwd, options) {
 async function launchOnCore(client, input, argv, options, commandId) {
   const session = await cliSession(client);
   const created = await client.tool('card_command', { session, command: 'create', input: { ...input, state: 'ready' }, ...(commandId ? { commandId } : {}) });
-  const scheduled = await client.tool('card_command', { session, command: 'schedule', taskId: created.task.id, expectedRevision: created.task.revision, input: scheduleInput(argv, options) });
+  const scheduled = await client.tool('card_command', { session, command: 'schedule', taskId: created.task.id, expectedRevision: created.task.revision, input: scheduleInput(argv, options),
+    ...(commandId ? { commandId: `${commandId}-schedule`.slice(0, 200) } : {}) });
   return { task: scheduled.task, job: scheduled.job, session };
 }
 function launchInput(argv, cwd, options) {
@@ -186,18 +190,70 @@ function localOperation(operation, id, argv, cwd, env, options) {
   return runTaskCLI(argv, { cwd, env });
 }
 
+/** Empreinte stable d'un plan (clés triées) : même plan, même identifiant, mêmes commandes. */
+function canonical(value) {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
+  if (value && typeof value === 'object') return `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${canonical(value[key])}`).join(',')}}`;
+  return JSON.stringify(value);
+}
+const sha = value => createHash('sha256').update(canonical(value)).digest('hex');
+
+/**
+ * PIL-23 c1 : envoie un plan AI-KIDO au Core Agent. Sans --confirm, aperçu sans écriture. Avec --confirm, import puis
+ * instanciation sous des commandId tirés de l'empreinte du plan et d'un identifiant de plan stable : renvoyer le même plan
+ * rend le même résultat (duplicate), sans nouveau plan ni nouvelles cartes.
+ */
+async function sendPlan(client, argv, cwd, options) {
+  const source = jsonFile(argv, cwd);
+  const plan = { ...source, id: source.id ?? `aikido-plan-${sha(source).slice(0, 24)}` };
+  const session = await cliSession(client);
+  const preview = (await client.tool('card_command', { session, command: 'plan-import', input: { plan } })).preview;
+  if (!options['--confirm']) return { preview, next: 'Review the preview, then run again with --confirm' };
+  let duplicate = false;
+  try {
+    const imported = await client.tool('card_command', { session, command: 'plan-import', commandId: `aikido-plan-import-${preview.hash}`.slice(0, 200),
+      input: { plan, confirm: preview.hash } });
+    duplicate = imported.duplicate === true;
+  } catch (error) {
+    // Plan déjà importé depuis une autre session (autre poste) : on reprend le plan existant.
+    if (!/already exists/i.test(error.message)) throw error;
+    duplicate = true;
+  }
+  const made = await client.tool('card_command', { session, command: 'plan-instantiate', commandId: `aikido-plan-instantiate-${plan.id}`.slice(0, 200),
+    input: { planId: plan.id } });
+  return { duplicate: duplicate || made.duplicate === true, plan: { id: made.plan.id, state: made.plan.state }, tasks: (made.tasks ?? []).map(taskSummary) };
+}
+
+/** PIL-23 c2 : préflight résumé (verdict, empreinte, état de chaque besoin) ; --full rend la réponse entière. */
+async function preflight(client, argv, cwd) {
+  const input = jsonFile(argv, cwd);
+  const result = await client.tool('capability_preflight', Array.isArray(input) ? { needs: input } : input);
+  if (argv.includes('--full')) return { preflight: result };
+  return { preflight: { verdict: result.verdict, sha256: result.sha256, items: (result.items ?? []).map(({ kind, id, status, state }) => ({ kind, id, status: status ?? state })) } };
+}
+
+/** PIL-23 : lien de précédence sur une carte du Core Agent (la carte aval porte la précédente). */
+function linkInput(operation, options) {
+  if (!options['--after']) fail('usage', `task ${operation} <id> requires --after <task id>`);
+  if (operation === 'unlink') return { taskId: options['--after'] };
+  return { taskId: options['--after'], ...(options['--until'] ? { until: options['--until'] } : {}), ...(options['--kind'] ? { kind: options['--kind'] } : {}),
+    ...(options['--join'] ? { join: options['--join'] } : {}), ...(options['--delay'] ? { delay: Number(options['--delay']) } : {}) };
+}
+
 async function taskCommand(core, operation, argv, cwd, env, options) {
   const client = core.available ? core.client : undefined;
   if (operation === 'delete' && !options['--confirm']) fail('confirmation_required', 'task delete requires --confirm');
   if (operation === 'sync' && !options['--confirm']) fail('confirmation_required', 'task sync requires --confirm');
-  if ((operation === 'launch' || operation === 'sync') && !client) fail('host_unavailable', `No Core Agent is available: ${core.reason}`);
+  if (CORE_ONLY.has(operation) && !client) fail('host_unavailable', `No Core Agent is available: ${core.reason}`);
+  if (operation === 'plan-send') return ok('core-agent', await sendPlan(client, argv, cwd, options));
+  if (operation === 'preflight') return ok('core-agent', await preflight(client, argv, cwd));
   const cards = client ? await coreCards(client) : [];
   if (operation === 'list') {
     const local = runTaskCLI(argv, { cwd, env });
     if (local.exitCode) return local;
     const state = value(argv, '--state'), workflow = value(argv, '--workflow');
     const remote = cards.filter(card => (!state || card.state === state) && (!workflow || card.workflowId === workflow));
-    return ok(client ? 'core-agent' : 'local', { tasks: [...remote.map(card => ({ ...(argv.includes('--full') ? card : taskSummary(card)), location: 'core-agent' })), ...local.result.tasks.map(card => ({ ...card, location: 'local' }))] });
+    return ok(client ? 'core-agent' : 'local', { ...(client ? {} : { coreAgent: core.reason }), tasks: [...remote.map(card => ({ ...(argv.includes('--full') ? card : taskSummary(card)), location: 'core-agent' })), ...local.result.tasks.map(card => ({ ...card, location: 'local' }))] });
   }
   if (operation === 'sync') {
     const waiting = runTaskCLI(localArgs(argv, 'task', 'list', '--full'), { cwd, env }).result.tasks.filter(card => ['backlog', 'ready'].includes(card.state) && !card.archivedAt);
@@ -211,7 +267,7 @@ async function taskCommand(core, operation, argv, cwd, env, options) {
   }
   const id = operation === 'create' ? undefined : positional(argv);
   if (operation === 'launch') {
-    if (!id) return ok('core-agent', await launchOnCore(client, launchInput(argv, cwd, options), argv, options));
+    if (!id) return ok('core-agent', await launchOnCore(client, launchInput(argv, cwd, options), argv, options, options['--command-id'] ? `aikido-launch-${options['--command-id']}` : undefined));
     const card = localCard(argv, id, cwd, env);
     if (!card) fail('not_found', 'Local task not found');
     const launched = await launchOnCore(client, cardFields(card), argv, options, `aikido-launch-${card.id}`.slice(0, 200));
@@ -229,6 +285,13 @@ async function taskCommand(core, operation, argv, cwd, env, options) {
   const card = cards.find(item => item.id === id);
   if (!card) return localOperation(operation, id, argv, cwd, env, options);
   if (operation === 'show') return ok('core-agent', { task: card });
+  if (operation === 'link' || operation === 'unlink') {
+    const { task } = await client.tool('card_command', { session: card.session, command: operation, input: linkInput(operation, options), taskId: id,
+      expectedRevision: Number(value(argv, '--revision') ?? card.revision), ...(options['--command-id'] ? { commandId: options['--command-id'] } : {}) });
+    // La réponse de commande est un résumé : les précédentes sont relues sur la carte.
+    const predecessors = task.predecessors ?? (await coreCards(client)).find(item => item.id === id)?.predecessors;
+    return ok('core-agent', { task: { ...taskSummary(task), predecessors } });
+  }
   if (operation === 'events') {
     const page = await client.tool('card_events', { session: card.session, ...(options['--cursor'] ? { cursor: options['--cursor'] } : {}), ...(options['--limit'] ? { limit: Number(options['--limit']) } : {}) });
     return ok('core-agent', { cursor: page.cursor, events: page.events.filter(event => event.taskId === id) });
@@ -248,15 +311,21 @@ function configCommand(argv, workspace, options, env) {
 
 export async function runHostedTaskCLI(input, { cwd = process.cwd(), env = process.env, fetcher = fetch } = {}) {
   const { rest: argv, options } = extract(input);
-  const [area, operation] = argv;
+  const [area, rawOperation] = argv;
+  // `task plan send` va au Core Agent ; les autres `task plan …` restent les plans privés locaux.
+  const operation = area === 'task' && rawOperation === 'plan' && argv[2] === 'send' ? 'plan-send' : rawOperation;
   const workspace = resolve(cwd, value(argv, '--workspace') ?? '.');
   const config = area === 'task' && operation === 'config';
   const routed = area === 'host' || config || (area === 'workflow' && WORKFLOW_OPERATIONS.has(operation))
-    || (area === 'task' && TASK_OPERATIONS.has(operation));
+    || (area === 'task' && (TASK_OPERATIONS.has(operation) || operation === 'plan-send'));
   if (!routed) return runTaskCLI(argv, { cwd, env });
   try {
     if (config) return configCommand(argv.slice(1), workspace, options, env);
     const core = options['--local'] ? { available: false, reason: 'local mode requested' } : await detectCoreAgent(workspace, { env, fetcher });
+    // PIL-23 c3 : un Core Agent configuré mais injoignable n'entraîne jamais de travail local implicite.
+    if (area !== 'host' && !core.available && core.configured) {
+      fail('host_unavailable', `Core Agent configured but unavailable (${core.reason}); start it, or pass --local to work on local cards explicitly`);
+    }
     if (area === 'host') {
       if (operation !== 'status') fail('usage', 'Host operations: status');
       const library = listLibrary(workspace);

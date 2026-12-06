@@ -1,4 +1,5 @@
-// Detects an optional Tatami Core Agent for this workspace. AI-KIDO works without it: every failure means "local".
+// Detects an optional Tatami Core Agent for this workspace. AI-KIDO works without it; when one is configured but
+// unusable, the caller is told (`configured: true`) and never falls back to local work silently (PIL-23).
 import { execFileSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { appendFileSync, chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -6,6 +7,7 @@ import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 
 const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]']);
+const NOT_CONFIGURED = 'no tatami-core-agent entry in .mcp.json';
 const REQUIRED_TOOLS = ['workflows_list', 'workflow_save', 'workflow_delete', 'cards_list', 'card_command', 'sessions_list', 'session_create'];
 
 function readJson(path) {
@@ -76,7 +78,7 @@ export function coreAgentEndpoint(workspace, env = process.env, home = homedir()
 
 function localEndpoint(workspace) {
   const entry = readJson(join(workspace, '.mcp.json'))?.mcpServers?.['tatami-core-agent'];
-  if (!Array.isArray(entry?.args)) return { reason: 'no tatami-core-agent entry in .mcp.json' };
+  if (!Array.isArray(entry?.args)) return { reason: NOT_CONFIGURED };
   const option = name => { const index = entry.args.indexOf(name); return index < 0 ? undefined : entry.args[index + 1]; };
   const runtime = option('--runtime');
   const header = entry.args.flatMap((value, index) => entry.args[index - 1] === '--header' ? [String(value)] : []).find(value => value.startsWith('x-tatami-project='));
@@ -142,27 +144,30 @@ export function createCoreApiClient(endpoint, { fetcher = fetch, timeout = 60_00
     cards_list: async () => { const board = await call('GET', '/agent/board'); return { enabled: board.enabled, cards: board.cards.map(card => ({ ...card, session: card.sessionId })) }; },
     card_command: ({ session, ...command }) => call('POST', `${tasks(session)}/commands`, { commandId: command.commandId ?? `aikido-${randomUUID()}`, ...command }),
     card_events: ({ session, cursor = '', limit = 100 }) => call('GET', `${tasks(session)}/events?${new URLSearchParams({ cursor, limit: String(limit) })}`),
+    capability_preflight: input => call('POST', '/agent/capabilities/preflight', input),
     sessions_list: () => call('GET', '/agent/sessions'),
     session_create: input => call('POST', '/agent/sessions', input),
   };
-  return { tool: (name, args = {}) => tools[name](args), probe: () => call('GET', '/agent/board', undefined, 4000) };
+  return { tool: (name, args = {}) => { if (!tools[name]) throw Object.assign(new Error(`${name} is not available on this Core Agent`), { code: 'unsupported' }); return tools[name](args); }, probe: () => call('GET', '/agent/board', undefined, 4000) };
 }
 
 /** Live detection: a stale file, a stopped service or an older Core Agent falls back to local operation. */
 export async function detectCoreAgent(workspace, { env = process.env, fetcher = fetch } = {}) {
   const endpoint = coreAgentEndpoint(workspace, env);
-  if (!endpoint.url) return { available: false, reason: endpoint.reason };
+  // Not configured at all: plain local mode. Anything else (stopped runtime, bad token, old server) is a configured host.
+  const configured = endpoint.reason !== NOT_CONFIGURED;
+  if (!endpoint.url) return { available: false, configured, reason: endpoint.reason };
   if (endpoint.transport === 'api') {
     const client = createCoreApiClient(endpoint, { fetcher });
     try { await client.probe(); return { available: true, source: endpoint.source, project: endpoint.project, client }; }
-    catch (error) { return { available: false, reason: error.status === 404 ? 'Core Agent too old (no task board)' : error.status === 401 || error.status === 403 ? 'Core Agent refused the saved token' : 'Core Agent is not reachable' }; }
+    catch (error) { return { available: false, configured: true, reason: error.status === 404 ? 'Core Agent too old (no task board)' : error.status === 401 || error.status === 403 ? 'Core Agent refused the saved token' : 'Core Agent is not reachable' }; }
   }
   const client = createCoreAgentClient(endpoint, { fetcher });
   try {
     await client.rpc('initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'aikido-task', version: '1' } }, 2500);
     const tools = (await client.rpc('tools/list', {}, 2500)).tools?.map(tool => tool.name) ?? [];
     const missing = REQUIRED_TOOLS.filter(name => !tools.includes(name));
-    if (missing.length) return { available: false, reason: `Core Agent too old (missing ${missing.join(', ')})` };
+    if (missing.length) return { available: false, configured: true, reason: `Core Agent too old (missing ${missing.join(', ')})` };
     return { available: true, source: endpoint.source, project: endpoint.project, client };
-  } catch { return { available: false, reason: 'Core Agent is not reachable' }; }
+  } catch { return { available: false, configured: true, reason: 'Core Agent is not reachable' }; }
 }

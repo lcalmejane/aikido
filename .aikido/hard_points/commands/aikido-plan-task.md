@@ -16,6 +16,8 @@ Apply the [aikido-tasks skill](../system/aikido-tasks/SKILL.md).
 3. Show a preview of the plan and its pinned workflow ID/version/hash before instantiation.
 4. After the user gives confirmation, run `aikido task plan instantiate <plan-id>`. The engine
    validates task links as a DAG and returns stable task IDs.
+   With a Core Agent, send the approved plan to its backlog instead: `aikido task plan send --file <private-json>`
+   (preview), then the same command with `--confirm`. Sending the same plan again returns `duplicate: true`.
 5. Never start a worker from plan creation alone. Dispatch requires the
    selected authenticated host; AI-KIDO provides no dispatcher or scheduler.
 6. If the `aikido` CLI and the installed `task.mjs` (Node 24+) are both unavailable, stop and report it; do not edit card files by hand.

@@ -261,7 +261,7 @@ detects what is present on every run and adapts:
 |---|---|---|
 | Knowledge base only | Files in the library, registered in the private store | Private store |
 | Core Agent reachable | Created, changed and deleted by the Core Agent (MCP) | Core Agent Task Service |
-| Core Agent stopped, older or untrusted | Same as knowledge base only | Private store |
+| Core Agent configured but stopped, older or untrusted | Refused (`host_unavailable`); `--local` works on the knowledge base explicitly | Refused; `--local` uses the private store |
 | No knowledge base (Core Agent alone) | `.tatami/workflows/` | Core Agent Task Service |
 
 Detection reads the `tatami-core-agent` entry of `.mcp.json` and its runtime file, or
@@ -269,7 +269,9 @@ Detection reads the `tatami-core-agent` entry of `.mcp.json` and its runtime fil
 or the connection saved by `task config core-agent set`. The address is stored in the
 Git-ignored `.aikido/spec/aikido/core-agent.json`, the token in `~/.aikido/core-agent/`.
 A runtime file is trusted only when it is private, outside the workspace and points
-to this machine. `--local` forces local operation.
+to this machine. `--local` forces local operation. When a Core Agent is configured but
+unusable, commands are refused with `host_unavailable` instead of silently working
+locally; every answer names its `route` (`core-agent` or `local`).
 
 Library, by priority: `.aikido/hard_points/workflows/` (read-only method templates),
 then `.aikido/gen/workflows/` (project templates). Each version is one immutable file,
@@ -282,6 +284,9 @@ node task.mjs workflow save --file <draft.json>
 node task.mjs workflow delete <id> --confirm
 node task.mjs workflow sync
 node task.mjs task launch|stop|done|events|delete|sync ...
+node task.mjs task plan send --file <plan.json> [--confirm]
+node task.mjs task link|unlink <id> --after <task id> [--until <state>] [--join all|any]
+node task.mjs task preflight --file <needs.json> [--full]
 node task.mjs task config core-agent show|set|clear
 ```
 

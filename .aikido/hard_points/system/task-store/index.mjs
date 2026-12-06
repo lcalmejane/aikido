@@ -2691,10 +2691,21 @@ export class TaskStore {
       cleaned.updatedAt = normalizeClock(this.clock);
       plansToScrub.set(plan.id, cleaned);
     }
-    const retained = this.events.filter((event) => {
-      if (eventReferencesTasks(event, ids)) return false;
-      if (plansToScrub.has(event.data?.plan?.id)) return false;
-      return true;
+    // An event carrying several cards (plan.instantiated) keeps the cards that are not purged, with the cleaned plan:
+    // dropping it whole would erase the other cards of the plan on the next replay.
+    const retained = this.events.flatMap((event) => {
+      let next = event;
+      if (next.data?.tasks?.some((task) => ids.has(task.id))) {
+        const tasks = next.data.tasks.filter((task) => !ids.has(task.id));
+        if (!tasks.length) return [];
+        next = { ...next, data: { ...next.data, tasks } };
+      }
+      const plan = plansToScrub.get(next.data?.plan?.id);
+      if (plan) {
+        if (!next.data.tasks?.length) return [];
+        next = { ...next, data: { ...next.data, plan } };
+      }
+      return eventReferencesTasks(next, ids) ? [] : [next];
     });
     for (const item of preview.candidates) {
       const task = this.tasks.get(item.id);

@@ -1168,6 +1168,26 @@ test('host interruption callbacks persist and reopen without an AI-KIDO redispat
   store.close();
 });
 
+test('purging one card of an instantiated plan keeps the other plan cards (PIL-23)', () => {
+  const { storeRoot, open } = harness('purge-plan-card');
+  let store = open();
+  const plan = store.createPlan({ id: 'plan-purge', title: 'Plan', tasks: [{ key: 'a', title: 'Keep me' }, { key: 'b', title: 'Purge me', prompt: 'purged-plan-prompt', dependsOn: ['a'] }] });
+  const { tasks } = store.instantiatePlan(plan.id);
+  const [kept, purged] = [tasks.find(task => task.title === 'Keep me'), tasks.find(task => task.title === 'Purge me')];
+  const cancelled = store.cancelTask(purged.id, { reason: 'test', expectedRevision: purged.revision });
+  store.archiveTask(purged.id, { expectedRevision: cancelled.revision });
+  store.confirmPurge(store.previewPurge({ taskId: purged.id }).token);
+  assert.equal(store.getTask(kept.id)?.title, 'Keep me');
+  assert.equal(store.isTaskPurged(purged.id), true);
+  store.close();
+  store = open();
+  assert.equal(store.getTask(kept.id)?.title, 'Keep me', 'the other card survives a replay');
+  assert.equal(store.getTask(purged.id), null);
+  assert.deepEqual(Object.keys(store.getPlan(plan.id).taskIds), ['a']);
+  assert.doesNotMatch(readFileSync(join(storeRoot, 'journal', 'events.jsonl'), 'utf8'), /purged-plan-prompt|Purge me/);
+  store.close();
+});
+
 test('archive, restore, and confirmation-gated purge survive reopen and erase private card content', () => {
   const { storeRoot, open } = harness('purge');
   let store = open();
