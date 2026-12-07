@@ -101,4 +101,4 @@ Retrieval requires authorization; public access alone does not permit reuse.
 - [Web skill](SKILL.md)
 - [Command and safety limits](commands/download-site.md)
 - [Node engine](script/download_site.mjs)
-- [Offline tests](../../../../distribution/tests/web-download.test.mjs)
+- Offline tests: `distribution/tests/web-download.test.mjs` in the AI-KIDO repository

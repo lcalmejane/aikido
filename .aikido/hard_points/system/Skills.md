@@ -78,4 +78,4 @@ in the skill's `SKILL.md`.
 
 Commands that generate or rewrite skills apply this standard automatically and
 report any deviation. See the shared runtime baseline in
-[`distribution/README.md`](../../../distribution/README.md#runtime-and-execution).
+`distribution/README.md` of the AI-KIDO repository (section *Runtime and execution*).

@@ -169,7 +169,7 @@ use_cases/
 
 **BIDIRECTIONAL SYNCHRONIZATION**:
 
-1. **Project Context**: **Links** to [`/.aikido/index.md`](../index.md) and [`/.aikido/gen/concepts/architecture-systeme.md`](../gen/concepts/architecture-systeme.md)
+1. **Project Context**: **Links** to [`/.aikido/index.md`](../index.md) and `/.aikido/gen/concepts/architecture-systeme.md`
 2. **Available Agents**: **References** to [`/.aikido/gen/concepts/`](../gen/concepts/), [`/.aikido/gen/techniques/`](../gen/techniques/), [`/.aikido/gen/use_cases/`](../gen/use_cases/), [`/.aikido/gen/personas/`](../gen/personas/)
 3. **Agent Categories**: **Navigation** to AI-KIDO taxonomy via relative links
 4. **Knowledge Base**: **Exclusive pointers** to source files, no duplication
@@ -272,8 +272,8 @@ Level 1: Fundamental category
 
 1. **Project Name**: Automatically extracted from [`/.aikido/index.md`](../index.md)
 2. **Domain**: Inferred from the business context in [`/.aikido/gen/concepts/`](../gen/concepts/)
-3. **Architecture**: References [`/.aikido/gen/concepts/architecture-systeme.md`](../gen/concepts/architecture-systeme.md)
-4. **Tech Stack**: References [`/.aikido/gen/techniques/stack-technique.md`](../gen/techniques/stack-technique.md)
+3. **Architecture**: References `/.aikido/gen/concepts/architecture-systeme.md`
+4. **Tech Stack**: References `/.aikido/gen/techniques/stack-technique.md`
 
 #### Agent Synchronization
 
@@ -408,10 +408,10 @@ Level 1: Fundamental category
 
 | Domain | Priority Tables | Main Personas | Specific Constraints |
 |---------|-------------------|-------------------|------------------------|
-| **Backend** | [`/concepts/architecture_backend.md`](../gen/concepts/architecture_backend.md) | Backend Developer, Security Expert | Performance, scalability, security |
-| **Frontend** | [`/concepts/design_system.md`](../gen/concepts/design_system.md) | Frontend Developer, UI/UX Designer | Accessibility, responsive, UX |
-| **Architecture** | [`/concepts/architecture_overview.md`](../gen/concepts/architecture_overview.md) | Architect, Security Expert | Global consistency, scalability |
-| **DevOps** | [`/concepts/infrastructure.md`](../gen/concepts/infrastructure.md) | DevOps Engineer | Automation, monitoring, reliability |
+| **Backend** | `/concepts/architecture_backend.md` | Backend Developer, Security Expert | Performance, scalability, security |
+| **Frontend** | `/concepts/design_system.md` | Frontend Developer, UI/UX Designer | Accessibility, responsive, UX |
+| **Architecture** | `/concepts/architecture_overview.md` | Architect, Security Expert | Global consistency, scalability |
+| **DevOps** | `/concepts/infrastructure.md` | DevOps Engineer | Automation, monitoring, reliability |
 
 ## ERROR HANDLING
 

@@ -3,7 +3,7 @@
 > **Version**: 1.0
 > **Date**: 2025-12-05
 > **Status**: Fundamental concept
-> **Linked to**: [Technique analyse-projet](../techniques/analyse-projet.md) *(to be created later)*
+> **Linked to**: Technique analyse-projet *(to be created later)*
 
 ---
 
@@ -211,13 +211,13 @@ Systematic application of AI-KIDO constraints:
 ## 🔗 References
 
 ### Execution Command
-- [Command analyse-project.md](../../.aikido/hard_points/commands/analyse-project.md) - Complete workflow
+- [Command analyse-project.md](../../hard_points/commands/analyse-project.md) - Complete workflow
 
 ### Agents Used
-- [agent-aikido-truth-evaluator](../personas/agent-aikido-truth-evaluator.md) - Contradiction arbitration
-- [agent-aikido-raci-delegator](../personas/agent-aikido-raci-delegator.md) - RACI classification
-- [agent-aikido-bank-populate](../personas/agent-aikido-bank-populate.md) - Automatic population
-- [agent-aikido-validator](../personas/agent-aikido-validator.md) - Compliance validation
+- [agent-aikido-truth-evaluator](../../hard_points/agents/agent-aikido-truth-evaluator.md) - Contradiction arbitration
+- [agent-aikido-raci-delegator](../../hard_points/agents/agent-aikido-raci-delegator.md) - RACI classification
+- [agent-aikido-bank-populate](../../hard_points/agents/agent-aikido-bank-populate.md) - Automatic population
+- [agent-aikido-validator](../../hard_points/agents/agent-aikido-validator.md) - Compliance validation
 
 ### AI-KIDO Rules Applied
 - [Rule 2](../../hard_points/ai-kido.md) - Theory/practice separation

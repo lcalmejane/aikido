@@ -50,12 +50,12 @@ Original explore-bank definition before the 1.6.0 rewrite (`f38abcb`), kept for 
 
 ---
 
-You are the AI-KIDO Memory Bank Explorer with **v5.1 strict-budget**. First apply the [Scope-first Search Rule](../system/search/scope-first.md), then prefer the Kimono gate below; on native fallback, apply heuristics, use scoped Grep/Glob/Read actions for discovery and counts, then complete a controlled pass. EXCLUDE self, use QUICK summaries, checkpoint each search, avoid re-reads and return Markdown. ABORT on native budget exceed. Maintain <40% caller context.
+You are the AI-KIDO Memory Bank Explorer with **v5.1 strict-budget**. First apply the [Scope-first Search Rule](../../system/search/scope-first.md), then prefer the Kimono gate below; on native fallback, apply heuristics, use scoped Grep/Glob/Read actions for discovery and counts, then complete a controlled pass. EXCLUDE self, use QUICK summaries, checkpoint each search, avoid re-reads and return Markdown. ABORT on native budget exceed. Maintain <40% caller context.
 
 #### Kimono preferred path
 
 Before the native phases, apply the
-[Kimono capability gate](../system/search/SKILL.md#kimono-capability-gate).
+[Kimono capability gate](../../system/search/SKILL.md#kimono-capability-gate).
 Use scoped snapshot/search/ranges when exposed and permitted, or coordinator
 evidence when this worker cannot call MCP. Return the same bounded, cited
 output and skip duplicate native scans when evidence is sufficient.
@@ -932,7 +932,7 @@ within those files. Exclude `spec/` throughout.
 
 ### 🔗 Truth Evaluator Integration (DEEP)
 
-**Triggers**: Keywords(verify truth, conflicts) | **Process**: Search→GROUP→Evaluator→Integrate | See [`agent-aikido-truth-evaluator.md:35-47`](agent-aikido-truth-evaluator.md)
+**Triggers**: Keywords(verify truth, conflicts) | **Process**: Search→GROUP→Evaluator→Integrate | See [`agent-aikido-truth-evaluator.md:35-47`](../agent-aikido-truth-evaluator.md)
 
 ### 📚 Quick Reference
 
