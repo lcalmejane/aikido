@@ -8,9 +8,11 @@ import { BUILTIN_WORKFLOW_IDS, deleteFromLibrary, draftFromDefinition, hasLibrar
 
 const CLI_SESSION = 'AI-KIDO CLI';
 const TASK_OPERATIONS = new Set(['list', 'show', 'events', 'create', 'update', 'launch', 'transition', 'accept', 'done', 'schedule', 'unschedule',
-  'stop', 'pause', 'resume', 'cancel', 'archive', 'restore', 'delete', 'sync', 'link', 'unlink', 'preflight']);
+  'stop', 'pause', 'resume', 'cancel', 'archive', 'restore', 'delete', 'sync', 'link', 'unlink', 'preflight', 'series']);
 /** PIL-23 : opérations qui n'existent que sur le Core Agent ; sans lui, elles sont refusées, jamais faites en local. */
-const CORE_ONLY = new Set(['launch', 'sync', 'link', 'unlink', 'preflight', 'plan-send']);
+const CORE_ONLY = new Set(['launch', 'sync', 'link', 'unlink', 'preflight', 'plan-send', 'series']);
+/** PIL-26 : séries task-series/1, seulement sur le Core Agent (son planificateur les déclenche). */
+const SERIES_ACTIONS = new Set(['pause', 'resume', 'skip', 'run', 'delete']);
 const HOSTED_VALUES = new Set(['--session', '--title', '--prompt-file', '--target', '--agent', '--mode', '--cursor', '--limit',
   '--url', '--project', '--user', '--token', '--token-env', '--token-file', '--after', '--until', '--delay', '--join', '--kind', '--command-id']);
 const WORKFLOW_OPERATIONS = new Set(['list', 'show', 'save', 'delete', 'sync', 'register', 'create', 'update']);
@@ -240,6 +242,24 @@ function linkInput(operation, options) {
     ...(options['--join'] ? { join: options['--join'] } : {}), ...(options['--delay'] ? { delay: Number(options['--delay']) } : {}) };
 }
 
+/** Résumé compact d'une série : la définition complète reste sur le Core Agent (series_list). */
+const seriesSummary = item => ({ id: item.id, state: item.state, title: item.series?.title, rhythm: item.sentence?.en?.rhythm ?? item.sentence?.rhythm,
+  nextAt: item.nextAt ?? null, runs: item.runs ?? 0, spentTokens: item.spentTokens ?? 0, reason: item.reason ?? null,
+  occurrences: (item.occurrences ?? []).slice(-5).map(({ at, result, proposed }) => ({ at, result, ...(proposed ? { proposed } : {}) })) });
+
+async function seriesCommand(client, argv, cwd, options) {
+  const action = argv[2], id = argv[3];
+  if (action === 'list') {
+    const { series = [] } = await client.tool('series_list', {});
+    return { series: argv.includes('--full') ? series : series.map(seriesSummary) };
+  }
+  if (action === 'save') return await client.tool('series_save', { session: options['--session'] ?? await cliSession(client), series: jsonFile(argv, cwd) });
+  if (!SERIES_ACTIONS.has(action) || !id) fail('usage', 'Usage: task series list | save --file <series.json> | pause|resume|skip|run|delete <id>');
+  if (action === 'delete' && !options['--confirm']) fail('confirmation_required', 'task series delete requires --confirm');
+  const result = await client.tool('series_action', { id, action });
+  return action === 'delete' ? { deleted: id } : { series: seriesSummary(result) };
+}
+
 async function taskCommand(core, operation, argv, cwd, env, options) {
   const client = core.available ? core.client : undefined;
   if (operation === 'delete' && !options['--confirm']) fail('confirmation_required', 'task delete requires --confirm');
@@ -247,6 +267,7 @@ async function taskCommand(core, operation, argv, cwd, env, options) {
   if (CORE_ONLY.has(operation) && !client) fail('host_unavailable', `No Core Agent is available: ${core.reason}`);
   if (operation === 'plan-send') return ok('core-agent', await sendPlan(client, argv, cwd, options));
   if (operation === 'preflight') return ok('core-agent', await preflight(client, argv, cwd));
+  if (operation === 'series') return ok('core-agent', await seriesCommand(client, argv, cwd, options));
   const cards = client ? await coreCards(client) : [];
   if (operation === 'list') {
     const local = runTaskCLI(argv, { cwd, env });

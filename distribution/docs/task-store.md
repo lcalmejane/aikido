@@ -287,11 +287,19 @@ node task.mjs task launch|stop|done|events|delete|sync ...
 node task.mjs task plan send --file <plan.json> [--confirm]
 node task.mjs task link|unlink <id> --after <task id> [--until <state>] [--join all|any]
 node task.mjs task preflight --file <needs.json> [--full]
+node task.mjs task series list|save --file <series.json>|pause|resume|skip|run|delete <id>
 node task.mjs task config core-agent show|set|clear
 ```
 
 A card is piloted where it lives: on the Core Agent when it exists there, locally
 otherwise. The full command list is in the `aikido-tasks` skill.
+
+Repeating tasks (`task series`, `task-series/1`) exist only on the Core Agent, whose
+scheduler fires them; without it the command fails rather than repeating locally.
+A missed occurrence (computer off) proposes one run at most (`missed: ask`), a series
+ends at its count, date or token budget, stops after `stopAfterFailures` failures in a
+row, and never retriggers itself. Clock changes: a missing time moves past the jump, a
+doubled time runs once.
 
 A draft is `{ "id?": "...", "label": "...", "description?": "...", "steps": [{ "label": "...", "type": "plan|dispatch|wait|verify|approve" }] }`
 with exactly one `dispatch` step; the final step and the version are generated.

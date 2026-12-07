@@ -14,6 +14,7 @@ const run = (cwd, ...argv) => runHostedTaskCLI(argv, { cwd, env: {} });
 
 /** Faux Core Agent à état : commandes idempotentes par (session, commandId), plans, liens, préflight. */
 async function fakeCore() {
+  const series = new Map();
   const calls = [], seen = new Map(), plans = new Map(), cards = [{ id: 'c1', session: 's1', state: 'backlog', title: 'Aval', revision: 2, workflowId: 'automatic', prompt: 'secret' }];
   let next = 1;
   const command = args => {
@@ -45,10 +46,17 @@ async function fakeCore() {
   const answers = {
     workflows_list: () => ({ workflows: [] }), sessions_list: () => [{ id: 's-cli', title: 'AI-KIDO CLI' }], session_create: () => ({ id: 's-cli' }),
     cards_list: () => ({ enabled: true, cards }), card_command: command,
+    series_list: () => ({ schemaVersion: 'task-series/1', series: [...series.values()] }),
+    series_save: args => { const item = { id: args.series.id, state: 'active', series: args.series, nextAt: '2026-12-08T08:00:00.000Z', runs: 0, spentTokens: 0, reason: null,
+      sentence: { fr: { rhythm: 'Chaque jour', overlap: 'sauter' }, en: { rhythm: 'Every day', overlap: 'skip' } }, occurrences: [] };
+      series.set(item.id, item); return { series: args.series, nextAt: item.nextAt }; },
+    series_action: args => { const item = series.get(args.id); if (args.action === 'delete') { series.delete(args.id); return { id: args.id, deleted: true }; }
+      item.state = args.action === 'pause' ? 'paused' : 'active'; return item; },
     capability_preflight: args => ({ schemaVersion: 'capability-preflight/1', verdict: 'ready-with-relay', sha256: 'abc',
       items: args.needs.map(need => ({ kind: need.kind, id: need.id, status: 'ready', detail: 'x'.repeat(500), candidates: [] })), equivalences: [{ big: 'y'.repeat(2000) }] }),
   };
-  const tools = ['workflows_list', 'workflow_save', 'workflow_delete', 'cards_list', 'card_command', 'sessions_list', 'session_create', 'capability_preflight'];
+  const tools = ['workflows_list', 'workflow_save', 'workflow_delete', 'cards_list', 'card_command', 'sessions_list', 'session_create', 'capability_preflight',
+    'series_list', 'series_save', 'series_action'];
   const server = createServer((request, response) => {
     let text = ''; request.on('data', chunk => { text += chunk; });
     request.on('end', () => {
@@ -140,4 +148,23 @@ test('c3 : aucun repli silencieux ; le mode local est explicite', async () => {
     const outcome = await run(alone, ...argv);
     assert.equal(outcome.result.code, 'host_unavailable', argv.join(' '));
   }
+});
+
+test('PIL-26 : séries sur le Core Agent (list, save, pause, resume, run, delete) ; jamais en local', async () => {
+  const core = await fakeCore();
+  const workspace = temp(); link(workspace, core.url);
+  writeFileSync(join(workspace, 'series.json'), JSON.stringify({ id: 'nuit', title: 'Tests de nuit', workflowId: 'analysis', missed: 'ask',
+    when: { kind: 'repeat', every: { unit: 'days', n: 1 }, time: '02:00', timezone: 'Europe/Paris', end: { budget: 50000 } } }));
+  const saved = await run(workspace, 'task', 'series', 'save', '--file', 'series.json');
+  assert.equal(saved.exitCode, 0, JSON.stringify(saved.result));
+  assert.equal(core.calls.find(call => call.name === 'series_save').args.session, 's-cli', 'série rangée dans la conversation du CLI');
+  const listed = await run(workspace, 'task', 'series', 'list');
+  assert.deepEqual(listed.result.series, [{ id: 'nuit', state: 'active', title: 'Tests de nuit', rhythm: 'Every day', nextAt: '2026-12-08T08:00:00.000Z', runs: 0, spentTokens: 0, reason: null, occurrences: [] }]);
+  assert.equal((await run(workspace, 'task', 'series', 'pause', 'nuit')).result.series.state, 'paused');
+  assert.equal((await run(workspace, 'task', 'series', 'resume', 'nuit')).result.series.state, 'active');
+  assert.equal((await run(workspace, 'task', 'series', 'delete', 'nuit')).result.code, 'confirmation_required');
+  assert.equal((await run(workspace, 'task', 'series', 'delete', 'nuit', '--confirm')).exitCode, 0);
+  assert.equal((await run(workspace, 'task', 'series', 'explode', 'nuit')).exitCode, 2);
+  const local = await run(temp(), 'task', 'series', 'list', '--local');
+  assert.equal(local.result.code, 'host_unavailable', 'aucune série locale implicite');
 });

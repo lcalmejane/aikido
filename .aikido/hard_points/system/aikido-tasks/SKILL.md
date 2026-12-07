@@ -34,10 +34,11 @@ locally without `--local`. Every answer names its `route`.
 | Send an AI-KIDO plan to the Core Agent backlog | `task plan send --file <plan.json>` (preview), then `--confirm`; sending it again creates nothing new |
 | Link or unlink cards | `task link <id> --after <task id> [--until accepted] [--join all|any]`, `task unlink <id> --after <task id>` |
 | Check capabilities before launching | `task preflight --file <needs.json>` (verdict and state per need; `--full` for details) |
+| Repeat a task (Core Agent only) | `task series list`, `task series save --file <series.json>` (`task-series/1`: rhythm, end by count, date or token budget, `missed: ask|run|skip`, `stopAfterFailures`), `task series pause|resume|skip|run <id>`, `task series delete <id> --confirm` |
 | Retry a launch safely | `task launch ... --command-id <key>` (same key, same card) |
 
 Keep prompts in private files outside the checkout. Launching requires an explicit
-user request. Before any change (`launch`, `schedule`, `stop`, `resume`, `delete`, `sync`),
+user request. Before any change (`launch`, `schedule`, `stop`, `resume`, `delete`, `sync`, `series save|run|delete`),
 show a preview (`task show <id>`, `task list`) and get the user's confirmation.
 If the `aikido` CLI and the installed `task.mjs` (Node 24+) are both unavailable, stop and report it; do not edit card files by hand.
 
