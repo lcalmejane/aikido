@@ -41,10 +41,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - `workflow/2`: optional `overrides` (card may replace prompt, agent, MCP) and `layout` (graph positions by state), validated.
 - Task Store: optional declared `complexity` on cards (create and update; `auto` clears it).
 - `optimize/complexity.mjs`: deterministic complexity level (`low`, `medium`, `high`, `auto`) with points, reasons and input hash, written in headers.
+- Hosted task CLI: `task series list|save --file|pause|resume|skip|run|delete --confirm` for recurring cards on a Tatami Core Agent.
 
 ### Changed
 
 - Orchestrator `routing` v3: `selectRoute` matches the task complexity with the level each route serves (lowest matching level, `auto` routers, one level up per failed attempt). Cost axiom: low < medium < high.
+
+### Fixed
+
+- Broken links in the knowledge base: generated agents index, legacy explore-bank reference, examples in `ai-kido_details.md`, repository-only files in `Skills.md` and `install-aikido.md`, and nested code fences in the audit expert plan.
 
 ### Removed
 
