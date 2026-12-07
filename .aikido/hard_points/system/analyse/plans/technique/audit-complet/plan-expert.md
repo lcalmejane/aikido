@@ -821,7 +821,7 @@ See: [`plan-action.md`](./plan-action.md)
 
 ### Template: audit-frontend.md
 
-```markdown
+````markdown
 # Frontend Technical Audit - Detailed Report
 
 **Repository**: `{frontend_path}`
@@ -1151,11 +1151,11 @@ export class GlobalErrorHandler implements ErrorHandler {
 
 **Frontend report generated on {DATE}**
 *See global summary: [`audit-synthese.md`](./audit-synthese.md)*
-```
+````
 
 ### Template: plan-action.md
 
-```markdown
+````markdown
 # Phased Action Plan - Technical Audit
 
 **Date**: {DATE}
@@ -1358,7 +1358,7 @@ gantt
 
 **Action plan generated on {DATE}**
 *See summary: [`audit-synthese.md`](./audit-synthese.md)*
-```
+````
 
 ## 🎓 Ideal Use Cases
 
