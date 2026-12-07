@@ -1,6 +1,6 @@
 # Code Search Plans Index
 
-> **Version**: 1.6.0 | **Date**: 2025-12-09 | **Purpose**: Hierarchical Search Plan System
+> **Version**: 1.6.1 | **Date**: 2025-12-09 | **Purpose**: Hierarchical Search Plan System
 
 ## 📋 Overview
 

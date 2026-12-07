@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "1.6.0",
+  "version": "1.6.1",
   "commands": [
     { "name": "aikido-core-agent-config", "source": ".aikido/hard_points/commands/aikido-core-agent-config.md" },
     { "name": "aikido-create-workflow", "source": ".aikido/hard_points/commands/aikido-create-workflow.md" },

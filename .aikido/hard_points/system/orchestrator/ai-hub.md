@@ -1,6 +1,6 @@
 # AI Hub capabilities and stateful worker contract
 
-> **Version**: 1.6.0 | **Date**: 2026-11-07 | **Status**: Active
+> **Version**: 1.6.1 | **Date**: 2026-11-07 | **Status**: Active
 
 Navigation: [Swarm](swarm.md) · [Orchestration skill](SKILL.md) ·
 [Task exchanges](contract.schema.json) · [Capability schema](ai-hub.schema.json) ·

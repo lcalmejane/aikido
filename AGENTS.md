@@ -1,6 +1,6 @@
 # AI Agents Configuration
 
-> **Version**: 1.6.0 | **Date**: 2026-08-05 | **AI-KIDO Mode**: STANDARD
+> **Version**: 1.6.1 | **Date**: 2026-08-05 | **AI-KIDO Mode**: STANDARD
 
 This file is the **standardized interface** exposing the AI-KIDO Memory Bank per LLM standard. It references personas, concepts, techniques and use cases via exclusive links (no content duplication).
 

@@ -11,7 +11,7 @@ It lets the agent query, filter, and retrieve relevant information from document
 
 ## Metadata
 - **Name**: search
-- **Version**: 1.6.0
+- **Version**: 1.6.1
 - **Author**: AI-KIDO Team
 - **Category**: search / exploration
 - **Metadata tokens** ≈ 100

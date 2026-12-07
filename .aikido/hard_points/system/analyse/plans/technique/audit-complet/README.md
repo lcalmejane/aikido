@@ -1,7 +1,7 @@
 # Technical Analysis Plan - Expert Full Audit
 
 > **Path**: `.aikido/hard_points/system/analyse/plans/technique/audit-complet/`  
-> **Version**: 1.6.0 | **Date**: 2026-02-10 | **Type**: Analysis Plan
+> **Version**: 1.6.1 | **Date**: 2026-02-10 | **Type**: Analysis Plan
 
 ## 📋 Overview
 
