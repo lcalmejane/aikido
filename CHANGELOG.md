@@ -45,9 +45,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Task Store: optional declared `complexity` on cards (create and update; `auto` clears it).
 - `optimize/complexity.mjs`: deterministic complexity level (`low`, `medium`, `high`, `auto`) with points, reasons and input hash, written in headers.
 - Hosted task CLI: `task series list|save --file|pause|resume|skip|run|delete --confirm` for recurring cards on a Tatami Core Agent.
+- Task Store, conditional predecessors: `predecessors { join: all|any, items: [{ taskId, until, delay, kind, origin, reason }] }` replace `dependsOn` on cards. `until` is `accepted`, `integrated`, `finished`, `failed` or `cancelled`; by default `integrated` when the successor reads the predecessor's files (`touches`), otherwise `accepted`. `predecessorStatus` returns blockers, `wakeAt` and impossible items with choices (`unlink`, `retry`, `cancel`); every link kind is checked for cycles (code `cycle` with its path). `recordIntegration` stores the integration outcome.
+- Task Store, dependency study: `studyDependencies` reports write conflicts between planned `touches`, unknown touches, redundant links and cycles; `proposeDependency` and `decideDependency` record typed proposals (`order`, `resource`, `information`) that a person accepts or rejects.
+- `parallel-plan.mjs`: `planSubtaskBatches` turns estimated touches into parallel batches and single-owner shared zones; sub-tasks without estimate stay apart. Orchestrator recommendation, never injected into agent prompts.
+- `workflow-chain/1` (`chain.mjs`): ordered rules linking workflows outside their immutable versions, with `validateChain`, `simulateChain` and `planChainOutputs` (backlog, linked workflow, same card, return); bounded loops, depth and card budget.
+- `workflow-sync/1` (`sync.mjs`): three-way state per element, preview, guarded apply (expected fingerprint, deletion only on confirmation) and drafts from a published version; first contact with different contents is a conflict, never newest wins.
+- `workflow-move/1` (`move.mjs`): move a card to another workflow or back to an earlier state after an exact preview (equivalent states, work redone, capabilities, downstream cards) and its digest; batch moves; history kept; a linked follow-up is a new card with `originTaskId`.
+- Task Store: project roles from the host (`owner`, `member` with masked view of other people's cards, `admin`), opt-in `projectTaskScope` for an owner's tasks across sessions, short per-project card `number`, `order` and `backlogId`, card `estimate` (`value`, `unit`, `source`; unknown stays absent), text acceptance criteria.
+- `task-launch/1` schema: launch envelope frozen at confirmation (workflow, target, route with ordered fallbacks, capabilities, context, rights, limits, actor), references only, no secret. `workflow/2` states may declare a model `route` (`inherit`, or connection and model with up to five ordered fallbacks).
+- Hosted task CLI: `task plan send` (preview, then idempotent import and instantiation on the Core Agent), `task link|unlink`, `task preflight` and `task launch --command-id`; when a Core Agent is configured but unusable, commands are refused with `host_unavailable` instead of silently working locally, and every answer names its `route`.
 
 ### Changed
 
+- **Breaking** (Task Store): `dependsOn` input on cards is refused; use `predecessors` (plans keep `dependsOn` keys, instantiated as predecessors with `origin: plan`).
 - Orchestrator `routing` v3: `selectRoute` matches the task complexity with the level each route serves (lowest matching level, `auto` routers, one level up per failed attempt). Cost axiom: low < medium < high.
 
 ### Fixed
