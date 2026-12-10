@@ -1,6 +1,7 @@
 # AI‑KIDO Commands List
 
 - **aikido-import-plan**: Preserve an existing analysis or search plan in the private Task Store with explicit create and instantiate approval ([`aikido-import-plan.md`](.aikido/hard_points/commands/aikido-import-plan.md))
+- **aikido-integrate**: Integrate task branches in the right order, resolving conflicts through explicit choices ([`aikido-integrate.md`](.aikido/hard_points/commands/aikido-integrate.md))
 - **aikido-core-agent-config**: Show, save or clear the remote Tatami Core Agent connection ([`aikido-core-agent-config.md`](.aikido/hard_points/commands/aikido-core-agent-config.md))
 - **aikido-create-workflow**: Create or version a declarative workflow ([`aikido-create-workflow.md`](.aikido/hard_points/commands/aikido-create-workflow.md))
 - **aikido-review**: Review a change against evidence, without editing code ([`aikido-review.md`](.aikido/hard_points/commands/aikido-review.md))

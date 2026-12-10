@@ -14,6 +14,8 @@
       "commands": [] },
     { "name": "aikido-deps", "systemSkill": "aikido-deps", "category": "analysis", "icon": "Box",
       "commands": ["aikido-deps-check"] },
+    { "name": "aikido-integration", "systemSkill": "integration", "category": "productivity", "icon": "BranchFork",
+      "commands": ["aikido-integrate"] },
     { "name": "aikido-maj", "systemSkill": "maj", "category": "automation", "icon": "ArrowSync",
       "commands": ["maj-aikido"] },
     { "name": "aikido-optimize", "systemSkill": "optimize", "category": "productivity", "icon": "Gauge",

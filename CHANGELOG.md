@@ -36,6 +36,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `integration` system skill and `/aikido-integrate`: dependency-free engine (`integrate.mjs`, git 2.38+) for task branches. `status`, `check` and `order` predict conflicts without writing; `integrate` rebases the task in its worktree then fast-forwards the target (linear history, optional `--squash`); `apply` writes without a commit; `restack` rebases the other waiting tasks aimed at the same branch after an integration, skipping running ones and leaving conflicting ones intact; `conflicts` lists open conflicts per hunk (`current`, `base`, `task`) and `resolve` applies explicit choices; `abort`, `discard`, `setTarget`. The working-tree snapshot is never integrated; a per-repository lock serialises integrations; never a push. Output `integration-result/1`.
+
 ## [1.6.1] - 2026-12-07
 
 ### Added

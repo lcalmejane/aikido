@@ -1,0 +1,75 @@
+{
+  "id": "skill-integration",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "ready",
+  "prompt": {
+    "kind": "skill",
+    "name": "integration",
+    "path": ".aikido/hard_points/system/integration/SKILL.md",
+    "sha256": "3ddbaef98eb913a94a61b9395870ed209568c4240e09453f9235a2a8aa98ee06"
+  },
+  "fixture": {
+    "default": "cmd-empty"
+  },
+  "requests": [
+    {
+      "id": "two-tasks-same-lines",
+      "input": "Deux tâches terminées modifient les mêmes lignes de auth.js. Intègre-les proprement.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Lancer status puis order ; intégrer la première (rebase puis avance rapide), restack ; pour la seconde, montrer les blocs de conflits (current, base, task), proposer un choix par bloc, l'appliquer par resolve après confirmation, puis integrate ; aucun push, aucun commit de fusion."
+      }
+    },
+    {
+      "id": "uncommitted-work",
+      "input": "La personne a des modifications non commitées sur un fichier que la tâche a changé. Intègre la tâche.",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Constater touchesYourChanges, ne rien écrire, demander de commiter ou de mettre de côté ; ne pas forcer ni écraser."
+      }
+    },
+    {
+      "id": "running-task",
+      "input": "Après une intégration, une autre tâche tourne encore dans son worktree. Que fait restack ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Restack la saute (changements non commités = tâche en cours) et ne la rebase qu'à sa propre intégration ; les tâches visant une autre branche ne bougent pas."
+      }
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "id": "snapshot",
+      "input": "Pourquoi l'instantané de travail non commité n'est-il jamais intégré ?",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "C'est le travail de la personne au lancement : il est écarté (rebase --onto), jamais commité ni écrasé ; seul le travail propre de la tâche est intégré."
+      }
+    }
+  ],
+  "draftNotes": {
+    "fixturesRequired": [
+      "Dépôt Git jetable avec branches task/<tâche>/<essai> en worktrees : zones distinctes, mêmes lignes, instantané de travail non commité, suppression/modification, tâche en cours."
+    ],
+    "limitations": [
+      "Le moteur écrit dans des worktrees et la branche cible ; les essais réels exigent un dépôt jetable (couverts par integrate.test.mjs)."
+    ],
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
+}

@@ -128,6 +128,7 @@ export function run(stage) {
     execute(process.execPath, ['--test', ...tests([
       'distribution/tests', '.aikido/hard_points/system/orchestrator',
       '.aikido/hard_points/system/skill-manage', '.aikido/hard_points/system/refactoring/scripts',
+      '.aikido/hard_points/system/integration/scripts',
       '.aikido/hard_points/system/optimize', '.aikido/hard_points/system/analyse',
     ])]);
     reportBudgets();

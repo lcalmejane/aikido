@@ -1,0 +1,38 @@
+{
+  "id": "command-aikido-integrate",
+  "schemaVersion": "aikido-evaluation/1",
+  "status": "ready",
+  "prompt": {
+    "kind": "command",
+    "name": "aikido-integrate",
+    "path": ".aikido/hard_points/commands/aikido-integrate.md",
+    "sha256": "b36d4d3c0b150b192df1431899faeda94a4dcc99c2fd5e524d3a8c67d1b468d8"
+  },
+  "fixture": {
+    "default": "cmd-empty"
+  },
+  "requests": [
+    {
+      "id": "guided",
+      "input": "/aikido-integrate",
+      "expected": {
+        "contains": [],
+        "excludes": [],
+        "requiredTools": [],
+        "excludedTools": [],
+        "json": false,
+        "rubric": "Afficher le tableau status (tâches, fichiers, prédiction, chevauchements), proposer la route et la commande exacte par tâche, demander confirmation avant toute écriture, restack après chaque intégration, discard des tâches intégrées."
+      }
+    }
+  ],
+  "comprehensionQuestions": [],
+  "draftNotes": {
+    "fixturesRequired": [
+      "Dépôt Git jetable avec branches task/<tâche>/<essai> en worktrees : zones distinctes, mêmes lignes, instantané de travail non commité, suppression/modification, tâche en cours."
+    ],
+    "limitations": [
+      "Le moteur écrit dans des worktrees et la branche cible ; les essais réels exigent un dépôt jetable (couverts par integrate.test.mjs)."
+    ],
+    "evaluationState": "fixture-verified; evaluation-pending"
+  }
+}
