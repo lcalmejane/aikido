@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { checkDependencies, gap, parseFile, runDepsCLI } from '../lib/deps-check.mjs';
+import { checkDependencies, gap, newerReleaseTags, parseFile, runDepsCLI } from '../lib/deps-check.mjs';
 
 const roots = [];
 after(() => roots.forEach(path => rmSync(path, { recursive: true, force: true })));
@@ -86,4 +86,21 @@ test('manifests of each ecosystem are parsed without executing anything', () => 
   assert.deepEqual(parseFile('requirements.txt', 'flask==3.0.1\n# note\nrich>=13\n').map(entry => entry.name), ['flask', 'rich']);
   assert.deepEqual(parseFile('docker-compose.yml', 'services:\n  a:\n    image: ${IMG:-redis:7}\n').map(entry => [entry.name, entry.version]), [['redis', '7']]);
   assert.deepEqual(parseFile('Dockerfile', 'FROM x:1\nRUN code --install-extension acme.tool@1.2.3\n').at(-1).ecosystem, 'openvsx');
+});
+
+test('an image on an older distribution release is reported with the newer release tag', async () => {
+  assert.deepEqual(newerReleaseTags('26-bookworm-slim'), ['26-duke-slim', '26-forky-slim', '26-trixie-slim']);
+  assert.deepEqual(newerReleaseTags('26-slim'), []);
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'aikido-deps-'))); roots.push(root);
+  mkdirSync(join(root, 'gamma/.git'), { recursive: true });
+  writeFileSync(join(root, 'gamma/Dockerfile'), 'FROM node:26-bookworm-slim\n');
+  const fetcher = async url => {
+    const text = String(url);
+    if (text.includes('/tags/26-trixie-slim') || text.includes('/tags/26-bookworm-slim')) return Response.json({ name: 'x' });
+    if (text.includes('/tags/')) return new Response(null, { status: 404 });
+    if (text.includes('hub.docker.com')) return Response.json({ results: [{ name: '26-bookworm-slim' }, { name: '26-trixie-slim' }] });
+    return new Response(null, { status: 404 });
+  };
+  const [entry] = (await checkDependencies({ root, fetcher })).dependencies;
+  assert.deepEqual([entry.status, entry.latest], ['minor', '26-trixie-slim']);
 });
