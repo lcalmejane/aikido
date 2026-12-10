@@ -82,6 +82,15 @@ function dirtyPaths(dir) {
   return git(dir, ['status', '--porcelain', '-z', '--untracked-files=all']).split('\0').filter(Boolean)
     .filter(entry => entry.length > 3).map(entry => entry.slice(3));
 }
+/** Files whose working copy in `dir` differs from their version at `rev` (missing on either side counts). */
+function changedSince(dir, rev, files) {
+  return files.filter(file => {
+    const wanted = run(dir, ['rev-parse', '--verify', '--quiet', `${rev}:${file}`], { allowFail: true }).stdout.trim();
+    const present = existsSync(join(dir, file)) && statSync(join(dir, file)).isFile();
+    const actual = present ? git(dir, ['hash-object', '--', file]).trim() : '';
+    return wanted !== actual;
+  });
+}
 function commitPending(dir, message) {
   if (!dirtyPaths(dir).length) return false;
   git(dir, ['add', '-A']);
@@ -412,7 +421,8 @@ export function apply(repo, { branch, threeWay = false }) {
   if (dir && !inProgress(dir)) commitPending(dir, 'AI-KIDO: pending task changes');
   const base = taskBase(repo, branch, currentBranch(repo) ?? 'HEAD');
   if (!base.files.length) return result('apply', 'unchanged', { branch, files: [] });
-  const touched = intersect(base.files, dirtyPaths(repo));
+  // Only the person's real edits block: a modified or untracked file still equal to the task's starting point is safe.
+  const touched = changedSince(repo, base.from, intersect(base.files, dirtyPaths(repo)));
   if (touched.length && !threeWay) return result('apply', 'refused', { branch, files: base.files, conflicts: touched,
     reason: 'You have uncommitted changes on files of this task.' });
   const patch = git(repo, ['diff', '--binary', '--no-renames', base.from, base.tip]);

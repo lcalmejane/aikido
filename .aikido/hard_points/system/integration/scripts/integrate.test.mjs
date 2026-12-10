@@ -118,6 +118,22 @@ test('apply writes without a commit; refused over the person\'s changes on the s
   assert.equal(git(repo, 'rev-parse', 'HEAD'), head, 'no commit');
 });
 
+test('apply accepts a file the person changed before the task started (snapshot), and refuses later edits', (t) => {
+  const { repo, task } = setup(t);
+  write(repo, 'learned.md', '# Learned\n');
+  const a = task('A', dir => write(dir, 'learned.md', '# Learned\n- rule\n'), { snapshot: true });
+  assert.deepEqual(status(repo).tasks[0].touchesYourChanges, ['learned.md'], 'untracked in the target, as when the task started');
+  const head = git(repo, 'rev-parse', 'HEAD');
+  assert.equal(apply(repo, { branch: a.branch }).state, 'proposed');
+  assert.equal(read(repo, 'learned.md'), '# Learned\n- rule\n');
+  assert.equal(git(repo, 'rev-parse', 'HEAD'), head, 'no commit');
+  const b = task('B', dir => write(dir, 'learned.md', '# Learned\n- rule\n- other\n'), { snapshot: true });
+  write(repo, 'learned.md', 'edited by the person\n');
+  const refused = apply(repo, { branch: b.branch });
+  assert.equal(refused.state, 'refused');
+  assert.deepEqual(refused.conflicts, ['learned.md']);
+});
+
 test('integrate refuses when the person has uncommitted changes on the task files', (t) => {
   const { repo, task } = setup(t);
   const a = task('A', dir => write(dir, 'auth.js', 'nouvelle auth\n'));
