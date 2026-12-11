@@ -1,6 +1,6 @@
 # AI‑KIDO – Practical LLM Guide
 
-> **Version**: 1.6.1 | **Mode**: LLM | **Usage**: Direct reference for LLM interactions
+> **Version**: 1.6.2 | **Mode**: LLM | **Usage**: Direct reference for LLM interactions
 
 ## GENERAL PROMPT PREFIX
 ```text

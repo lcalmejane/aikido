@@ -1,6 +1,6 @@
 # Swarm, peer communication and worker reuse
 
-> **Version**: 1.6.1 | **Date**: 2026-11-07 | **Status**: Active
+> **Version**: 1.6.2 | **Date**: 2026-11-07 | **Status**: Active
 
 Shared policy for all AI-KIDO agents, including created/compiled agents.
 Companion to the [orchestrator](../../agents/agent-aikido-orchestrator.md),

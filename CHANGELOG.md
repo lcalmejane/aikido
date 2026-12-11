@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 | Version | Date | Highlights |
 |---------|------|-----------|
+| **1.6.2** | 2026-12-11 | `integration` skill and `/aikido-integrate` for task branches, `aikido deps` older-release image tags |
 | **1.6.1** | 2026-12-07 | `ai-hub/2` capability families, complexity-based routing, workflow overrides and layout, task series on the Core Agent, knowledge base link fixes |
 | **1.6.0** | 2026-12-01 | Knowledge base in `.aikido/`, lighter prompts with safety contracts, Microsoft Copilot Cowork and seven new hosts, resolvable `/check-cli` conflicts |
 | **1.5.5** | 2026-11-24 | Task Store `workflow/2` format with workflow simulation, scoring and publishing tools, task commands, `/aikido-review` and `aikido deps` |
@@ -35,6 +36,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ---
 
 ## [Unreleased]
+
+## [1.6.2] - 2026-12-11
 
 ### Added
 

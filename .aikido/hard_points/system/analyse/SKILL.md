@@ -11,7 +11,7 @@ It lets the agent interpret, summarize, and extract relevant information from va
 
 ## Metadata
 - **Name**: analyse
-- **Version**: 1.6.1
+- **Version**: 1.6.2
 - **Author**: AI-KIDO Team
 - **Category**: analysis / comprehension
 - **Metadata tokens**: ~100 (loaded on each invocation)

@@ -8,7 +8,7 @@ hosts: all
 
 # Agent-Aikido-Helper
 
-> **Version**: 1.6.1 | **Domain**: AI-KIDO user assistance
+> **Version**: 1.6.2 | **Domain**: AI-KIDO user assistance
 
 ## Fiche
 

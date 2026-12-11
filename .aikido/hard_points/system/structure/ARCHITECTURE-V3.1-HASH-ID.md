@@ -1,6 +1,6 @@
 # Architecture V3.1 - Hash-Based ID Normalization
 
-> **Version**: 1.6.1 | **Date**: 2025-12-09 | **Status**: Specification
+> **Version**: 1.6.2 | **Date**: 2025-12-09 | **Status**: Specification
 >
 > Major evolution from V3.0: Normalization via hash-based IDs for deduplication and O(1) performance.
 

@@ -1,6 +1,6 @@
 # AI‑KIDO LIGHT – Practical Guide for Minimal Footprint Bases
 
-> **Version**: 1.6.1 | **Mode**: LIGHT | **Usage**: Lightweight AI‑KIDO configuration for single-actor agents
+> **Version**: 1.6.2 | **Mode**: LIGHT | **Usage**: Lightweight AI‑KIDO configuration for single-actor agents
 
 ## GENERAL PROMPT PREFIX
 ```text

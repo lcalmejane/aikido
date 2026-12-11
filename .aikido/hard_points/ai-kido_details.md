@@ -1,6 +1,6 @@
 # AI-KIDO - Practical Guide for LLMs
 
-> **Version**: 1.6.1 | **Mode**: LLM | **Usage**: Direct reference for LLM interactions
+> **Version**: 1.6.2 | **Mode**: LLM | **Usage**: Direct reference for LLM interactions
 >
 > This document contains the detail of rules not present in ai-kido.md and essential structures of AI-KIDO for use by LLMs.
 
