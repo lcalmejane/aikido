@@ -289,6 +289,7 @@ node task.mjs task link|unlink <id> --after <task id> [--until <state>] [--join 
 node task.mjs task preflight --file <needs.json> [--full]
 node task.mjs task series list|save --file <series.json>|pause|resume|skip|run|delete <id>
 node task.mjs task result show|pull <id> [--digest <digest>] | pull --file <bundle.json>
+node task.mjs task bulk <action> --ids <id,id> | --state <s[,s]> [--workflow <id>] [--backlog <id>] [--archived true|false] [--text <words>] [--value <n>] [--confirm <digest>]
 node task.mjs task config core-agent show|set|clear
 ```
 
@@ -301,6 +302,11 @@ in `task-seed-part/1` parts of at most 512 KiB whatever the project size;
 `task result pull` previews a task's files (`task-result-bundle/1`) and writes them here
 with `--digest`, all or nothing: a file changed here since the task started is a
 conflict. No commit, push or fetch.
+
+Bulk actions (`task bulk`, `task-bulk/1`, Core Agent only) apply one action to several cards chosen by id
+or by filter: the first call is a preview (command or refusal reason per card, digest), and only `--confirm <digest>`
+runs it; a selection changed since the preview is refused, and running the same confirmation again does nothing.
+A card not yet finished is cancelled before `delete`.
 
 Repeating tasks (`task series`, `task-series/1`) exist only on the Core Agent, whose
 scheduler fires them; without it the command fails rather than repeating locally.

@@ -52,11 +52,18 @@ async function fakeCore() {
       series.set(item.id, item); return { series: args.series, nextAt: item.nextAt }; },
     series_action: args => { const item = series.get(args.id); if (args.action === 'delete') { series.delete(args.id); return { id: args.id, deleted: true }; }
       item.state = args.action === 'pause' ? 'paused' : 'active'; return item; },
+    cards_bulk: args => {
+      const digest = 'd'.repeat(64);
+      const items = (args.taskIds ?? ['t-a', 't-b']).map(taskId => ({ taskId, command: args.action }));
+      if (args.confirm && args.confirm !== digest) throw new Error('La sélection a changé depuis l\'aperçu : refaire l\'aperçu.');
+      return { schemaVersion: 'task-bulk/1', action: args.action, digest, total: items.length, planned: items.length, refused: 0, missing: [],
+        preview: !args.confirm, items, ...(args.confirm ? { done: items.length, failed: [] } : {}) };
+    },
     capability_preflight: args => ({ schemaVersion: 'capability-preflight/1', verdict: 'ready-with-relay', sha256: 'abc',
       items: args.needs.map(need => ({ kind: need.kind, id: need.id, status: 'ready', detail: 'x'.repeat(500), candidates: [] })), equivalences: [{ big: 'y'.repeat(2000) }] }),
   };
   const tools = ['workflows_list', 'workflow_save', 'workflow_delete', 'cards_list', 'card_command', 'sessions_list', 'session_create', 'capability_preflight',
-    'series_list', 'series_save', 'series_action'];
+    'series_list', 'series_save', 'series_action', 'cards_bulk'];
   const server = createServer((request, response) => {
     let text = ''; request.on('data', chunk => { text += chunk; });
     request.on('end', () => {
@@ -167,4 +174,23 @@ test('PIL-26 : séries sur le Core Agent (list, save, pause, resume, run, delete
   assert.equal((await run(workspace, 'task', 'series', 'explode', 'nuit')).exitCode, 2);
   const local = await run(temp(), 'task', 'series', 'list', '--local');
   assert.equal(local.result.code, 'host_unavailable', 'aucune série locale implicite');
+});
+
+test('task bulk : aperçu, puis exécution sur empreinte ; filtre ou identifiants, usage vérifié', async () => {
+  const core = await fakeCore();
+  const workspace = temp(); link(workspace, core.url);
+  const preview = await run(workspace, 'task', 'bulk', 'archive', '--state', 'done,cancelled', '--workflow', 'dev');
+  assert.equal(preview.exitCode, 0, JSON.stringify(preview.result));
+  assert.equal(preview.result.preview, true);
+  const sent = core.calls.filter(call => call.name === 'cards_bulk').at(-1).args;
+  assert.deepEqual(sent, { action: 'archive', filter: { state: ['done', 'cancelled'], workflowId: 'dev' } });
+  assert.match(preview.result.next, /--confirm d{64}$/);
+  const done = await run(workspace, 'task', 'bulk', 'priority', '--ids', 't-a,t-b', '--value', '3', '--confirm', 'd'.repeat(64));
+  assert.equal(done.exitCode, 0, JSON.stringify(done.result));
+  assert.deepEqual(core.calls.filter(call => call.name === 'cards_bulk').at(-1).args, { action: 'priority', taskIds: ['t-a', 't-b'], value: 3, confirm: 'd'.repeat(64) });
+  assert.equal(done.result.done, 2);
+  for (const bad of [['bulk', 'explode', '--ids', 'x'], ['bulk', 'archive'], ['bulk', 'priority', '--ids', 'x'], ['bulk', 'archive', '--ids', 'x', '--confirm', 'oops']]) {
+    const refused = await run(workspace, 'task', ...bad);
+    assert.notEqual(refused.exitCode, 0, bad.join(' '));
+  }
 });

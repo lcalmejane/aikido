@@ -9,9 +9,9 @@ import { BUILTIN_WORKFLOW_IDS, deleteFromLibrary, draftFromDefinition, hasLibrar
 
 const CLI_SESSION = 'AI-KIDO CLI';
 const TASK_OPERATIONS = new Set(['list', 'show', 'events', 'create', 'update', 'launch', 'transition', 'accept', 'done', 'schedule', 'unschedule',
-  'stop', 'pause', 'resume', 'cancel', 'archive', 'restore', 'delete', 'sync', 'link', 'unlink', 'preflight', 'series', 'result']);
+  'stop', 'pause', 'resume', 'cancel', 'archive', 'restore', 'delete', 'sync', 'link', 'unlink', 'preflight', 'series', 'result', 'bulk']);
 /** PIL-23 : opérations qui n'existent que sur le Core Agent ; sans lui, elles sont refusées, jamais faites en local. */
-const CORE_ONLY = new Set(['launch', 'sync', 'link', 'unlink', 'preflight', 'plan-send', 'series']);
+const CORE_ONLY = new Set(['launch', 'sync', 'link', 'unlink', 'preflight', 'plan-send', 'series', 'bulk']);
 /** PIL-26 : séries task-series/1, seulement sur le Core Agent (son planificateur les déclenche). */
 const SERIES_ACTIONS = new Set(['pause', 'resume', 'skip', 'run', 'delete']);
 const HOSTED_VALUES = new Set(['--session', '--title', '--prompt-file', '--target', '--agent', '--mode', '--cursor', '--limit',
@@ -28,7 +28,9 @@ const ok = (route, value) => ({ exitCode: 0, result: { status: 'ok', route, ...v
 function extract(argv) {
   const rest = [], options = {};
   for (let index = 0; index < argv.length; index += 1) {
-    if (argv[index] === '--local' || argv[index] === '--confirm' || argv[index] === '--no-seed') options[argv[index]] = true;
+    // `--confirm` alone, or followed by a preview digest (task bulk): the digest becomes its value.
+    if (argv[index] === '--confirm' && /^[a-f0-9]{64}$/.test(argv[index + 1] ?? '')) options[argv[index]] = argv[++index];
+    else if (argv[index] === '--local' || argv[index] === '--confirm' || argv[index] === '--no-seed') options[argv[index]] = true;
     else if (HOSTED_VALUES.has(argv[index])) options[argv[index]] = argv[++index];
     else rest.push(argv[index]);
   }
@@ -287,6 +289,31 @@ async function seriesCommand(client, argv, cwd, options) {
   return action === 'delete' ? { deleted: id } : { series: seriesSummary(result) };
 }
 
+const BULK_ACTIONS = ['launch', 'accept', 'pause', 'interrupt', 'cancel', 'archive', 'restore', 'delete', 'priority'];
+const bulkUsage = `Usage: task bulk <${BULK_ACTIONS.join('|')}> (--ids <id,id> | --state <state[,state]> [--workflow <id>] [--backlog <id>] [--archived true|false] [--text <words>]) [--value <priority>] [--confirm <preview digest>]`;
+/**
+ * task-bulk/1 : one action on several Core Agent cards, the same rules as the board's bulk bar and the cards_bulk MCP
+ * tool. Without --confirm, a preview (command or refusal reason per card, digest); --confirm <digest> runs it, and
+ * running the same confirmation again does nothing.
+ */
+async function bulkCommand(client, argv, options) {
+  const action = argv[2];
+  if (!BULK_ACTIONS.includes(action)) fail('usage', bulkUsage);
+  const opt = name => options[name] ?? value(argv, name);
+  const list = name => opt(name) ? String(opt(name)).split(',').map(item => item.trim()).filter(Boolean) : undefined;
+  const ids = list('--ids'), states = list('--state');
+  const filter = { ...(states ? { state: states.length === 1 ? states[0] : states } : {}), ...(opt('--workflow') ? { workflowId: opt('--workflow') } : {}),
+    ...(opt('--backlog') ? { backlogId: opt('--backlog') } : {}), ...(opt('--archived') ? { archived: opt('--archived') === 'true' } : {}),
+    ...(opt('--text') ? { text: opt('--text') } : {}) };
+  if (!ids && !Object.keys(filter).length) fail('usage', bulkUsage);
+  if (action === 'priority' && (opt('--value') === undefined || !Number.isInteger(Number(opt('--value'))))) fail('usage', 'task bulk priority requires --value <integer>');
+  const confirm = options['--confirm'];
+  if (confirm !== undefined && (typeof confirm !== 'string' || !/^[a-f0-9]{64}$/.test(confirm))) fail('usage', '--confirm takes the 64-character digest shown by the preview');
+  const result = await client.tool('cards_bulk', { action, ...(ids ? { taskIds: ids } : { filter }),
+    ...(action === 'priority' ? { value: Number(opt('--value')) } : {}), ...(confirm ? { confirm } : {}) });
+  return { ...result, ...(result.preview && result.planned ? { next: `task bulk ${argv.slice(2).join(' ')} --confirm ${result.digest}` } : {}) };
+}
+
 async function taskCommand(core, operation, argv, cwd, env, options) {
   const client = core.available ? core.client : undefined;
   if (operation === 'delete' && !options['--confirm']) fail('confirmation_required', 'task delete requires --confirm');
@@ -295,6 +322,7 @@ async function taskCommand(core, operation, argv, cwd, env, options) {
   if (operation === 'plan-send') return ok('core-agent', await sendPlan(client, argv, cwd, options));
   if (operation === 'preflight') return ok('core-agent', await preflight(client, argv, cwd));
   if (operation === 'series') return ok('core-agent', await seriesCommand(client, argv, cwd, options));
+  if (operation === 'bulk') return ok('core-agent', await bulkCommand(client, argv, options));
   if (operation === 'result') return ok(value(argv, '--file') ? 'local' : 'core-agent', await resultCommand(client, argv, cwd, options));
   const cards = client ? await coreCards(client) : [];
   if (operation === 'list') {

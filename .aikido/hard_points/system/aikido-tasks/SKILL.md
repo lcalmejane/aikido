@@ -35,6 +35,7 @@ locally without `--local`. Every answer names its `route`.
 | Link or unlink cards | `task link <id> --after <task id> [--until accepted] [--join all|any]`, `task unlink <id> --after <task id>` |
 | Check capabilities before launching | `task preflight --file <needs.json>` (verdict and state per need; `--full` for details) |
 | Repeat a task (Core Agent only) | `task series list`, `task series save --file <series.json>` (`task-series/1`: rhythm, end by count, date or token budget, `missed: ask|run|skip`, `stopAfterFailures`), `task series pause|resume|skip|run <id>`, `task series delete <id> --confirm` |
+| Act on several Core Agent cards | `task bulk <launch\|accept\|pause\|interrupt\|cancel\|archive\|restore\|delete\|priority> --ids <id,id>` or a filter (`--state <s[,s]>`, `--workflow`, `--backlog`, `--archived true\|false`, `--text`), `--value <n>` for priority: preview first (command or refusal per card, digest), then the same command with `--confirm <digest>` (`task-bulk/1`, the board's bulk bar and the `cards_bulk` MCP tool follow the same rules) |
 | Retry a launch safely | `task launch ... --command-id <key>` (same key, same card) |
 | Get a remote task's result on this workstation | `task result show <id>`, then `task result pull <id>` (preview) and `task result pull <id> --digest <digest>` (writes, no commit); offline: `task result pull --file <bundle.json>` |
 
