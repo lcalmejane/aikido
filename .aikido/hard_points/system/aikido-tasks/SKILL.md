@@ -36,9 +36,10 @@ locally without `--local`. Every answer names its `route`.
 | Check capabilities before launching | `task preflight --file <needs.json>` (verdict and state per need; `--full` for details) |
 | Repeat a task (Core Agent only) | `task series list`, `task series save --file <series.json>` (`task-series/1`: rhythm, end by count, date or token budget, `missed: ask|run|skip`, `stopAfterFailures`), `task series pause|resume|skip|run <id>`, `task series delete <id> --confirm` |
 | Retry a launch safely | `task launch ... --command-id <key>` (same key, same card) |
+| Get a remote task's result on this workstation | `task result show <id>`, then `task result pull <id>` (preview) and `task result pull <id> --digest <digest>` (writes, no commit); offline: `task result pull --file <bundle.json>` |
 
 Keep prompts in private files outside the checkout. Launching requires an explicit
-user request. Before any change (`launch`, `schedule`, `stop`, `resume`, `delete`, `sync`, `series save|run|delete`),
+user request. Before any change (`launch`, `schedule`, `stop`, `resume`, `delete`, `sync`, `series save|run|delete`, `result pull --digest`),
 show a preview (`task show <id>`, `task list`) and get the user's confirmation.
 If the `aikido` CLI and the installed `task.mjs` (Node 24+) are both unavailable, stop and report it; do not edit card files by hand.
 
@@ -54,6 +55,12 @@ If the `aikido` CLI and the installed `task.mjs` (Node 24+) are both unavailable
 `task config core-agent show|set|clear`. Pass the token with `--token-env <VARIABLE>`
 or `--token-file <file>`, never as a value. Environment alternative:
 `AIKIDO_CORE_AGENT_URL`, `AIKIDO_CORE_AGENT_TOKEN`, `AIKIDO_CORE_AGENT_PROJECT`.
+
+A task launched on a remote Core Agent starts from this workstation's state (branch,
+uncommitted and untracked files): the files that differ are sent for that task only,
+into its own space, never into the server's shared copy (`--no-seed` starts from the
+server's copy). Nothing else leaves the workstation; results come back only through
+`task result pull`, after a preview.
 
 ## Execution contract
 

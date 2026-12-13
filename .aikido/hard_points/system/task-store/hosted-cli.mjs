@@ -4,19 +4,21 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { runTaskCLI, taskSummary } from './cli.mjs';
 import { clearConnection, detectCoreAgent, saveConnection, showConnection } from './module-link.mjs';
+import { applyBundle, sendSeed } from './task-transfer.mjs';
 import { BUILTIN_WORKFLOW_IDS, deleteFromLibrary, draftFromDefinition, hasLibraryVersion, listLibrary, publish, saveToLibrary } from './workflow-library.mjs';
 
 const CLI_SESSION = 'AI-KIDO CLI';
 const TASK_OPERATIONS = new Set(['list', 'show', 'events', 'create', 'update', 'launch', 'transition', 'accept', 'done', 'schedule', 'unschedule',
-  'stop', 'pause', 'resume', 'cancel', 'archive', 'restore', 'delete', 'sync', 'link', 'unlink', 'preflight', 'series']);
+  'stop', 'pause', 'resume', 'cancel', 'archive', 'restore', 'delete', 'sync', 'link', 'unlink', 'preflight', 'series', 'result']);
 /** PIL-23 : opérations qui n'existent que sur le Core Agent ; sans lui, elles sont refusées, jamais faites en local. */
 const CORE_ONLY = new Set(['launch', 'sync', 'link', 'unlink', 'preflight', 'plan-send', 'series']);
 /** PIL-26 : séries task-series/1, seulement sur le Core Agent (son planificateur les déclenche). */
 const SERIES_ACTIONS = new Set(['pause', 'resume', 'skip', 'run', 'delete']);
 const HOSTED_VALUES = new Set(['--session', '--title', '--prompt-file', '--target', '--agent', '--mode', '--cursor', '--limit',
-  '--url', '--project', '--user', '--token', '--token-env', '--token-file', '--after', '--until', '--delay', '--join', '--kind', '--command-id']);
+  '--url', '--project', '--user', '--token', '--token-env', '--token-file', '--after', '--until', '--delay', '--join', '--kind', '--command-id', '--digest']);
 const WORKFLOW_OPERATIONS = new Set(['list', 'show', 'save', 'delete', 'sync', 'register', 'create', 'update']);
 
+const workspaceOf = (argv, cwd) => resolve(cwd, value(argv, '--workspace') ?? '.');
 const storeOption = argv => value(argv, '--store') ? ['--store', value(argv, '--store')] : [];
 const hasKnowledgeBase = workspace => existsSync(join(workspace, '.aikido'));
 function fail(code, message) { throw Object.assign(new Error(message), { code }); }
@@ -26,7 +28,7 @@ const ok = (route, value) => ({ exitCode: 0, result: { status: 'ok', route, ...v
 function extract(argv) {
   const rest = [], options = {};
   for (let index = 0; index < argv.length; index += 1) {
-    if (argv[index] === '--local' || argv[index] === '--confirm') options[argv[index]] = true;
+    if (argv[index] === '--local' || argv[index] === '--confirm' || argv[index] === '--no-seed') options[argv[index]] = true;
     else if (HOSTED_VALUES.has(argv[index])) options[argv[index]] = argv[++index];
     else rest.push(argv[index]);
   }
@@ -154,12 +156,37 @@ function coreCommand(operation, argv, cwd, options) {
 }
 
 /** Creates a card on the Core Agent and schedules it, now or at the requested date, as tatami-agent does. */
-async function launchOnCore(client, input, argv, options, commandId) {
+async function launchOnCore(client, input, argv, options, commandId, cwd) {
+  const seed = await seedFor(client, argv, options, cwd);
   const session = await cliSession(client);
   const created = await client.tool('card_command', { session, command: 'create', input: { ...input, state: 'ready' }, ...(commandId ? { commandId } : {}) });
-  const scheduled = await client.tool('card_command', { session, command: 'schedule', taskId: created.task.id, expectedRevision: created.task.revision, input: scheduleInput(argv, options),
+  const scheduled = await client.tool('card_command', { session, command: 'schedule', taskId: created.task.id, expectedRevision: created.task.revision, input: { ...scheduleInput(argv, options), ...(seed ? { seed: seed.seedId } : {}) },
     ...(commandId ? { commandId: `${commandId}-schedule`.slice(0, 200) } : {}) });
-  return { task: scheduled.task, job: scheduled.job, session };
+  return { task: scheduled.task, job: scheduled.job, session, ...(seed ? { seed } : {}) };
+}
+/**
+ * Remote Core Agent (HTTP API): the task starts from this workstation's state (branch, uncommitted work), sent for this
+ * task only, never into the server's shared copy. `--no-seed`: the task starts from the server's copy.
+ */
+async function seedFor(client, argv, options, cwd) {
+  if (!client.http || options['--no-seed']) return undefined;
+  return sendSeed(client.http, workspaceOf(argv, cwd));
+}
+const resultUsage = 'Usage: task result show <id> | task result pull <id> [--digest <preview digest>] | task result pull --file <bundle.json> [--digest <digest>]';
+/** `task result show|pull`: a remote task's files, written here only after a preview and its digest (no commit, no push). */
+async function resultCommand(client, argv, cwd, options) {
+  const [action, id] = argv.slice(2).filter((token, index, list) => !token.startsWith('--') && !/^--(workspace|store|file|digest)$/.test(list[index - 1] ?? ''));
+  if (!['show', 'pull'].includes(action)) fail('usage', resultUsage);
+  const fromFile = !!value(argv, '--file');
+  if (!fromFile && !id) fail('usage', resultUsage);
+  if (!fromFile && !client?.http) fail('host_unavailable', 'Task results come from a remote Core Agent (task config core-agent set), or from --file');
+  const bundle = fromFile ? jsonFile(argv, cwd) : await client.http('GET', `/agent/work/tasks/${encodeURIComponent(id)}/result/bundle`);
+  const files = (bundle.files ?? []).map(file => ({ path: file.path, change: file.hash === null ? 'deleted' : file.baseHash === null ? 'added' : 'modified' }));
+  if (action === 'show') return { taskId: bundle.taskId, state: bundle.state, files, ...(bundle.shared ? { shared: bundle.shared } : {}) };
+  const digest = options['--digest'];
+  if (digest !== undefined && !/^[a-f0-9]{64}$/.test(digest)) fail('usage', '--digest takes the 64-character digest shown by the preview');
+  const outcome = applyBundle(workspaceOf(argv, cwd), bundle, digest ? { confirm: digest } : {});
+  return { taskId: bundle.taskId, ...outcome, ...(outcome.written ? {} : outcome.state === 'applied' ? { next: `task result pull ${fromFile ? `--file ${value(argv, '--file')}` : id} --digest ${outcome.digest}` } : {}) };
 }
 function launchInput(argv, cwd, options) {
   const file = value(argv, '--file') ? jsonFile(argv, cwd) : {};
@@ -268,6 +295,7 @@ async function taskCommand(core, operation, argv, cwd, env, options) {
   if (operation === 'plan-send') return ok('core-agent', await sendPlan(client, argv, cwd, options));
   if (operation === 'preflight') return ok('core-agent', await preflight(client, argv, cwd));
   if (operation === 'series') return ok('core-agent', await seriesCommand(client, argv, cwd, options));
+  if (operation === 'result') return ok(value(argv, '--file') ? 'local' : 'core-agent', await resultCommand(client, argv, cwd, options));
   const cards = client ? await coreCards(client) : [];
   if (operation === 'list') {
     const local = runTaskCLI(argv, { cwd, env });
@@ -288,16 +316,16 @@ async function taskCommand(core, operation, argv, cwd, env, options) {
   }
   const id = operation === 'create' ? undefined : positional(argv);
   if (operation === 'launch') {
-    if (!id) return ok('core-agent', await launchOnCore(client, launchInput(argv, cwd, options), argv, options, options['--command-id'] ? `aikido-launch-${options['--command-id']}` : undefined));
+    if (!id) return ok('core-agent', await launchOnCore(client, launchInput(argv, cwd, options), argv, options, options['--command-id'] ? `aikido-launch-${options['--command-id']}` : undefined, cwd));
     const card = localCard(argv, id, cwd, env);
     if (!card) fail('not_found', 'Local task not found');
-    const launched = await launchOnCore(client, cardFields(card), argv, options, `aikido-launch-${card.id}`.slice(0, 200));
+    const launched = await launchOnCore(client, cardFields(card), argv, options, `aikido-launch-${card.id}`.slice(0, 200), cwd);
     runTaskCLI(localArgs(argv, 'task', 'cancel', id, '--revision', String(card.revision), '--reason', 'Moved to the Core Agent'), { cwd, env });
     return ok('core-agent', { ...launched, movedFrom: id });
   }
   if (operation === 'schedule' && !id) {
     if (!client) fail('usage', 'task schedule requires <id> without a Core Agent');
-    return ok('core-agent', await launchOnCore(client, launchInput(argv, cwd, options), argv, options));
+    return ok('core-agent', await launchOnCore(client, launchInput(argv, cwd, options), argv, options, undefined, cwd));
   }
   if (operation === 'create') {
     if (!client) return undefined;

@@ -37,6 +37,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Task store: a task launched on a remote Core Agent starts from this workstation's state (branch, uncommitted and untracked files). Only the differing files are sent, for that task's own space (`task-seed/1`), never into the server's shared copy; `--no-seed` starts from the server's copy. `task result show|pull <id>` previews a task's files (`task-result-bundle/1`) and `--digest` writes them here, all or nothing, without commit or push; `--file` applies a downloaded bundle offline (`task-transfer.mjs`).
+
 ## [1.6.2] - 2026-12-11
 
 ### Added

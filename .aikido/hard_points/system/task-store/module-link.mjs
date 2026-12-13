@@ -148,7 +148,9 @@ export function createCoreApiClient(endpoint, { fetcher = fetch, timeout = 60_00
     sessions_list: () => call('GET', '/agent/sessions'),
     session_create: input => call('POST', '/agent/sessions', input),
   };
-  return { tool: (name, args = {}) => { if (!tools[name]) throw Object.assign(new Error(`${name} is not available on this Core Agent`), { code: 'unsupported' }); return tools[name](args); }, probe: () => call('GET', '/agent/board', undefined, 4000) };
+  // `http`: task starting state and result transfer (task-transfer.mjs); bodies can be large, so the timeout is longer.
+  return { tool: (name, args = {}) => { if (!tools[name]) throw Object.assign(new Error(`${name} is not available on this Core Agent`), { code: 'unsupported' }); return tools[name](args); }, probe: () => call('GET', '/agent/board', undefined, 4000),
+    http: (method, path, body) => call(method, path, body, 300_000) };
 }
 
 /** Live detection: a stale file, a stopped service or an older Core Agent falls back to local operation. */

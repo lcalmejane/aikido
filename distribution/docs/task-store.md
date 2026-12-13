@@ -288,11 +288,18 @@ node task.mjs task plan send --file <plan.json> [--confirm]
 node task.mjs task link|unlink <id> --after <task id> [--until <state>] [--join all|any]
 node task.mjs task preflight --file <needs.json> [--full]
 node task.mjs task series list|save --file <series.json>|pause|resume|skip|run|delete <id>
+node task.mjs task result show|pull <id> [--digest <digest>] | pull --file <bundle.json>
 node task.mjs task config core-agent show|set|clear
 ```
 
 A card is piloted where it lives: on the Core Agent when it exists there, locally
 otherwise. The full command list is in the `aikido-tasks` skill.
+
+Remote Core Agent: `task launch` sends this workstation's differing files for that task
+only (`task-seed/1`, its own space, never the server's shared copy; `--no-seed` to skip);
+`task result pull` previews a task's files (`task-result-bundle/1`) and writes them here
+with `--digest`, all or nothing: a file changed here since the task started is a
+conflict. No commit, push or fetch.
 
 Repeating tasks (`task series`, `task-series/1`) exist only on the Core Agent, whose
 scheduler fires them; without it the command fails rather than repeating locally.
