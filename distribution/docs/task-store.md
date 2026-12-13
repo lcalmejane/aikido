@@ -296,7 +296,8 @@ A card is piloted where it lives: on the Core Agent when it exists there, locall
 otherwise. The full command list is in the `aikido-tasks` skill.
 
 Remote Core Agent: `task launch` sends this workstation's differing files for that task
-only (`task-seed/1`, its own space, never the server's shared copy; `--no-seed` to skip);
+only (`task-seed/1`, its own space, never the server's shared copy; `--no-seed` to skip),
+in `task-seed-part/1` parts of at most 512 KiB whatever the project size;
 `task result pull` previews a task's files (`task-result-bundle/1`) and writes them here
 with `--digest`, all or nothing: a file changed here since the task started is a
 conflict. No commit, push or fetch.

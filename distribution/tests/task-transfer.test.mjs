@@ -1,12 +1,12 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runHostedTaskCLI } from '../lib/task-store/hosted-cli.mjs';
-import { applyBundle, bundleDigest, projectManifest } from '../lib/task-store/task-transfer.mjs';
+import { applyBundle, bundleDigest, projectManifest, sendSeed } from '../lib/task-store/task-transfer.mjs';
 
 const roots = [];
 const temp = () => { const path = realpathSync(mkdtempSync(join(tmpdir(), 'aikido-transfer-'))); roots.push(path); return path; };
@@ -60,13 +60,18 @@ test('remote Core Agent: launch sends this workstation state for the task only; 
   await runHostedTaskCLI(['task', 'config', 'core-agent', 'set', '--url', 'https://core.test', '--project', 'p1', '--token-env', 'REMOTE'], { cwd: workspace, env: { REMOTE: 'tok' } });
   after(() => runHostedTaskCLI(['task', 'config', 'core-agent', 'clear'], { cwd: workspace, env: {} }));
   const calls = [], result = bundle([['a.md', 'uncommitted\n', 'done\n']]);
+  const staged = { manifest: {}, files: [] };
   const fetcher = async (url, init) => {
     const path = new URL(String(url)).pathname.replace('/api/workspaces/p1', ''), body = init.body ? JSON.parse(init.body) : undefined;
     calls.push([init.method, path, body]);
     if (path === '/agent/board') return Response.json({ enabled: true, workflows: [], cards: [] });
     if (path === '/agent/sessions') return Response.json(init.method === 'GET' ? [] : { id: 's1' });
-    if (path === '/agent/work/seed/plan') return Response.json({ needed: Object.keys(body.manifest).filter(file => file !== '.gitignore'), deleted: ['gone.md'] });
-    if (path === '/agent/work/seed') return Response.json({ schemaVersion: 'task-seed/1', seedId: '11111111-2222-3333-4444-555555555555', files: body.files.length, deleted: body.deleted.length });
+    if (path === '/agent/work/seed/parts') {
+      Object.assign(staged.manifest, body.manifest ?? {}); staged.files.push(...body.files ?? []);
+      return Response.json({ schemaVersion: 'task-seed-part/1', upload: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee' });
+    }
+    if (path === '/agent/work/seed/plan') return Response.json({ needed: Object.keys(staged.manifest).filter(file => file !== '.gitignore'), deleted: ['gone.md'] });
+    if (path === '/agent/work/seed') return Response.json({ schemaVersion: 'task-seed/1', seedId: '11111111-2222-3333-4444-555555555555', files: staged.files.length, deleted: 1 });
     if (path.endsWith('/tasks/commands')) return Response.json({ task: { id: 'c1', revision: 1 }, job: { id: 'j1' } });
     if (path === '/agent/work/tasks/c1/result/bundle') return Response.json({ ...result, state: 'kept' });
     return Response.json({ error: 'unexpected' }, { status: 404 });
@@ -74,10 +79,9 @@ test('remote Core Agent: launch sends this workstation state for the task only; 
   const prompt = join(workspace, 'prompt.md'); writeFileSync(prompt, 'Do it');
   const launched = await runHostedTaskCLI(['task', 'launch', '--prompt-file', 'prompt.md'], { cwd: workspace, env: {}, fetcher });
   assert.equal(launched.result.status, 'ok', JSON.stringify(launched.result));
-  const sent = calls.find(([, path]) => path === '/agent/work/seed')[2];
-  assert.deepEqual(sent.files.map(file => file.path), ['a.md', 'prompt.md']);
-  assert.equal(Buffer.from(sent.files[0].content, 'base64').toString(), 'uncommitted\n');
-  assert.deepEqual(sent.deleted, ['gone.md']);
+  assert.deepEqual(staged.files.map(file => file.path), ['a.md', 'prompt.md']);
+  assert.equal(Buffer.from(staged.files[0].content, 'base64').toString(), 'uncommitted\n');
+  assert.deepEqual(calls.find(([, path]) => path === '/agent/work/seed')[2], { upload: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee' });
   const schedule = calls.filter(([, path]) => path.endsWith('/tasks/commands')).at(-1)[2];
   assert.equal(schedule.command, 'schedule');
   assert.equal(schedule.input.seed, '11111111-2222-3333-4444-555555555555');
@@ -95,4 +99,27 @@ test('remote Core Agent: launch sends this workstation state for the task only; 
   assert.equal(pulled.result.written, true);
   assert.equal(readFileSync(join(workspace, 'a.md'), 'utf8'), 'done\n');
   assert.equal(calls.some(([method, path]) => method === 'POST' && path.includes('result')), false, 'nothing is sent back to the server');
+});
+
+test('starting state in parts: every request under the budget, a large file split on base64 boundaries', async () => {
+  const workspace = repo();
+  const big = randomBytes(7000);
+  writeFileSync(join(workspace, 'big.bin'), big);
+  for (let i = 0; i < 40; i++) writeFileSync(join(workspace, `file-${i}-é.md`), `content ${i}\n`);
+  const sizes = [], staged = { manifest: {}, files: new Map() };
+  const http = async (method, path, body) => {
+    sizes.push(Buffer.byteLength(JSON.stringify(body)));
+    if (path === '/agent/work/seed/parts') {
+      Object.assign(staged.manifest, body.manifest ?? {});
+      for (const file of body.files ?? []) staged.files.set(file.path, (file.append ? staged.files.get(file.path) : '') + file.content);
+      return { upload: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee' };
+    }
+    if (path === '/agent/work/seed/plan') return { needed: Object.keys(staged.manifest), deleted: [] };
+    return { seedId: 's', files: staged.files.size, deleted: 0 };
+  };
+  await sendSeed(http, workspace, { budget: 2048 });
+  assert.ok(sizes.length > 8);
+  assert.ok(Math.max(...sizes) <= 2048, `request of ${Math.max(...sizes)} bytes`);
+  assert.deepEqual(Buffer.from(staged.files.get('big.bin'), 'base64'), big);
+  assert.equal(Buffer.from(staged.files.get('file-7-é.md'), 'base64').toString(), 'content 7\n');
 });

@@ -119,9 +119,46 @@ export function applyBundle(root, bundle, { confirm } = {}) {
   return { state: 'applied', written: true, ...outcome };
 }
 
-/** Sends this workstation's state for one task: manifest, server plan, then only the files that differ. */
-export async function sendSeed(http, root) {
-  const plan = await http('POST', '/agent/work/seed/plan', { manifest: projectManifest(root) });
-  const saved = await http('POST', '/agent/work/seed', { files: seedContents(root, plan.needed ?? []), deleted: plan.deleted ?? [] });
+export const seedPartBudget = 512 * 1024;
+const jsonSize = (value) => Buffer.byteLength(JSON.stringify(value));
+
+/**
+ * Sends this workstation's state for one task: manifest, server plan, then only the files that differ. Everything travels
+ * in task-seed-part/1 parts of at most `budget` bytes of JSON, under the HTTP body limits whatever the project size; a
+ * large file is cut on a multiple of 4 base64 characters and checked by the server once reassembled. The server keeps the
+ * plan, so the deletions never travel back.
+ */
+export async function sendSeed(http, root, { budget = seedPartBudget } = {}) {
+  const room = budget - 200;
+  let upload;
+  const send = async (part) => {
+    const answer = await http('POST', '/agent/work/seed/parts', { ...(upload ? { upload } : {}), ...part });
+    if (typeof answer?.upload !== 'string') throw new Error('Starting-state upload refused by the server.');
+    upload = answer.upload;
+  };
+  let chunk = {}, used = 0;
+  for (const [path, hash] of Object.entries(projectManifest(root))) {
+    const cost = jsonSize(path) + jsonSize(hash) + 2;
+    if (used && used + cost > room) { await send({ manifest: chunk }); chunk = {}; used = 0; }
+    chunk[path] = hash; used += cost;
+  }
+  await send({ manifest: chunk });
+  const plan = await http('POST', '/agent/work/seed/plan', { upload });
+  let batch = [], batchSize = 0;
+  const flush = async () => { if (batch.length) await send({ files: batch }); batch = []; batchSize = 0; };
+  for (const path of plan.needed ?? []) {
+    for (const file of seedContents(root, [path])) {
+      const step = Math.max(4, Math.floor((room - jsonSize({ path: file.path, hash: file.hash, content: '', append: true })) / 4) * 4);
+      for (let offset = 0; ; offset += step) {
+        const piece = { path: file.path, hash: file.hash, content: file.content.slice(offset, offset + step), ...(offset ? { append: true } : {}) };
+        const cost = jsonSize(piece) + 1;
+        if (batchSize && batchSize + cost > room) await flush();
+        batch.push(piece); batchSize += cost;
+        if (file.content.length <= offset + step) break;
+      }
+    }
+  }
+  await flush();
+  const saved = await http('POST', '/agent/work/seed', { upload });
   return { seedId: saved.seedId, files: saved.files, deleted: saved.deleted };
 }
