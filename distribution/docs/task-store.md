@@ -322,6 +322,9 @@ linear workflows missing from the library, through the Core Agent when it is pre
   chain. Target, workflow and rights come from the link and the upstream card; agent outputs only fill allowed task fields.
 - `parallel-plan.mjs`: `planSubtaskBatches` turns estimated touches into parallel batches and single-owner shared zones.
   Orchestrator recommendation only, never injected into agent prompts; sub-tasks without estimate stay apart.
+- `subtaskIntegration` on a parent card: `end` (default when absent) keeps its sub-tasks' results until the parent is
+  accepted, then integrates them in creation order before the parent; `continuous` integrates each accepted sub-task at
+  once. The nearest ancestor that sets it decides; the host applies it (the Store only validates and keeps it).
 
 ## Workflow synchronisation
 

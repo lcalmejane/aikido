@@ -562,6 +562,13 @@ function validateComplexity(value) {
   return value;
 }
 
+/** Intégration des résultats des sous-tâches : à la fin de la tâche principale (défaut) ou en continu. */
+function validateSubtaskIntegration(value) {
+  if (value === undefined || value === null) return undefined;
+  if (value !== 'end' && value !== 'continuous') fail('validation', 'subtaskIntegration must be end|continuous');
+  return value;
+}
+
 function validateTaskInput(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) fail('validation', 'task input must be an object');
   if (typeof input.title !== 'string' || !input.title.trim()) fail('validation', 'title is required');
@@ -614,6 +621,7 @@ function validateTaskInput(input) {
     ...(touches ? { touches } : {}),
     ...(estimate ? { estimate } : {}),
     ...(complexity ? { complexity } : {}),
+    ...(validateSubtaskIntegration(input.subtaskIntegration) ? { subtaskIntegration: input.subtaskIntegration } : {}),
     relatedTo: [...new Set(relatedTo.map((id) => safeId(id, 'relatedTo id')))],
     acceptanceCriteria: [...acceptanceCriteria],
     ...(workflowId ? { workflowId } : {}),
@@ -1198,6 +1206,7 @@ export class TaskStore {
       ...(value.touches ? { touches: value.touches } : {}),
       ...(value.estimate ? { estimate: value.estimate } : {}),
       ...(value.complexity ? { complexity: value.complexity } : {}),
+      ...(value.subtaskIntegration ? { subtaskIntegration: value.subtaskIntegration } : {}),
       relatedTo: value.relatedTo,
       workflowId: workflow?.id ?? value.workflowId ?? null,
       workflowVersion: workflow?.version ?? null,
@@ -1255,7 +1264,7 @@ export class TaskStore {
     const current = this.requireTask(safeId(id, 'task id'));
     this.assertExpectedRevision(current, expectedRevision);
     if (!patch || typeof patch !== 'object' || Array.isArray(patch)) fail('validation', 'patch must be an object');
-    const allowed = new Set(['title', 'summary', 'prompt', 'inputRefs', 'labels', 'priority', 'acceptanceCriteria', 'dueAt', 'notBefore', 'scheduledAt', 'timezone', 'desiredAssignment', 'retryPolicy', 'order', 'backlogId', 'touches', 'estimate', 'complexity']);
+    const allowed = new Set(['title', 'summary', 'prompt', 'inputRefs', 'labels', 'priority', 'acceptanceCriteria', 'dueAt', 'notBefore', 'scheduledAt', 'timezone', 'desiredAssignment', 'retryPolicy', 'order', 'backlogId', 'touches', 'estimate', 'complexity', 'subtaskIntegration']);
     for (const key of Object.keys(patch)) if (!allowed.has(key)) fail('validation', `Task field is not editable: ${key}`);
     const next = clone(current);
     if ('title' in patch) {
@@ -1303,6 +1312,10 @@ export class TaskStore {
     if ('complexity' in patch) {
       const complexity = validateComplexity(patch.complexity);
       if (complexity) next.complexity = complexity; else delete next.complexity;
+    }
+    if ('subtaskIntegration' in patch) {
+      const policy = validateSubtaskIntegration(patch.subtaskIntegration);
+      if (policy) next.subtaskIntegration = policy; else delete next.subtaskIntegration;
     }
     if ('estimate' in patch) {
       const estimate = validateEstimate(patch.estimate);

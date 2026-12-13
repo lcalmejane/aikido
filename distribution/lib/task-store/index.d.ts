@@ -50,6 +50,8 @@ export type PredecessorStatus = {
 export type TaskCardInput = {
   id?: string;
   title: string;
+  /** Intégration des résultats des sous-tâches : à la fin de la tâche principale (défaut) ou en continu. */
+  subtaskIntegration?: 'end' | 'continuous';
   summary?: string;
   prompt?: string;
   inputRefs?: Array<{ kind: string; id: string }>;
@@ -107,6 +109,7 @@ export type TaskActor = {
 export type TaskCard = {
   schemaVersion: 'task-card/1';
   id: string;
+  subtaskIntegration?: 'end' | 'continuous';
   workspaceId: string;
   ownerId: string;
   scope: { workspaceId: string; tenantId?: string; projectId?: string; sessionId?: string };
