@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 | Version | Date | Highlights |
 |---------|------|-----------|
+| **1.6.3** | 2026-12-16 | Task store: task starting state and results with a remote Core Agent, `aikido task bulk`, subtask integration |
 | **1.6.2** | 2026-12-11 | `integration` skill and `/aikido-integrate` for task branches, `aikido deps` older-release image tags |
 | **1.6.1** | 2026-12-07 | `ai-hub/2` capability families, complexity-based routing, workflow overrides and layout, task series on the Core Agent, knowledge base link fixes |
 | **1.6.0** | 2026-12-01 | Knowledge base in `.aikido/`, lighter prompts with safety contracts, Microsoft Copilot Cowork and seven new hosts, resolvable `/check-cli` conflicts |
@@ -35,11 +36,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
-## [Unreleased]
+## [1.6.3] - 2026-12-16
 
 ### Added
 
 - Task store: a task launched on a remote Core Agent starts from this workstation's state (branch, uncommitted and untracked files). Only the differing files are sent, for that task's own space (`task-seed/1`), never into the server's shared copy; `--no-seed` starts from the server's copy. `task result show|pull <id>` previews a task's files (`task-result-bundle/1`) and `--digest` writes them here, all or nothing, without commit or push; `--file` applies a downloaded bundle offline (`task-transfer.mjs`).
+- Task store: the starting state is sent in parts, each under the Core Agent request limit.
+- Task store: `subtaskIntegration` on a parent card integrates its subtasks' results at the end (default) or as each one is accepted.
+- Task store: `aikido task bulk` applies one action (launch, accept, pause, interrupt, cancel, archive, restore, delete, priority) to several Core Agent cards, with a preview and a confirmation.
 
 ## [1.6.2] - 2026-12-11
 
