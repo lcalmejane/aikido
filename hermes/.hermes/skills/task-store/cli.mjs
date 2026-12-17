@@ -39,7 +39,8 @@ export function planSummary(plan) {
 /** Printed result of a task command: write commands answer with the compact card unless --full is given. */
 export function compactTaskResult(argv, result) {
   if (argv.includes('--full') || argv[1] === 'show' || !result?.task) return result;
-  return { ...result, task: taskSummary(result.task) };
+  // Précédentes gardées : `task link` doit montrer le lien posé (PIL-23).
+  return { ...result, task: { ...taskSummary(result.task), ...(result.task.predecessors?.items?.length ? { predecessors: result.task.predecessors } : {}) } };
 }
 
 function cliError(code, message) {

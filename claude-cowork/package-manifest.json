@@ -2,14 +2,14 @@
   "schemaVersion": 1,
   "host": "claude-cowork",
   "qualification": "qualified-with-conditions-not-tested",
-  "version": "1.6.0",
+  "version": "1.6.3",
   "runtimeContract": 1,
   "hostSync": 1,
-  "sourceRevision": "d64c922a40e3e85e3a7bc9998ba9880e157b5bc7",
+  "sourceRevision": "5c3efe86d46ef6833f1d4af24cec8ca71f639f05",
   "source": {
     "type": "git",
     "ref": "github:lcalmejane/aikido",
-    "commit": "d64c922a40e3e85e3a7bc9998ba9880e157b5bc7"
+    "commit": "5c3efe86d46ef6833f1d4af24cec8ca71f639f05"
   },
   "commandDelivery": "native-command",
   "files": [
@@ -21,7 +21,7 @@
     {
       "path": ".claude-plugin/plugin.json",
       "role": "plugin-manifest",
-      "sha256": "82f1d15d24b0060eeeabaf106ea06af78eadc7143ba1bd13df82b844f46a80d5"
+      "sha256": "0e6dde4cb50462438b4b17ec15265ca64957f594c7dad183c20b6ee2f665cee3"
     },
     {
       "path": "LICENSE",
@@ -131,7 +131,7 @@
     {
       "path": "catalog.json",
       "role": "runtime",
-      "sha256": "612dd804477783a5b5fea3659284e102d7282ac65acf79527c53c69425ea3beb"
+      "sha256": "76ea7d0ddd689e7a91d0e8cfe12950632f819b86ce52e7dc9378cc607df5b6bc"
     },
     {
       "path": "commands/aikido-core-agent-config.md",
@@ -157,6 +157,11 @@
       "path": "commands/aikido-import-plan.md",
       "role": "command",
       "sha256": "ae21896410f6655ec1a1f5ba7a4b682ced2f5f1ecc2579b3376b161849b19393"
+    },
+    {
+      "path": "commands/aikido-integrate.md",
+      "role": "command",
+      "sha256": "7399f16e9097702e413873e960819c01a842882d528bcdf6bab52af8bb90fe1c"
     },
     {
       "path": "commands/aikido-launch-task.md",
@@ -366,7 +371,7 @@
     {
       "path": "lib/deps-check.mjs",
       "role": "runtime",
-      "sha256": "68dffeecef0e9e5776202a61a457a9cb0501c82b17c6178fcbe03b49d90a813f"
+      "sha256": "1d083d53fc7b24056e379ddbfb906b46e2aaa5cbb41e2cba5ae90751ad7480aa"
     },
     {
       "path": "lib/features.mjs",
@@ -419,34 +424,59 @@
       "sha256": "0019ac960bfd7ee0f2330c89af90799e287cd258b006e24f5b3b0537dbd72c86"
     },
     {
+      "path": "lib/task-store/chain.mjs",
+      "role": "runtime",
+      "sha256": "305516dfc2ea02ebc1d5c36cf4270ab2c887265997a95ec22335939987ccb715"
+    },
+    {
       "path": "lib/task-store/cli.mjs",
       "role": "runtime",
-      "sha256": "c87bc3b089526324f2a5fcd91c6ad1648dc6183c22ee8fcc438a862c20fcdea7"
+      "sha256": "fb5826cee6210b0279938cbad11f0ea28f163288a11825312b9c5a3be7504c2e"
     },
     {
       "path": "lib/task-store/hosted-cli.mjs",
       "role": "runtime",
-      "sha256": "f8a8a561ac8b641fa2a40c6a16d193a7a27ac21458b20f909b45c0ab3dbfb144"
+      "sha256": "60d25c9b4e80fc2a374312d66e4c108cc4f1afcfd5b9aa0179b858bd5adcbccf"
     },
     {
       "path": "lib/task-store/index.d.ts",
       "role": "runtime",
-      "sha256": "5ce668ffd7336ee076d38b987932857a648225258ead13ce94ce10684bd730b0"
+      "sha256": "1b579cee1fa65d7a5312059831348ec81dfdaaad8c593dd8f56c7d496841c689"
     },
     {
       "path": "lib/task-store/index.mjs",
       "role": "runtime",
-      "sha256": "0468baec28d9e85fe3c403cac51e284c808e50c17d1ddede438b6470166af02b"
+      "sha256": "b6b0d5b29213d6336207f66a85709c6127f643e9a9ebb31bde2c1de8ed1a7eb5"
     },
     {
       "path": "lib/task-store/module-link.mjs",
       "role": "runtime",
-      "sha256": "f62b732585597ba1b3c06139a7d31791f25d6b3ddf83f0164fba62c60d48d719"
+      "sha256": "0d213d8688dc3fd3444ff0794248316ac3648ee90eca16d5cc2c097b4b9e80ec"
+    },
+    {
+      "path": "lib/task-store/move.mjs",
+      "role": "runtime",
+      "sha256": "31b0d4c4c4dc7bb66e189a3732c62d3160d5594cfde75a6e253c2f887a24e225"
+    },
+    {
+      "path": "lib/task-store/parallel-plan.mjs",
+      "role": "runtime",
+      "sha256": "57a5fab239bcbb572ecd8c30f2044eb8ff57e04a7dbbc3008a5a9dff799574b3"
     },
     {
       "path": "lib/task-store/private-plan-import.mjs",
       "role": "runtime",
       "sha256": "46db8f864c97dfb1837e8e670c7504f3b3e9a9300d3c1fbf752821231f07107c"
+    },
+    {
+      "path": "lib/task-store/sync.mjs",
+      "role": "runtime",
+      "sha256": "f195b9bad52a203a29857f751965c8fd8bebbbccfc6542ee3514f577ebf8297d"
+    },
+    {
+      "path": "lib/task-store/task-transfer.mjs",
+      "role": "runtime",
+      "sha256": "89aabd0643af42de1f866c3c1eedcc6082ecc75caeba1b58a7a39403813b1e28"
     },
     {
       "path": "lib/task-store/workflow-library.mjs",
@@ -456,7 +486,7 @@
     {
       "path": "lib/task-store/workflow.mjs",
       "role": "runtime",
-      "sha256": "feb73a6bc54f1cd579629b9f27a9ff7b45c5402216d4339d78794674824a8edf"
+      "sha256": "363bb4415e5b614f5856c56c1f2bace76d9fefbf8d6fbbc79708dc1ea9a6bdf3"
     },
     {
       "path": "lib/templates.mjs",
@@ -511,7 +541,7 @@
     {
       "path": "payload/.aikido/hard_points/agents/agent-aikido-helper.md",
       "role": "payload",
-      "sha256": "a9a9bff7b0b2eed59dc6fbb49c279044c05c22f6aeda1f9adae48c48f0321d73"
+      "sha256": "83cc716f8cadcceaa9efda039bc09fcee57bcece236e865bba277752a498eeec"
     },
     {
       "path": "payload/.aikido/hard_points/agents/agent-aikido-maj-md-index.md",
@@ -521,7 +551,7 @@
     {
       "path": "payload/.aikido/hard_points/agents/agent-aikido-orchestrator.md",
       "role": "payload",
-      "sha256": "7ff4bdd5ccf2574ac417f55c8146864f377fb8202ad517af5c12284e75d33e31"
+      "sha256": "a596daf9df5c886187a6bf3af799a18882b19c919b0c5f23f91552f418862af6"
     },
     {
       "path": "payload/.aikido/hard_points/agents/agent-aikido-projet-index.md",
@@ -611,27 +641,27 @@
     {
       "path": "payload/.aikido/hard_points/agents/references/explore-bank-legacy.md",
       "role": "payload",
-      "sha256": "63ef9f385f4b47c136f417cc5afee3b6c5387f159d517118a7f92fd2be46f1e8"
+      "sha256": "c9b8fbeaf368383bd2d2aca5168c2af3ea7734205e11511ca134ffc828691e58"
     },
     {
       "path": "payload/.aikido/hard_points/ai-kido-light.md",
       "role": "payload",
-      "sha256": "f47831ef9c25a6dfea9ba633fbc384714478804d1e7f8ca14dca92dce67b8f97"
+      "sha256": "61d9480c95da91290a2b3a29b20b6f19c82e9151d49053136a9a73ab7433d08f"
     },
     {
       "path": "payload/.aikido/hard_points/ai-kido-light_details.md",
       "role": "payload",
-      "sha256": "1ecf2ec076e3a017067f8004a8f5d2ef4549e3df02c182f55249b26f9751748a"
+      "sha256": "b50ec9c449a53de5e001e8d6816ffd82ca0fab715e53b8f9dcb933674ee8cf3d"
     },
     {
       "path": "payload/.aikido/hard_points/ai-kido.md",
       "role": "payload",
-      "sha256": "30dd3f45f17cae8e391987dc294a8cdba93b9e758ac54e299184eeb1dccd955f"
+      "sha256": "3b7770a62a147920aeb62a7d30e053634283b8b51d24f6e5a64db379dfe9d67f"
     },
     {
       "path": "payload/.aikido/hard_points/ai-kido_details.md",
       "role": "payload",
-      "sha256": "f4abdfbc5c90f8dbc9a50b66b7d63e564c907c49cc1d4a6a512f64fcbb211faf"
+      "sha256": "23743e60e1ae74e73805409150d5dd58338925e8bb3a679acc6d95b5f683ea65"
     },
     {
       "path": "payload/.aikido/hard_points/commands/aikido-core-agent-config.md",
@@ -659,6 +689,11 @@
       "sha256": "0a8a10051792d0a320828f52c5e34c6ea61de09de8ff377e6296b53419ebd512"
     },
     {
+      "path": "payload/.aikido/hard_points/commands/aikido-integrate.md",
+      "role": "payload",
+      "sha256": "b36d4d3c0b150b192df1431899faeda94a4dcc99c2fd5e524d3a8c67d1b468d8"
+    },
+    {
       "path": "payload/.aikido/hard_points/commands/aikido-launch-task.md",
       "role": "payload",
       "sha256": "d1ab9c78a66c6b8dc067e043c836c60025f282a726e6ebe60797460ddc865627"
@@ -666,7 +701,7 @@
     {
       "path": "payload/.aikido/hard_points/commands/aikido-plan-task.md",
       "role": "payload",
-      "sha256": "dd224267b8392fb47dec36c7b91b8e5d0d45d509254bd65ec8689c7c1c60a324"
+      "sha256": "36876fce20fd3c37212d93c5ac01ca25c7a3752c01e62a055480c47bf57c8c43"
     },
     {
       "path": "payload/.aikido/hard_points/commands/aikido-resume-task.md",
@@ -791,7 +826,7 @@
     {
       "path": "payload/.aikido/hard_points/commands/maj-aikido.md",
       "role": "payload",
-      "sha256": "f7c4aafc4cd0f155a032cdc9dbfa2459984dbececb5f2989f57aa979af031c38"
+      "sha256": "2b88a065da0e28b64174aa53962d50d060b12613739f0ab17d6ab917c10771d6"
     },
     {
       "path": "payload/.aikido/hard_points/commands/optimize-command-with-aikido-agents.md",
@@ -901,7 +936,7 @@
     {
       "path": "payload/.aikido/hard_points/gestion-logs-aikido.md",
       "role": "payload",
-      "sha256": "625041d74c3a4dc57ba38445b39c9e6a1d9dae000f9797370e70b76f40592337"
+      "sha256": "2834aa8e5ce342f9918516b5d4090018be9c8a8cd70fc218ef89f6437f503916"
     },
     {
       "path": "payload/.aikido/hard_points/index.md",
@@ -916,7 +951,7 @@
     {
       "path": "payload/.aikido/hard_points/system/Skills.md",
       "role": "payload",
-      "sha256": "a2e6d77fd93e70c43bb150bc3b7bec753f0930926312a5d4de40d56a127e33a1"
+      "sha256": "d56b833c04c2847cd174fe6721c7e7a7ff58051c091522d11d4d734638cc968d"
     },
     {
       "path": "payload/.aikido/hard_points/system/aikido-atx/SKILL.md",
@@ -936,52 +971,52 @@
     {
       "path": "payload/.aikido/hard_points/system/aikido-deps/deps-check.mjs",
       "role": "payload",
-      "sha256": "68dffeecef0e9e5776202a61a457a9cb0501c82b17c6178fcbe03b49d90a813f"
+      "sha256": "1d083d53fc7b24056e379ddbfb906b46e2aaa5cbb41e2cba5ae90751ad7480aa"
     },
     {
       "path": "payload/.aikido/hard_points/system/aikido-tasks/SKILL.md",
       "role": "payload",
-      "sha256": "addc882f8f8ea305ed628c9e5be513309922a9007f716f50d49b33a3c6862fd9"
+      "sha256": "c71ba88678a64dca43ad1c013eeae3033886c8de13bec973ba27b1b800dec00e"
     },
     {
       "path": "payload/.aikido/hard_points/system/aikido-workflow/SKILL.md",
       "role": "payload",
-      "sha256": "208c4d13b06a8fad4d43d57f413aac36f70a8f419cdb68d2f37dd961f76ad551"
+      "sha256": "c857a59bfe5445bb000a18490cc3be7b8841bd7659241b99979f51a5976dc948"
     },
     {
       "path": "payload/.aikido/hard_points/system/analyse/SKILL.md",
       "role": "payload",
-      "sha256": "a3f65c438b0fa521570f3bf249dbb7fc529edf87482413281dcb72835e9a037d"
+      "sha256": "76e2093f3667bcb5595ba1de401cef3048584b5e77b9459787fa40c37a44dd52"
     },
     {
       "path": "payload/.aikido/hard_points/system/analyse/plans/README.md",
       "role": "payload",
-      "sha256": "05f5dc461c7476a23e8ac0c0a160958f9d037a2d4814c23e213c2c9570c9b31e"
+      "sha256": "bb01dbef6d452c3f0fd6c313505ac177687ec1a2ee19f5bd7aa0203fe8e59865"
     },
     {
       "path": "payload/.aikido/hard_points/system/analyse/plans/plan-approfondi.md",
       "role": "payload",
-      "sha256": "3ba9dc7692cc4f5f9b46905a4aa97e28c38777ae53854df2a2b6e08be7dc2b90"
+      "sha256": "f2523e10b30824270ce51fdbee7e42953ef5b43d78aed3ba2bf3ecc6415d16fb"
     },
     {
       "path": "payload/.aikido/hard_points/system/analyse/plans/plan-expert.md",
       "role": "payload",
-      "sha256": "123ed2dd7a828cfbbe318cea25e3bf1821c9aa61e091890903bbc10986a50934"
+      "sha256": "cbcd34035afb727edd1bb07eb516aaf2584b516d4eca1ed7c8c4ab45cd7e6a93"
     },
     {
       "path": "payload/.aikido/hard_points/system/analyse/plans/plan-standard.md",
       "role": "payload",
-      "sha256": "a30a276600a4329b356b69c411218968a02572a37ad2fc887fbefd06ba8ccfa0"
+      "sha256": "790e2392bd6ad63c33011d0c6b997ef3f411fcfc1a14602016f48ed6c5859e43"
     },
     {
       "path": "payload/.aikido/hard_points/system/analyse/plans/plan-survol.md",
       "role": "payload",
-      "sha256": "d87d423f6912d93be9e0db9dfc223b86a3562e53ac7ee67cee1bb6441a3fde49"
+      "sha256": "3e081f9d0bfacf68aab0151c31b5fc86f7e713c4fe3a94eb0d11fe368f9894f2"
     },
     {
       "path": "payload/.aikido/hard_points/system/analyse/plans/technique/audit-complet/README.md",
       "role": "payload",
-      "sha256": "321c7842937883a33a368f2c37cbda50f06a608028abf01ea0d0fc89b296f3fa"
+      "sha256": "c6510e58fea56570168a270927268f89e3f787ca7d5bcb77b28983dce6ddb3f9"
     },
     {
       "path": "payload/.aikido/hard_points/system/analyse/plans/technique/audit-complet/config-example.yml",
@@ -991,7 +1026,7 @@
     {
       "path": "payload/.aikido/hard_points/system/analyse/plans/technique/audit-complet/plan-expert.md",
       "role": "payload",
-      "sha256": "cccc02acd824cec4dce37909a63fc2d7a1b861e1a965b5d7182ea5affa9f73a7"
+      "sha256": "bfc94506e3d6cceb97e8c6f7a34fd5d9665988d63e9e7c4cff0ae538e5f9e2ae"
     },
     {
       "path": "payload/.aikido/hard_points/system/analyse/split.mjs",
@@ -1014,14 +1049,24 @@
       "sha256": "2ff57879509e730b2dc90ee3824a717842a2ecc4ef5826958929c267197806de"
     },
     {
+      "path": "payload/.aikido/hard_points/system/integration/SKILL.md",
+      "role": "payload",
+      "sha256": "3ddbaef98eb913a94a61b9395870ed209568c4240e09453f9235a2a8aa98ee06"
+    },
+    {
+      "path": "payload/.aikido/hard_points/system/integration/scripts/integrate.mjs",
+      "role": "payload",
+      "sha256": "25de6856b7f4a8d73710202198061424dccbb82ec38bf13c0a3817fe47b2cf3d"
+    },
+    {
       "path": "payload/.aikido/hard_points/system/maj/SKILL.md",
       "role": "payload",
-      "sha256": "a1cd1971a9387b7477adbb1fcbc0f4d6865f9f5e49d2661600a8ae4125d2f12f"
+      "sha256": "c22f64ea372db56079698c0def9e580a3426d1b01f02a625e4a74ff4c9e01a40"
     },
     {
       "path": "payload/.aikido/hard_points/system/maj/plans/README.md",
       "role": "payload",
-      "sha256": "f7aebf94936502eb1596ce3d8428154bd0793410d25b9086905af3245db326b3"
+      "sha256": "1581cba148159e7dd5f36cf88797a25ff547f735f2caa3565f4079d983904a4c"
     },
     {
       "path": "payload/.aikido/hard_points/system/maj/plans/plan-beginning.md",
@@ -1221,7 +1266,7 @@
     {
       "path": "payload/.aikido/hard_points/system/optimize/SKILL.md",
       "role": "payload",
-      "sha256": "21d85d66cf92c7a8ef252867d39d02c57fe4e9eac68b96a78001abd31b93a68a"
+      "sha256": "59a9dd5fb748449fd33ca5b281af5218dd2c117a94e2185b82e3a222513d2ed3"
     },
     {
       "path": "payload/.aikido/hard_points/system/optimize/automation-score.mjs",
@@ -1232,6 +1277,11 @@
       "path": "payload/.aikido/hard_points/system/optimize/compile.mjs",
       "role": "payload",
       "sha256": "b75eca4474d937360eda7f98bfd52a0a4ad3499441fa67a7b1cc0b9564b8950c"
+    },
+    {
+      "path": "payload/.aikido/hard_points/system/optimize/complexity.mjs",
+      "role": "payload",
+      "sha256": "28859a70ba0518cf13e5041343d25e51ec70d934a00c0fc30095011e6a6b5228"
     },
     {
       "path": "payload/.aikido/hard_points/system/optimize/copied-rules.mjs",
@@ -1251,7 +1301,7 @@
     {
       "path": "payload/.aikido/hard_points/system/optimize/families.json",
       "role": "payload",
-      "sha256": "3acd69ac3dac29c586852bcafef87400b7473d750163f9e488e1c7eb0728d0fa"
+      "sha256": "bac604ce11e8f4af33fb2a704cde247ac778f159e97813ca037a117d266c3d58"
     },
     {
       "path": "payload/.aikido/hard_points/system/optimize/learned-budget.mjs",
@@ -1281,12 +1331,17 @@
     {
       "path": "payload/.aikido/hard_points/system/orchestrator/SKILL.md",
       "role": "payload",
-      "sha256": "bcb8591a762473c396ddb0a2db2d9a268986ca7e3f5e36960d2f49e553c93886"
+      "sha256": "b869a32e615c648d6feefc89b641d1fa0bdf9837babf1d9114c84412e702f88b"
+    },
+    {
+      "path": "payload/.aikido/hard_points/system/orchestrator/ai-hub-2.schema.json",
+      "role": "payload",
+      "sha256": "a866a23d99e81cd205a041cd81e42ebda3b14071d8a2a0e85aef7476731bf55f"
     },
     {
       "path": "payload/.aikido/hard_points/system/orchestrator/ai-hub.md",
       "role": "payload",
-      "sha256": "46776661eaa7ad5dac9773732b4a5e9b56d981e8b54efd4e0232f668ea6857d4"
+      "sha256": "ec40ab66e576aac388ccb6ecc89abefabb6a0af3f5fa46b81e673a4b0800177a"
     },
     {
       "path": "payload/.aikido/hard_points/system/orchestrator/ai-hub.schema.json",
@@ -1306,27 +1361,22 @@
     {
       "path": "payload/.aikido/hard_points/system/orchestrator/hub-profile.mjs",
       "role": "payload",
-      "sha256": "e7c8c0b99df5ff100d74e703d28392ad25b7a5f5f646df30f8b6fda4dc0df4fc"
+      "sha256": "251f8ead60aab7fa108e85cfc1632d2006833f4df29dd12743d763d832d06e0c"
     },
     {
       "path": "payload/.aikido/hard_points/system/orchestrator/policy.json",
       "role": "payload",
-      "sha256": "e1d9874024d571e9460caf76a5dd343e7f8fb1a5ab5ba6659fab0a61f4245806"
+      "sha256": "6dad1bf4b2baa2a1cd70e4b832a5f91668913e80443d8a740742b899f6dfef6a"
     },
     {
       "path": "payload/.aikido/hard_points/system/orchestrator/runtime.mjs",
       "role": "payload",
-      "sha256": "7943bae0e3f0ad3b6011415165f1e5040df1d8b3b00572e1fc9f654e08591dd7"
-    },
-    {
-      "path": "payload/.aikido/hard_points/system/orchestrator/sources/llm-pricing-5143-2026-10-09.json",
-      "role": "payload",
-      "sha256": "742042b5eebdc85f279c0f90d64deedf9303e613e99c9c5d7350f443b0e1da3b"
+      "sha256": "70b39b462a091465e986109572677b6a6d70ec36c10a87222724e6430a4bacf6"
     },
     {
       "path": "payload/.aikido/hard_points/system/orchestrator/swarm.md",
       "role": "payload",
-      "sha256": "d8124939ff73a79c7dc499acc3f573ac80a43e8109b2234f15bbb3faf6a3245d"
+      "sha256": "5836f0e6ddd6ca283d85174509fd85af56edd500b0afabca19b9a63e59adf26c"
     },
     {
       "path": "payload/.aikido/hard_points/system/orchestrator/tracker.mjs",
@@ -1356,7 +1406,7 @@
     {
       "path": "payload/.aikido/hard_points/system/search/SKILL.md",
       "role": "payload",
-      "sha256": "0e9f9f5362b735b8b2ff9b210edcc7299184b4d892182f223b81bbf5cfede389"
+      "sha256": "96b061986d9998268f4b63f91687068f835252f2a09f5195c200e2ca8922e723"
     },
     {
       "path": "payload/.aikido/hard_points/system/search/config-query.mjs",
@@ -1366,27 +1416,27 @@
     {
       "path": "payload/.aikido/hard_points/system/search/plans/README.md",
       "role": "payload",
-      "sha256": "641544b9b50604608f3aa765e56ce19c569ad42a2e0726e0143543208a64c6e2"
+      "sha256": "e086906ddd0025c0fc5c6c5c9d46c210e17f128f4c7e34392752bef353ccda88"
     },
     {
       "path": "payload/.aikido/hard_points/system/search/plans/javascript/plan.md",
       "role": "payload",
-      "sha256": "74fcce8b2ddb876dfe76275709a61afb265b7da0d5cb0fdc480526dc5eeadd54"
+      "sha256": "6bd3c97fab94ba9a8041d2078f27b48f78b01291e9ce5a585d7df480d64a3ea5"
     },
     {
       "path": "payload/.aikido/hard_points/system/search/plans/php/plan.md",
       "role": "payload",
-      "sha256": "d20c7b8002efb2ff997021864a985562b99d85b38162046e49b7fc84f60144fb"
+      "sha256": "c3367c20a2dddeb04f9804d03492b2b8f03d5d3b891cce8dacd15e6edb52f512"
     },
     {
       "path": "payload/.aikido/hard_points/system/search/plans/plan-generic.md",
       "role": "payload",
-      "sha256": "9e6a01498ad04dea4bf088dcb619d2378feef9d319cdbfce98918fb71edec99e"
+      "sha256": "8aba5a9b687f5c0097abcaccb4ec2808c2b237d1b96867762c7adfa15fe70563"
     },
     {
       "path": "payload/.aikido/hard_points/system/search/plans/terraform/plan.md",
       "role": "payload",
-      "sha256": "ee111e268229d91debd82f092f57232a26af662739a83a81e980e6464543269a"
+      "sha256": "98c148d3dd1aa0b7f16f4e1b576fb1973eea7bbff879aa6806d84635ee603702"
     },
     {
       "path": "payload/.aikido/hard_points/system/search/scope-first.md",
@@ -1406,17 +1456,17 @@
     {
       "path": "payload/.aikido/hard_points/system/structure/ARCHITECTURE-V3.1-HASH-ID.md",
       "role": "payload",
-      "sha256": "5848c27690b87e8111dfac1920c863ae1648309272f162f3a0e610308bec8c60"
+      "sha256": "a312ba08eae855ddfa424ca7fe44a7c45313320ce552d39b78379ba953cefe64"
     },
     {
       "path": "payload/.aikido/hard_points/system/structure/ARCHITECTURE-V3.md",
       "role": "payload",
-      "sha256": "1ebc63ad0cac3443788517e5e0b5edb573384a10477d7ae0c0fd6dfe893692a1"
+      "sha256": "76380124564f9ac79478bdcd921d3ceabed20fbf19ab69cd9d1d049a3ef16155"
     },
     {
       "path": "payload/.aikido/hard_points/system/structure/SKILL.md",
       "role": "payload",
-      "sha256": "d0bccbc6670eea3ab8bf08b35be24059bbd8cff6395da9f6da613d8a5e9475d5"
+      "sha256": "03dd6746eaa65698170ad1f0d8dbdfd1821d883317e042f2293af5c73ac9401a"
     },
     {
       "path": "payload/.aikido/hard_points/system/structure/index.json",
@@ -1499,29 +1549,44 @@
       "sha256": "4bb9f49d6154598ecd0ee5253732cf6d0e7c04504519cf6acbb3f32f1a715625"
     },
     {
+      "path": "payload/.aikido/hard_points/system/task-store/chain.mjs",
+      "role": "payload",
+      "sha256": "305516dfc2ea02ebc1d5c36cf4270ab2c887265997a95ec22335939987ccb715"
+    },
+    {
       "path": "payload/.aikido/hard_points/system/task-store/cli.mjs",
       "role": "payload",
-      "sha256": "c87bc3b089526324f2a5fcd91c6ad1648dc6183c22ee8fcc438a862c20fcdea7"
+      "sha256": "fb5826cee6210b0279938cbad11f0ea28f163288a11825312b9c5a3be7504c2e"
     },
     {
       "path": "payload/.aikido/hard_points/system/task-store/hosted-cli.mjs",
       "role": "payload",
-      "sha256": "f8a8a561ac8b641fa2a40c6a16d193a7a27ac21458b20f909b45c0ab3dbfb144"
+      "sha256": "60d25c9b4e80fc2a374312d66e4c108cc4f1afcfd5b9aa0179b858bd5adcbccf"
     },
     {
       "path": "payload/.aikido/hard_points/system/task-store/index.d.ts",
       "role": "payload",
-      "sha256": "5ce668ffd7336ee076d38b987932857a648225258ead13ce94ce10684bd730b0"
+      "sha256": "1b579cee1fa65d7a5312059831348ec81dfdaaad8c593dd8f56c7d496841c689"
     },
     {
       "path": "payload/.aikido/hard_points/system/task-store/index.mjs",
       "role": "payload",
-      "sha256": "0468baec28d9e85fe3c403cac51e284c808e50c17d1ddede438b6470166af02b"
+      "sha256": "b6b0d5b29213d6336207f66a85709c6127f643e9a9ebb31bde2c1de8ed1a7eb5"
     },
     {
       "path": "payload/.aikido/hard_points/system/task-store/module-link.mjs",
       "role": "payload",
-      "sha256": "f62b732585597ba1b3c06139a7d31791f25d6b3ddf83f0164fba62c60d48d719"
+      "sha256": "0d213d8688dc3fd3444ff0794248316ac3648ee90eca16d5cc2c097b4b9e80ec"
+    },
+    {
+      "path": "payload/.aikido/hard_points/system/task-store/move.mjs",
+      "role": "payload",
+      "sha256": "31b0d4c4c4dc7bb66e189a3732c62d3160d5594cfde75a6e253c2f887a24e225"
+    },
+    {
+      "path": "payload/.aikido/hard_points/system/task-store/parallel-plan.mjs",
+      "role": "payload",
+      "sha256": "57a5fab239bcbb572ecd8c30f2044eb8ff57e04a7dbbc3008a5a9dff799574b3"
     },
     {
       "path": "payload/.aikido/hard_points/system/task-store/private-plan-import.mjs",
@@ -1534,9 +1599,24 @@
       "sha256": "0b705dddc6435a0fca2a72c1f37dcedcc0108130f479736f19eaea08e9300fa7"
     },
     {
+      "path": "payload/.aikido/hard_points/system/task-store/references/task-launch.schema.json",
+      "role": "payload",
+      "sha256": "5f38470e7e3d6074a587b719b7ab1a17d6a86d59ee6379c2f66e39f985412d27"
+    },
+    {
+      "path": "payload/.aikido/hard_points/system/task-store/sync.mjs",
+      "role": "payload",
+      "sha256": "f195b9bad52a203a29857f751965c8fd8bebbbccfc6542ee3514f577ebf8297d"
+    },
+    {
       "path": "payload/.aikido/hard_points/system/task-store/task-store.md",
       "role": "payload",
-      "sha256": "91d105abb4242324d0afa8dfca42932bf2b6928f7922b8d7dde251fb518dbec3"
+      "sha256": "4c44af8566ca3090a6a49ae3b360c65293ba3eab189ea0b4ca7f92938a7fb97f"
+    },
+    {
+      "path": "payload/.aikido/hard_points/system/task-store/task-transfer.mjs",
+      "role": "payload",
+      "sha256": "89aabd0643af42de1f866c3c1eedcc6082ecc75caeba1b58a7a39403813b1e28"
     },
     {
       "path": "payload/.aikido/hard_points/system/task-store/task.mjs",
@@ -1551,12 +1631,12 @@
     {
       "path": "payload/.aikido/hard_points/system/task-store/workflow.mjs",
       "role": "payload",
-      "sha256": "feb73a6bc54f1cd579629b9f27a9ff7b45c5402216d4339d78794674824a8edf"
+      "sha256": "363bb4415e5b614f5856c56c1f2bace76d9fefbf8d6fbbc79708dc1ea9a6bdf3"
     },
     {
       "path": "payload/.aikido/hard_points/system/web/SKILL.md",
       "role": "payload",
-      "sha256": "8ccb469a80c04a76b26de530115284a0df20b49acf3906b73a9813c0b222d9c7"
+      "sha256": "aa1a25b873b8ee2d628095c4e00c06372175ba2fa7678dd82a7d275d5885161d"
     },
     {
       "path": "payload/.aikido/hard_points/system/web/commands/download-site.md",
@@ -1566,7 +1646,7 @@
     {
       "path": "payload/.aikido/hard_points/system/web/install-aikido.md",
       "role": "payload",
-      "sha256": "f356af244fa63f3217fffe913daa1a75e900f470c5246aa33494cc60bf5434e9"
+      "sha256": "39fb12c3d1c3debeec45eaf51ff823bbe85f69f676cee251dfc2914f4ef8007f"
     },
     {
       "path": "payload/.aikido/hard_points/system/web/script/download_site.mjs",
@@ -1611,7 +1691,7 @@
     {
       "path": "scripts/build.mjs",
       "role": "runtime",
-      "sha256": "480e41893bd4f759d1e73ee052929638058dacaba4ea81a4df751093c7d94397"
+      "sha256": "df0768ee4bdbf9706764e04c9496096902c92b5f83ae4d51c4804a9cb5115211"
     },
     {
       "path": "scripts/bundle-skills.mjs",
@@ -1676,7 +1756,7 @@
     {
       "path": "skills/aikido-deps/deps-check.mjs",
       "role": "system-skill",
-      "sha256": "68dffeecef0e9e5776202a61a457a9cb0501c82b17c6178fcbe03b49d90a813f"
+      "sha256": "1d083d53fc7b24056e379ddbfb906b46e2aaa5cbb41e2cba5ae90751ad7480aa"
     },
     {
       "path": "skills/aikido-deps/references/contract.schema.json",
@@ -1686,7 +1766,7 @@
     {
       "path": "skills/aikido-tasks/SKILL.md",
       "role": "system-skill",
-      "sha256": "5432e907050cd22e6327028ef22b1375688dc72411ff2b0c44364039cfdec919"
+      "sha256": "82e494537d99368dd0eb26f899ddcd2a98b8b48f80c15add7d97d776e0a39487"
     },
     {
       "path": "skills/aikido-tasks/references/contract.schema.json",
@@ -1696,7 +1776,7 @@
     {
       "path": "skills/aikido-workflow/SKILL.md",
       "role": "system-skill",
-      "sha256": "b42b3990bfb8ce93b37e6809116247d8c9f6b5d41a8aa647bd0d94cec2f21581"
+      "sha256": "236eeb79824335fc44b425fd2895523c6c3bb93996b672f4aab57fe5867df283"
     },
     {
       "path": "skills/aikido-workflow/references/contract.schema.json",
@@ -1706,7 +1786,7 @@
     {
       "path": "skills/analyse/SKILL.md",
       "role": "system-skill",
-      "sha256": "a03ec602f985bf1a458cab94c54912610fc10fbad1bcc33729f5a5eb013ad2d9"
+      "sha256": "bb844825f31d3e10686fccf83dc8ee0c8f0c3b2a8e351d59c554221261f4fe31"
     },
     {
       "path": "skills/analyse/_shared/plan-validation/validate.mjs",
@@ -1726,32 +1806,32 @@
     {
       "path": "skills/analyse/plans/README.md",
       "role": "system-skill",
-      "sha256": "05f5dc461c7476a23e8ac0c0a160958f9d037a2d4814c23e213c2c9570c9b31e"
+      "sha256": "bb01dbef6d452c3f0fd6c313505ac177687ec1a2ee19f5bd7aa0203fe8e59865"
     },
     {
       "path": "skills/analyse/plans/plan-approfondi.md",
       "role": "system-skill",
-      "sha256": "3ba9dc7692cc4f5f9b46905a4aa97e28c38777ae53854df2a2b6e08be7dc2b90"
+      "sha256": "f2523e10b30824270ce51fdbee7e42953ef5b43d78aed3ba2bf3ecc6415d16fb"
     },
     {
       "path": "skills/analyse/plans/plan-expert.md",
       "role": "system-skill",
-      "sha256": "123ed2dd7a828cfbbe318cea25e3bf1821c9aa61e091890903bbc10986a50934"
+      "sha256": "cbcd34035afb727edd1bb07eb516aaf2584b516d4eca1ed7c8c4ab45cd7e6a93"
     },
     {
       "path": "skills/analyse/plans/plan-standard.md",
       "role": "system-skill",
-      "sha256": "a30a276600a4329b356b69c411218968a02572a37ad2fc887fbefd06ba8ccfa0"
+      "sha256": "790e2392bd6ad63c33011d0c6b997ef3f411fcfc1a14602016f48ed6c5859e43"
     },
     {
       "path": "skills/analyse/plans/plan-survol.md",
       "role": "system-skill",
-      "sha256": "d87d423f6912d93be9e0db9dfc223b86a3562e53ac7ee67cee1bb6441a3fde49"
+      "sha256": "3e081f9d0bfacf68aab0151c31b5fc86f7e713c4fe3a94eb0d11fe368f9894f2"
     },
     {
       "path": "skills/analyse/plans/technique/audit-complet/README.md",
       "role": "system-skill",
-      "sha256": "321c7842937883a33a368f2c37cbda50f06a608028abf01ea0d0fc89b296f3fa"
+      "sha256": "c6510e58fea56570168a270927268f89e3f787ca7d5bcb77b28983dce6ddb3f9"
     },
     {
       "path": "skills/analyse/plans/technique/audit-complet/config-example.yml",
@@ -1761,7 +1841,7 @@
     {
       "path": "skills/analyse/plans/technique/audit-complet/plan-expert.md",
       "role": "system-skill",
-      "sha256": "cccc02acd824cec4dce37909a63fc2d7a1b861e1a965b5d7182ea5affa9f73a7"
+      "sha256": "bfc94506e3d6cceb97e8c6f7a34fd5d9665988d63e9e7c4cff0ae538e5f9e2ae"
     },
     {
       "path": "skills/analyse/references/contract.schema.json",
@@ -1779,9 +1859,29 @@
       "sha256": "f7601c42481639c405369f34dd691aae7c17cd75e485a5f718e091723b193604"
     },
     {
+      "path": "skills/integration/SKILL.md",
+      "role": "system-skill",
+      "sha256": "192808a691db4e8ac787ef9f69f9396a1a714bae2153d757e4e2d65756cf6a6f"
+    },
+    {
+      "path": "skills/integration/references/contract.schema.json",
+      "role": "system-skill",
+      "sha256": "d5efe99c4460341cb999f9dc9cd6d3137b45bc3247d6068f3b0235cad1254ee0"
+    },
+    {
+      "path": "skills/integration/scripts/integrate.mjs",
+      "role": "system-skill",
+      "sha256": "25de6856b7f4a8d73710202198061424dccbb82ec38bf13c0a3817fe47b2cf3d"
+    },
+    {
+      "path": "skills/integration/scripts/integrate.test.mjs",
+      "role": "system-skill",
+      "sha256": "2db07cad9594adb0f932e99a6e80794e4957e54421f82ec97a6aea2b09b81db6"
+    },
+    {
       "path": "skills/maj/SKILL.md",
       "role": "system-skill",
-      "sha256": "ad5e9b794960cdf85d0f0739a07e64f0b33b3e19d595b8f9fc8dc196838a21be"
+      "sha256": "0412de6f57252f5f318048f7020be815ed8c577261879aeb95f5e651498de8c7"
     },
     {
       "path": "skills/maj/_shared/structure/scripts/lib/private-task-store.mjs",
@@ -1791,7 +1891,7 @@
     {
       "path": "skills/maj/plans/README.md",
       "role": "system-skill",
-      "sha256": "f7aebf94936502eb1596ce3d8428154bd0793410d25b9086905af3245db326b3"
+      "sha256": "1581cba148159e7dd5f36cf88797a25ff547f735f2caa3565f4079d983904a4c"
     },
     {
       "path": "skills/maj/plans/plan-beginning.md",
@@ -1996,7 +2096,7 @@
     {
       "path": "skills/optimize/SKILL.md",
       "role": "system-skill",
-      "sha256": "734b84789f16dfca0cb91d00d9c83b7631cc3b1b7bf967b73ef73574dac2c01e"
+      "sha256": "ac524bed3f36b038a8e2760d5729e5ae74a6f4af15e20fd0cff456dc6be5eb92"
     },
     {
       "path": "skills/optimize/_shared/host-sync/host-detect.mjs",
@@ -2039,6 +2139,16 @@
       "sha256": "eeaa40acf9b81b82af96efc69023e1375ca2f15cb42eeb8b90c0f3b0951a4314"
     },
     {
+      "path": "skills/optimize/complexity.mjs",
+      "role": "system-skill",
+      "sha256": "28859a70ba0518cf13e5041343d25e51ec70d934a00c0fc30095011e6a6b5228"
+    },
+    {
+      "path": "skills/optimize/complexity.test.mjs",
+      "role": "system-skill",
+      "sha256": "2eb1396c569da2c382fce7112a8080904db630547b010dca41cb72e2484c628c"
+    },
+    {
       "path": "skills/optimize/copied-rules.mjs",
       "role": "system-skill",
       "sha256": "b9657cf4c41725ddbc9d79c3d60b4998be3c91d38bac968e287c29aaa8be820e"
@@ -2071,7 +2181,7 @@
     {
       "path": "skills/optimize/families.json",
       "role": "system-skill",
-      "sha256": "3acd69ac3dac29c586852bcafef87400b7473d750163f9e488e1c7eb0728d0fa"
+      "sha256": "bac604ce11e8f4af33fb2a704cde247ac778f159e97813ca037a117d266c3d58"
     },
     {
       "path": "skills/optimize/feature-status.test.mjs",
@@ -2131,12 +2241,17 @@
     {
       "path": "skills/orchestrator/SKILL.md",
       "role": "system-skill",
-      "sha256": "55e95d9cf0f6f859a05cc859ad7600e60e26c8351f9aee37e007850a8a49a4db"
+      "sha256": "54f359874823cf99bccfb793d2a28e8981effb90a414c5d0c205232fdb671fb7"
+    },
+    {
+      "path": "skills/orchestrator/ai-hub-2.schema.json",
+      "role": "system-skill",
+      "sha256": "a866a23d99e81cd205a041cd81e42ebda3b14071d8a2a0e85aef7476731bf55f"
     },
     {
       "path": "skills/orchestrator/ai-hub.md",
       "role": "system-skill",
-      "sha256": "46776661eaa7ad5dac9773732b4a5e9b56d981e8b54efd4e0232f668ea6857d4"
+      "sha256": "ec40ab66e576aac388ccb6ecc89abefabb6a0af3f5fa46b81e673a4b0800177a"
     },
     {
       "path": "skills/orchestrator/ai-hub.schema.json",
@@ -2156,32 +2271,27 @@
     {
       "path": "skills/orchestrator/hub-profile.mjs",
       "role": "system-skill",
-      "sha256": "e7c8c0b99df5ff100d74e703d28392ad25b7a5f5f646df30f8b6fda4dc0df4fc"
+      "sha256": "251f8ead60aab7fa108e85cfc1632d2006833f4df29dd12743d763d832d06e0c"
     },
     {
       "path": "skills/orchestrator/policy.json",
       "role": "system-skill",
-      "sha256": "e1d9874024d571e9460caf76a5dd343e7f8fb1a5ab5ba6659fab0a61f4245806"
+      "sha256": "6dad1bf4b2baa2a1cd70e4b832a5f91668913e80443d8a740742b899f6dfef6a"
     },
     {
       "path": "skills/orchestrator/runtime.mjs",
       "role": "system-skill",
-      "sha256": "7943bae0e3f0ad3b6011415165f1e5040df1d8b3b00572e1fc9f654e08591dd7"
+      "sha256": "70b39b462a091465e986109572677b6a6d70ec36c10a87222724e6430a4bacf6"
     },
     {
       "path": "skills/orchestrator/runtime.test.mjs",
       "role": "system-skill",
-      "sha256": "0c6a7676d012cef7351bf44a77ed16523edd4e462fe8b24f587b11b61090dcfd"
-    },
-    {
-      "path": "skills/orchestrator/sources/llm-pricing-5143-2026-10-09.json",
-      "role": "system-skill",
-      "sha256": "742042b5eebdc85f279c0f90d64deedf9303e613e99c9c5d7350f443b0e1da3b"
+      "sha256": "352cb7d813767efb3421847833fa93be90ba22bc0f7290a114f90379490dc97a"
     },
     {
       "path": "skills/orchestrator/swarm.md",
       "role": "system-skill",
-      "sha256": "d8124939ff73a79c7dc499acc3f573ac80a43e8109b2234f15bbb3faf6a3245d"
+      "sha256": "5836f0e6ddd6ca283d85174509fd85af56edd500b0afabca19b9a63e59adf26c"
     },
     {
       "path": "skills/orchestrator/tracker.mjs",
@@ -2221,7 +2331,7 @@
     {
       "path": "skills/search/SKILL.md",
       "role": "system-skill",
-      "sha256": "e58ce0323b3a8484b6c9b1761430472745d4c5fd724a3f863ea24e7a81a04778"
+      "sha256": "1d898fac30acae77649453d10c192c8aad52a2951954cbb2a6b59d6c50b20ff4"
     },
     {
       "path": "skills/search/_shared/plan-validation/validate.mjs",
@@ -2246,27 +2356,27 @@
     {
       "path": "skills/search/plans/README.md",
       "role": "system-skill",
-      "sha256": "641544b9b50604608f3aa765e56ce19c569ad42a2e0726e0143543208a64c6e2"
+      "sha256": "e086906ddd0025c0fc5c6c5c9d46c210e17f128f4c7e34392752bef353ccda88"
     },
     {
       "path": "skills/search/plans/javascript/plan.md",
       "role": "system-skill",
-      "sha256": "74fcce8b2ddb876dfe76275709a61afb265b7da0d5cb0fdc480526dc5eeadd54"
+      "sha256": "6bd3c97fab94ba9a8041d2078f27b48f78b01291e9ce5a585d7df480d64a3ea5"
     },
     {
       "path": "skills/search/plans/php/plan.md",
       "role": "system-skill",
-      "sha256": "d20c7b8002efb2ff997021864a985562b99d85b38162046e49b7fc84f60144fb"
+      "sha256": "c3367c20a2dddeb04f9804d03492b2b8f03d5d3b891cce8dacd15e6edb52f512"
     },
     {
       "path": "skills/search/plans/plan-generic.md",
       "role": "system-skill",
-      "sha256": "9e6a01498ad04dea4bf088dcb619d2378feef9d319cdbfce98918fb71edec99e"
+      "sha256": "8aba5a9b687f5c0097abcaccb4ec2808c2b237d1b96867762c7adfa15fe70563"
     },
     {
       "path": "skills/search/plans/terraform/plan.md",
       "role": "system-skill",
-      "sha256": "ee111e268229d91debd82f092f57232a26af662739a83a81e980e6464543269a"
+      "sha256": "98c148d3dd1aa0b7f16f4e1b576fb1973eea7bbff879aa6806d84635ee603702"
     },
     {
       "path": "skills/search/references/contract.schema.json",
@@ -2286,17 +2396,17 @@
     {
       "path": "skills/structure/ARCHITECTURE-V3.1-HASH-ID.md",
       "role": "system-skill",
-      "sha256": "5848c27690b87e8111dfac1920c863ae1648309272f162f3a0e610308bec8c60"
+      "sha256": "a312ba08eae855ddfa424ca7fe44a7c45313320ce552d39b78379ba953cefe64"
     },
     {
       "path": "skills/structure/ARCHITECTURE-V3.md",
       "role": "system-skill",
-      "sha256": "1ebc63ad0cac3443788517e5e0b5edb573384a10477d7ae0c0fd6dfe893692a1"
+      "sha256": "76380124564f9ac79478bdcd921d3ceabed20fbf19ab69cd9d1d049a3ef16155"
     },
     {
       "path": "skills/structure/SKILL.md",
       "role": "system-skill",
-      "sha256": "5a4bf802474927e2de471ff5c7a49ccf83dd51291c4edc01b5232c1e7fbffb55"
+      "sha256": "d47e8f07fa0ffcae3352c686fab0ce9442f4558336e8f3d09175d43c443d117a"
     },
     {
       "path": "skills/structure/index.json",
@@ -2384,29 +2494,44 @@
       "sha256": "6ad085c6ea79742ebfe11d7ab8a6302ea002fd5956a33d5a76d5796a98cd8656"
     },
     {
+      "path": "skills/task-store/chain.mjs",
+      "role": "system-skill",
+      "sha256": "305516dfc2ea02ebc1d5c36cf4270ab2c887265997a95ec22335939987ccb715"
+    },
+    {
       "path": "skills/task-store/cli.mjs",
       "role": "system-skill",
-      "sha256": "c87bc3b089526324f2a5fcd91c6ad1648dc6183c22ee8fcc438a862c20fcdea7"
+      "sha256": "fb5826cee6210b0279938cbad11f0ea28f163288a11825312b9c5a3be7504c2e"
     },
     {
       "path": "skills/task-store/hosted-cli.mjs",
       "role": "system-skill",
-      "sha256": "f8a8a561ac8b641fa2a40c6a16d193a7a27ac21458b20f909b45c0ab3dbfb144"
+      "sha256": "60d25c9b4e80fc2a374312d66e4c108cc4f1afcfd5b9aa0179b858bd5adcbccf"
     },
     {
       "path": "skills/task-store/index.d.ts",
       "role": "system-skill",
-      "sha256": "5ce668ffd7336ee076d38b987932857a648225258ead13ce94ce10684bd730b0"
+      "sha256": "1b579cee1fa65d7a5312059831348ec81dfdaaad8c593dd8f56c7d496841c689"
     },
     {
       "path": "skills/task-store/index.mjs",
       "role": "system-skill",
-      "sha256": "0468baec28d9e85fe3c403cac51e284c808e50c17d1ddede438b6470166af02b"
+      "sha256": "b6b0d5b29213d6336207f66a85709c6127f643e9a9ebb31bde2c1de8ed1a7eb5"
     },
     {
       "path": "skills/task-store/module-link.mjs",
       "role": "system-skill",
-      "sha256": "f62b732585597ba1b3c06139a7d31791f25d6b3ddf83f0164fba62c60d48d719"
+      "sha256": "0d213d8688dc3fd3444ff0794248316ac3648ee90eca16d5cc2c097b4b9e80ec"
+    },
+    {
+      "path": "skills/task-store/move.mjs",
+      "role": "system-skill",
+      "sha256": "31b0d4c4c4dc7bb66e189a3732c62d3160d5594cfde75a6e253c2f887a24e225"
+    },
+    {
+      "path": "skills/task-store/parallel-plan.mjs",
+      "role": "system-skill",
+      "sha256": "57a5fab239bcbb572ecd8c30f2044eb8ff57e04a7dbbc3008a5a9dff799574b3"
     },
     {
       "path": "skills/task-store/private-plan-import.mjs",
@@ -2424,9 +2549,24 @@
       "sha256": "d5efe99c4460341cb999f9dc9cd6d3137b45bc3247d6068f3b0235cad1254ee0"
     },
     {
+      "path": "skills/task-store/references/task-launch.schema.json",
+      "role": "system-skill",
+      "sha256": "5f38470e7e3d6074a587b719b7ab1a17d6a86d59ee6379c2f66e39f985412d27"
+    },
+    {
+      "path": "skills/task-store/sync.mjs",
+      "role": "system-skill",
+      "sha256": "f195b9bad52a203a29857f751965c8fd8bebbbccfc6542ee3514f577ebf8297d"
+    },
+    {
       "path": "skills/task-store/task-store.md",
       "role": "system-skill",
-      "sha256": "91d105abb4242324d0afa8dfca42932bf2b6928f7922b8d7dde251fb518dbec3"
+      "sha256": "4c44af8566ca3090a6a49ae3b360c65293ba3eab189ea0b4ca7f92938a7fb97f"
+    },
+    {
+      "path": "skills/task-store/task-transfer.mjs",
+      "role": "system-skill",
+      "sha256": "89aabd0643af42de1f866c3c1eedcc6082ecc75caeba1b58a7a39403813b1e28"
     },
     {
       "path": "skills/task-store/task.mjs",
@@ -2441,12 +2581,12 @@
     {
       "path": "skills/task-store/workflow.mjs",
       "role": "system-skill",
-      "sha256": "feb73a6bc54f1cd579629b9f27a9ff7b45c5402216d4339d78794674824a8edf"
+      "sha256": "363bb4415e5b614f5856c56c1f2bace76d9fefbf8d6fbbc79708dc1ea9a6bdf3"
     },
     {
       "path": "skills/web/SKILL.md",
       "role": "system-skill",
-      "sha256": "ce8e047451e693b1191dba63000cde928b155d1a14de80c87daad108116dcf78"
+      "sha256": "b742d12cf21366e276f73b7a09dd26f6b5e314f8367ba783094186d39e9445ae"
     },
     {
       "path": "skills/web/commands/download-site.md",
@@ -2456,7 +2596,7 @@
     {
       "path": "skills/web/install-aikido.md",
       "role": "system-skill",
-      "sha256": "f356af244fa63f3217fffe913daa1a75e900f470c5246aa33494cc60bf5434e9"
+      "sha256": "39fb12c3d1c3debeec45eaf51ff823bbe85f69f676cee251dfc2914f4ef8007f"
     },
     {
       "path": "skills/web/references/contract.schema.json",
@@ -2625,7 +2765,7 @@
       "source": ".aikido/hard_points/agents/agent-aikido-helper.md",
       "target": ".aikido/hard_points/agents/agent-aikido-helper.md",
       "packagePath": "payload/.aikido/hard_points/agents/agent-aikido-helper.md",
-      "sha256": "a9a9bff7b0b2eed59dc6fbb49c279044c05c22f6aeda1f9adae48c48f0321d73",
+      "sha256": "83cc716f8cadcceaa9efda039bc09fcee57bcece236e865bba277752a498eeec",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -2641,7 +2781,7 @@
       "source": ".aikido/hard_points/agents/agent-aikido-orchestrator.md",
       "target": ".aikido/hard_points/agents/agent-aikido-orchestrator.md",
       "packagePath": "payload/.aikido/hard_points/agents/agent-aikido-orchestrator.md",
-      "sha256": "7ff4bdd5ccf2574ac417f55c8146864f377fb8202ad517af5c12284e75d33e31",
+      "sha256": "a596daf9df5c886187a6bf3af799a18882b19c919b0c5f23f91552f418862af6",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -2829,7 +2969,7 @@
       "source": ".aikido/hard_points/agents/references/explore-bank-legacy.md",
       "target": ".aikido/hard_points/agents/references/explore-bank-legacy.md",
       "packagePath": "payload/.aikido/hard_points/agents/references/explore-bank-legacy.md",
-      "sha256": "63ef9f385f4b47c136f417cc5afee3b6c5387f159d517118a7f92fd2be46f1e8",
+      "sha256": "c9b8fbeaf368383bd2d2aca5168c2af3ea7734205e11511ca134ffc828691e58",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -2837,7 +2977,7 @@
       "source": ".aikido/hard_points/ai-kido-light.md",
       "target": ".aikido/hard_points/ai-kido-light.md",
       "packagePath": "payload/.aikido/hard_points/ai-kido-light.md",
-      "sha256": "f47831ef9c25a6dfea9ba633fbc384714478804d1e7f8ca14dca92dce67b8f97",
+      "sha256": "61d9480c95da91290a2b3a29b20b6f19c82e9151d49053136a9a73ab7433d08f",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -2845,7 +2985,7 @@
       "source": ".aikido/hard_points/ai-kido-light_details.md",
       "target": ".aikido/hard_points/ai-kido-light_details.md",
       "packagePath": "payload/.aikido/hard_points/ai-kido-light_details.md",
-      "sha256": "1ecf2ec076e3a017067f8004a8f5d2ef4549e3df02c182f55249b26f9751748a",
+      "sha256": "b50ec9c449a53de5e001e8d6816ffd82ca0fab715e53b8f9dcb933674ee8cf3d",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -2853,7 +2993,7 @@
       "source": ".aikido/hard_points/ai-kido.md",
       "target": ".aikido/hard_points/ai-kido.md",
       "packagePath": "payload/.aikido/hard_points/ai-kido.md",
-      "sha256": "30dd3f45f17cae8e391987dc294a8cdba93b9e758ac54e299184eeb1dccd955f",
+      "sha256": "3b7770a62a147920aeb62a7d30e053634283b8b51d24f6e5a64db379dfe9d67f",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -2865,7 +3005,7 @@
       "source": ".aikido/hard_points/ai-kido_details.md",
       "target": ".aikido/hard_points/ai-kido_details.md",
       "packagePath": "payload/.aikido/hard_points/ai-kido_details.md",
-      "sha256": "f4abdfbc5c90f8dbc9a50b66b7d63e564c907c49cc1d4a6a512f64fcbb211faf",
+      "sha256": "23743e60e1ae74e73805409150d5dd58338925e8bb3a679acc6d95b5f683ea65",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -2910,6 +3050,14 @@
       "policy": "three-way"
     },
     {
+      "source": ".aikido/hard_points/commands/aikido-integrate.md",
+      "target": ".aikido/hard_points/commands/aikido-integrate.md",
+      "packagePath": "payload/.aikido/hard_points/commands/aikido-integrate.md",
+      "sha256": "b36d4d3c0b150b192df1431899faeda94a4dcc99c2fd5e524d3a8c67d1b468d8",
+      "origin": "payload",
+      "policy": "three-way"
+    },
+    {
       "source": ".aikido/hard_points/commands/aikido-launch-task.md",
       "target": ".aikido/hard_points/commands/aikido-launch-task.md",
       "packagePath": "payload/.aikido/hard_points/commands/aikido-launch-task.md",
@@ -2921,7 +3069,7 @@
       "source": ".aikido/hard_points/commands/aikido-plan-task.md",
       "target": ".aikido/hard_points/commands/aikido-plan-task.md",
       "packagePath": "payload/.aikido/hard_points/commands/aikido-plan-task.md",
-      "sha256": "dd224267b8392fb47dec36c7b91b8e5d0d45d509254bd65ec8689c7c1c60a324",
+      "sha256": "36876fce20fd3c37212d93c5ac01ca25c7a3752c01e62a055480c47bf57c8c43",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -3121,7 +3269,7 @@
       "source": ".aikido/hard_points/commands/maj-aikido.md",
       "target": ".aikido/hard_points/commands/maj-aikido.md",
       "packagePath": "payload/.aikido/hard_points/commands/maj-aikido.md",
-      "sha256": "f7c4aafc4cd0f155a032cdc9dbfa2459984dbececb5f2989f57aa979af031c38",
+      "sha256": "2b88a065da0e28b64174aa53962d50d060b12613739f0ab17d6ab917c10771d6",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -3321,7 +3469,7 @@
       "source": ".aikido/hard_points/gestion-logs-aikido.md",
       "target": ".aikido/hard_points/gestion-logs-aikido.md",
       "packagePath": "payload/.aikido/hard_points/gestion-logs-aikido.md",
-      "sha256": "625041d74c3a4dc57ba38445b39c9e6a1d9dae000f9797370e70b76f40592337",
+      "sha256": "2834aa8e5ce342f9918516b5d4090018be9c8a8cd70fc218ef89f6437f503916",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -3345,7 +3493,7 @@
       "source": ".aikido/hard_points/system/Skills.md",
       "target": ".aikido/hard_points/system/Skills.md",
       "packagePath": "payload/.aikido/hard_points/system/Skills.md",
-      "sha256": "a2e6d77fd93e70c43bb150bc3b7bec753f0930926312a5d4de40d56a127e33a1",
+      "sha256": "d56b833c04c2847cd174fe6721c7e7a7ff58051c091522d11d4d734638cc968d",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -3377,7 +3525,7 @@
       "source": ".aikido/hard_points/system/aikido-deps/deps-check.mjs",
       "target": ".aikido/hard_points/system/aikido-deps/deps-check.mjs",
       "packagePath": "payload/.aikido/hard_points/system/aikido-deps/deps-check.mjs",
-      "sha256": "68dffeecef0e9e5776202a61a457a9cb0501c82b17c6178fcbe03b49d90a813f",
+      "sha256": "1d083d53fc7b24056e379ddbfb906b46e2aaa5cbb41e2cba5ae90751ad7480aa",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -3385,7 +3533,7 @@
       "source": ".aikido/hard_points/system/aikido-tasks/SKILL.md",
       "target": ".aikido/hard_points/system/aikido-tasks/SKILL.md",
       "packagePath": "payload/.aikido/hard_points/system/aikido-tasks/SKILL.md",
-      "sha256": "addc882f8f8ea305ed628c9e5be513309922a9007f716f50d49b33a3c6862fd9",
+      "sha256": "c71ba88678a64dca43ad1c013eeae3033886c8de13bec973ba27b1b800dec00e",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -3393,7 +3541,7 @@
       "source": ".aikido/hard_points/system/aikido-workflow/SKILL.md",
       "target": ".aikido/hard_points/system/aikido-workflow/SKILL.md",
       "packagePath": "payload/.aikido/hard_points/system/aikido-workflow/SKILL.md",
-      "sha256": "208c4d13b06a8fad4d43d57f413aac36f70a8f419cdb68d2f37dd961f76ad551",
+      "sha256": "c857a59bfe5445bb000a18490cc3be7b8841bd7659241b99979f51a5976dc948",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -3401,7 +3549,7 @@
       "source": ".aikido/hard_points/system/analyse/SKILL.md",
       "target": ".aikido/hard_points/system/analyse/SKILL.md",
       "packagePath": "payload/.aikido/hard_points/system/analyse/SKILL.md",
-      "sha256": "a3f65c438b0fa521570f3bf249dbb7fc529edf87482413281dcb72835e9a037d",
+      "sha256": "76e2093f3667bcb5595ba1de401cef3048584b5e77b9459787fa40c37a44dd52",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -3409,7 +3557,7 @@
       "source": ".aikido/hard_points/system/analyse/plans/README.md",
       "target": ".aikido/hard_points/system/analyse/plans/README.md",
       "packagePath": "payload/.aikido/hard_points/system/analyse/plans/README.md",
-      "sha256": "05f5dc461c7476a23e8ac0c0a160958f9d037a2d4814c23e213c2c9570c9b31e",
+      "sha256": "bb01dbef6d452c3f0fd6c313505ac177687ec1a2ee19f5bd7aa0203fe8e59865",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -3417,7 +3565,7 @@
       "source": ".aikido/hard_points/system/analyse/plans/plan-approfondi.md",
       "target": ".aikido/hard_points/system/analyse/plans/plan-approfondi.md",
       "packagePath": "payload/.aikido/hard_points/system/analyse/plans/plan-approfondi.md",
-      "sha256": "3ba9dc7692cc4f5f9b46905a4aa97e28c38777ae53854df2a2b6e08be7dc2b90",
+      "sha256": "f2523e10b30824270ce51fdbee7e42953ef5b43d78aed3ba2bf3ecc6415d16fb",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -3425,7 +3573,7 @@
       "source": ".aikido/hard_points/system/analyse/plans/plan-expert.md",
       "target": ".aikido/hard_points/system/analyse/plans/plan-expert.md",
       "packagePath": "payload/.aikido/hard_points/system/analyse/plans/plan-expert.md",
-      "sha256": "123ed2dd7a828cfbbe318cea25e3bf1821c9aa61e091890903bbc10986a50934",
+      "sha256": "cbcd34035afb727edd1bb07eb516aaf2584b516d4eca1ed7c8c4ab45cd7e6a93",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -3433,7 +3581,7 @@
       "source": ".aikido/hard_points/system/analyse/plans/plan-standard.md",
       "target": ".aikido/hard_points/system/analyse/plans/plan-standard.md",
       "packagePath": "payload/.aikido/hard_points/system/analyse/plans/plan-standard.md",
-      "sha256": "a30a276600a4329b356b69c411218968a02572a37ad2fc887fbefd06ba8ccfa0",
+      "sha256": "790e2392bd6ad63c33011d0c6b997ef3f411fcfc1a14602016f48ed6c5859e43",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -3441,7 +3589,7 @@
       "source": ".aikido/hard_points/system/analyse/plans/plan-survol.md",
       "target": ".aikido/hard_points/system/analyse/plans/plan-survol.md",
       "packagePath": "payload/.aikido/hard_points/system/analyse/plans/plan-survol.md",
-      "sha256": "d87d423f6912d93be9e0db9dfc223b86a3562e53ac7ee67cee1bb6441a3fde49",
+      "sha256": "3e081f9d0bfacf68aab0151c31b5fc86f7e713c4fe3a94eb0d11fe368f9894f2",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -3449,7 +3597,7 @@
       "source": ".aikido/hard_points/system/analyse/plans/technique/audit-complet/README.md",
       "target": ".aikido/hard_points/system/analyse/plans/technique/audit-complet/README.md",
       "packagePath": "payload/.aikido/hard_points/system/analyse/plans/technique/audit-complet/README.md",
-      "sha256": "321c7842937883a33a368f2c37cbda50f06a608028abf01ea0d0fc89b296f3fa",
+      "sha256": "c6510e58fea56570168a270927268f89e3f787ca7d5bcb77b28983dce6ddb3f9",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -3465,7 +3613,7 @@
       "source": ".aikido/hard_points/system/analyse/plans/technique/audit-complet/plan-expert.md",
       "target": ".aikido/hard_points/system/analyse/plans/technique/audit-complet/plan-expert.md",
       "packagePath": "payload/.aikido/hard_points/system/analyse/plans/technique/audit-complet/plan-expert.md",
-      "sha256": "cccc02acd824cec4dce37909a63fc2d7a1b861e1a965b5d7182ea5affa9f73a7",
+      "sha256": "bfc94506e3d6cceb97e8c6f7a34fd5d9665988d63e9e7c4cff0ae538e5f9e2ae",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -3502,10 +3650,26 @@
       "policy": "three-way"
     },
     {
+      "source": ".aikido/hard_points/system/integration/SKILL.md",
+      "target": ".aikido/hard_points/system/integration/SKILL.md",
+      "packagePath": "payload/.aikido/hard_points/system/integration/SKILL.md",
+      "sha256": "3ddbaef98eb913a94a61b9395870ed209568c4240e09453f9235a2a8aa98ee06",
+      "origin": "payload",
+      "policy": "three-way"
+    },
+    {
+      "source": ".aikido/hard_points/system/integration/scripts/integrate.mjs",
+      "target": ".aikido/hard_points/system/integration/scripts/integrate.mjs",
+      "packagePath": "payload/.aikido/hard_points/system/integration/scripts/integrate.mjs",
+      "sha256": "25de6856b7f4a8d73710202198061424dccbb82ec38bf13c0a3817fe47b2cf3d",
+      "origin": "payload",
+      "policy": "three-way"
+    },
+    {
       "source": ".aikido/hard_points/system/maj/SKILL.md",
       "target": ".aikido/hard_points/system/maj/SKILL.md",
       "packagePath": "payload/.aikido/hard_points/system/maj/SKILL.md",
-      "sha256": "a1cd1971a9387b7477adbb1fcbc0f4d6865f9f5e49d2661600a8ae4125d2f12f",
+      "sha256": "c22f64ea372db56079698c0def9e580a3426d1b01f02a625e4a74ff4c9e01a40",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -3513,7 +3677,7 @@
       "source": ".aikido/hard_points/system/maj/plans/README.md",
       "target": ".aikido/hard_points/system/maj/plans/README.md",
       "packagePath": "payload/.aikido/hard_points/system/maj/plans/README.md",
-      "sha256": "f7aebf94936502eb1596ce3d8428154bd0793410d25b9086905af3245db326b3",
+      "sha256": "1581cba148159e7dd5f36cf88797a25ff547f735f2caa3565f4079d983904a4c",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -3833,7 +3997,7 @@
       "source": ".aikido/hard_points/system/optimize/SKILL.md",
       "target": ".aikido/hard_points/system/optimize/SKILL.md",
       "packagePath": "payload/.aikido/hard_points/system/optimize/SKILL.md",
-      "sha256": "21d85d66cf92c7a8ef252867d39d02c57fe4e9eac68b96a78001abd31b93a68a",
+      "sha256": "59a9dd5fb748449fd33ca5b281af5218dd2c117a94e2185b82e3a222513d2ed3",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -3850,6 +4014,14 @@
       "target": ".aikido/hard_points/system/optimize/compile.mjs",
       "packagePath": "payload/.aikido/hard_points/system/optimize/compile.mjs",
       "sha256": "b75eca4474d937360eda7f98bfd52a0a4ad3499441fa67a7b1cc0b9564b8950c",
+      "origin": "payload",
+      "policy": "three-way"
+    },
+    {
+      "source": ".aikido/hard_points/system/optimize/complexity.mjs",
+      "target": ".aikido/hard_points/system/optimize/complexity.mjs",
+      "packagePath": "payload/.aikido/hard_points/system/optimize/complexity.mjs",
+      "sha256": "28859a70ba0518cf13e5041343d25e51ec70d934a00c0fc30095011e6a6b5228",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -3881,7 +4053,7 @@
       "source": ".aikido/hard_points/system/optimize/families.json",
       "target": ".aikido/hard_points/system/optimize/families.json",
       "packagePath": "payload/.aikido/hard_points/system/optimize/families.json",
-      "sha256": "3acd69ac3dac29c586852bcafef87400b7473d750163f9e488e1c7eb0728d0fa",
+      "sha256": "bac604ce11e8f4af33fb2a704cde247ac778f159e97813ca037a117d266c3d58",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -3929,7 +4101,15 @@
       "source": ".aikido/hard_points/system/orchestrator/SKILL.md",
       "target": ".aikido/hard_points/system/orchestrator/SKILL.md",
       "packagePath": "payload/.aikido/hard_points/system/orchestrator/SKILL.md",
-      "sha256": "bcb8591a762473c396ddb0a2db2d9a268986ca7e3f5e36960d2f49e553c93886",
+      "sha256": "b869a32e615c648d6feefc89b641d1fa0bdf9837babf1d9114c84412e702f88b",
+      "origin": "payload",
+      "policy": "three-way"
+    },
+    {
+      "source": ".aikido/hard_points/system/orchestrator/ai-hub-2.schema.json",
+      "target": ".aikido/hard_points/system/orchestrator/ai-hub-2.schema.json",
+      "packagePath": "payload/.aikido/hard_points/system/orchestrator/ai-hub-2.schema.json",
+      "sha256": "a866a23d99e81cd205a041cd81e42ebda3b14071d8a2a0e85aef7476731bf55f",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -3937,7 +4117,7 @@
       "source": ".aikido/hard_points/system/orchestrator/ai-hub.md",
       "target": ".aikido/hard_points/system/orchestrator/ai-hub.md",
       "packagePath": "payload/.aikido/hard_points/system/orchestrator/ai-hub.md",
-      "sha256": "46776661eaa7ad5dac9773732b4a5e9b56d981e8b54efd4e0232f668ea6857d4",
+      "sha256": "ec40ab66e576aac388ccb6ecc89abefabb6a0af3f5fa46b81e673a4b0800177a",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -3969,7 +4149,7 @@
       "source": ".aikido/hard_points/system/orchestrator/hub-profile.mjs",
       "target": ".aikido/hard_points/system/orchestrator/hub-profile.mjs",
       "packagePath": "payload/.aikido/hard_points/system/orchestrator/hub-profile.mjs",
-      "sha256": "e7c8c0b99df5ff100d74e703d28392ad25b7a5f5f646df30f8b6fda4dc0df4fc",
+      "sha256": "251f8ead60aab7fa108e85cfc1632d2006833f4df29dd12743d763d832d06e0c",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -3977,7 +4157,7 @@
       "source": ".aikido/hard_points/system/orchestrator/policy.json",
       "target": ".aikido/hard_points/system/orchestrator/policy.json",
       "packagePath": "payload/.aikido/hard_points/system/orchestrator/policy.json",
-      "sha256": "e1d9874024d571e9460caf76a5dd343e7f8fb1a5ab5ba6659fab0a61f4245806",
+      "sha256": "6dad1bf4b2baa2a1cd70e4b832a5f91668913e80443d8a740742b899f6dfef6a",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -3985,15 +4165,7 @@
       "source": ".aikido/hard_points/system/orchestrator/runtime.mjs",
       "target": ".aikido/hard_points/system/orchestrator/runtime.mjs",
       "packagePath": "payload/.aikido/hard_points/system/orchestrator/runtime.mjs",
-      "sha256": "7943bae0e3f0ad3b6011415165f1e5040df1d8b3b00572e1fc9f654e08591dd7",
-      "origin": "payload",
-      "policy": "three-way"
-    },
-    {
-      "source": ".aikido/hard_points/system/orchestrator/sources/llm-pricing-5143-2026-10-09.json",
-      "target": ".aikido/hard_points/system/orchestrator/sources/llm-pricing-5143-2026-10-09.json",
-      "packagePath": "payload/.aikido/hard_points/system/orchestrator/sources/llm-pricing-5143-2026-10-09.json",
-      "sha256": "742042b5eebdc85f279c0f90d64deedf9303e613e99c9c5d7350f443b0e1da3b",
+      "sha256": "70b39b462a091465e986109572677b6a6d70ec36c10a87222724e6430a4bacf6",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -4001,7 +4173,7 @@
       "source": ".aikido/hard_points/system/orchestrator/swarm.md",
       "target": ".aikido/hard_points/system/orchestrator/swarm.md",
       "packagePath": "payload/.aikido/hard_points/system/orchestrator/swarm.md",
-      "sha256": "d8124939ff73a79c7dc499acc3f573ac80a43e8109b2234f15bbb3faf6a3245d",
+      "sha256": "5836f0e6ddd6ca283d85174509fd85af56edd500b0afabca19b9a63e59adf26c",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -4049,7 +4221,7 @@
       "source": ".aikido/hard_points/system/search/SKILL.md",
       "target": ".aikido/hard_points/system/search/SKILL.md",
       "packagePath": "payload/.aikido/hard_points/system/search/SKILL.md",
-      "sha256": "0e9f9f5362b735b8b2ff9b210edcc7299184b4d892182f223b81bbf5cfede389",
+      "sha256": "96b061986d9998268f4b63f91687068f835252f2a09f5195c200e2ca8922e723",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -4065,7 +4237,7 @@
       "source": ".aikido/hard_points/system/search/plans/README.md",
       "target": ".aikido/hard_points/system/search/plans/README.md",
       "packagePath": "payload/.aikido/hard_points/system/search/plans/README.md",
-      "sha256": "641544b9b50604608f3aa765e56ce19c569ad42a2e0726e0143543208a64c6e2",
+      "sha256": "e086906ddd0025c0fc5c6c5c9d46c210e17f128f4c7e34392752bef353ccda88",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -4073,7 +4245,7 @@
       "source": ".aikido/hard_points/system/search/plans/javascript/plan.md",
       "target": ".aikido/hard_points/system/search/plans/javascript/plan.md",
       "packagePath": "payload/.aikido/hard_points/system/search/plans/javascript/plan.md",
-      "sha256": "74fcce8b2ddb876dfe76275709a61afb265b7da0d5cb0fdc480526dc5eeadd54",
+      "sha256": "6bd3c97fab94ba9a8041d2078f27b48f78b01291e9ce5a585d7df480d64a3ea5",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -4081,7 +4253,7 @@
       "source": ".aikido/hard_points/system/search/plans/php/plan.md",
       "target": ".aikido/hard_points/system/search/plans/php/plan.md",
       "packagePath": "payload/.aikido/hard_points/system/search/plans/php/plan.md",
-      "sha256": "d20c7b8002efb2ff997021864a985562b99d85b38162046e49b7fc84f60144fb",
+      "sha256": "c3367c20a2dddeb04f9804d03492b2b8f03d5d3b891cce8dacd15e6edb52f512",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -4089,7 +4261,7 @@
       "source": ".aikido/hard_points/system/search/plans/plan-generic.md",
       "target": ".aikido/hard_points/system/search/plans/plan-generic.md",
       "packagePath": "payload/.aikido/hard_points/system/search/plans/plan-generic.md",
-      "sha256": "9e6a01498ad04dea4bf088dcb619d2378feef9d319cdbfce98918fb71edec99e",
+      "sha256": "8aba5a9b687f5c0097abcaccb4ec2808c2b237d1b96867762c7adfa15fe70563",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -4097,7 +4269,7 @@
       "source": ".aikido/hard_points/system/search/plans/terraform/plan.md",
       "target": ".aikido/hard_points/system/search/plans/terraform/plan.md",
       "packagePath": "payload/.aikido/hard_points/system/search/plans/terraform/plan.md",
-      "sha256": "ee111e268229d91debd82f092f57232a26af662739a83a81e980e6464543269a",
+      "sha256": "98c148d3dd1aa0b7f16f4e1b576fb1973eea7bbff879aa6806d84635ee603702",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -4129,7 +4301,7 @@
       "source": ".aikido/hard_points/system/structure/ARCHITECTURE-V3.1-HASH-ID.md",
       "target": ".aikido/hard_points/system/structure/ARCHITECTURE-V3.1-HASH-ID.md",
       "packagePath": "payload/.aikido/hard_points/system/structure/ARCHITECTURE-V3.1-HASH-ID.md",
-      "sha256": "5848c27690b87e8111dfac1920c863ae1648309272f162f3a0e610308bec8c60",
+      "sha256": "a312ba08eae855ddfa424ca7fe44a7c45313320ce552d39b78379ba953cefe64",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -4137,7 +4309,7 @@
       "source": ".aikido/hard_points/system/structure/ARCHITECTURE-V3.md",
       "target": ".aikido/hard_points/system/structure/ARCHITECTURE-V3.md",
       "packagePath": "payload/.aikido/hard_points/system/structure/ARCHITECTURE-V3.md",
-      "sha256": "1ebc63ad0cac3443788517e5e0b5edb573384a10477d7ae0c0fd6dfe893692a1",
+      "sha256": "76380124564f9ac79478bdcd921d3ceabed20fbf19ab69cd9d1d049a3ef16155",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -4145,7 +4317,7 @@
       "source": ".aikido/hard_points/system/structure/SKILL.md",
       "target": ".aikido/hard_points/system/structure/SKILL.md",
       "packagePath": "payload/.aikido/hard_points/system/structure/SKILL.md",
-      "sha256": "d0bccbc6670eea3ab8bf08b35be24059bbd8cff6395da9f6da613d8a5e9475d5",
+      "sha256": "03dd6746eaa65698170ad1f0d8dbdfd1821d883317e042f2293af5c73ac9401a",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -4282,10 +4454,18 @@
       "policy": "three-way"
     },
     {
+      "source": ".aikido/hard_points/system/task-store/chain.mjs",
+      "target": ".aikido/hard_points/system/task-store/chain.mjs",
+      "packagePath": "payload/.aikido/hard_points/system/task-store/chain.mjs",
+      "sha256": "305516dfc2ea02ebc1d5c36cf4270ab2c887265997a95ec22335939987ccb715",
+      "origin": "payload",
+      "policy": "three-way"
+    },
+    {
       "source": ".aikido/hard_points/system/task-store/cli.mjs",
       "target": ".aikido/hard_points/system/task-store/cli.mjs",
       "packagePath": "payload/.aikido/hard_points/system/task-store/cli.mjs",
-      "sha256": "c87bc3b089526324f2a5fcd91c6ad1648dc6183c22ee8fcc438a862c20fcdea7",
+      "sha256": "fb5826cee6210b0279938cbad11f0ea28f163288a11825312b9c5a3be7504c2e",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -4293,7 +4473,7 @@
       "source": ".aikido/hard_points/system/task-store/hosted-cli.mjs",
       "target": ".aikido/hard_points/system/task-store/hosted-cli.mjs",
       "packagePath": "payload/.aikido/hard_points/system/task-store/hosted-cli.mjs",
-      "sha256": "f8a8a561ac8b641fa2a40c6a16d193a7a27ac21458b20f909b45c0ab3dbfb144",
+      "sha256": "60d25c9b4e80fc2a374312d66e4c108cc4f1afcfd5b9aa0179b858bd5adcbccf",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -4301,7 +4481,7 @@
       "source": ".aikido/hard_points/system/task-store/index.d.ts",
       "target": ".aikido/hard_points/system/task-store/index.d.ts",
       "packagePath": "payload/.aikido/hard_points/system/task-store/index.d.ts",
-      "sha256": "5ce668ffd7336ee076d38b987932857a648225258ead13ce94ce10684bd730b0",
+      "sha256": "1b579cee1fa65d7a5312059831348ec81dfdaaad8c593dd8f56c7d496841c689",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -4309,7 +4489,7 @@
       "source": ".aikido/hard_points/system/task-store/index.mjs",
       "target": ".aikido/hard_points/system/task-store/index.mjs",
       "packagePath": "payload/.aikido/hard_points/system/task-store/index.mjs",
-      "sha256": "0468baec28d9e85fe3c403cac51e284c808e50c17d1ddede438b6470166af02b",
+      "sha256": "b6b0d5b29213d6336207f66a85709c6127f643e9a9ebb31bde2c1de8ed1a7eb5",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -4317,7 +4497,23 @@
       "source": ".aikido/hard_points/system/task-store/module-link.mjs",
       "target": ".aikido/hard_points/system/task-store/module-link.mjs",
       "packagePath": "payload/.aikido/hard_points/system/task-store/module-link.mjs",
-      "sha256": "f62b732585597ba1b3c06139a7d31791f25d6b3ddf83f0164fba62c60d48d719",
+      "sha256": "0d213d8688dc3fd3444ff0794248316ac3648ee90eca16d5cc2c097b4b9e80ec",
+      "origin": "payload",
+      "policy": "three-way"
+    },
+    {
+      "source": ".aikido/hard_points/system/task-store/move.mjs",
+      "target": ".aikido/hard_points/system/task-store/move.mjs",
+      "packagePath": "payload/.aikido/hard_points/system/task-store/move.mjs",
+      "sha256": "31b0d4c4c4dc7bb66e189a3732c62d3160d5594cfde75a6e253c2f887a24e225",
+      "origin": "payload",
+      "policy": "three-way"
+    },
+    {
+      "source": ".aikido/hard_points/system/task-store/parallel-plan.mjs",
+      "target": ".aikido/hard_points/system/task-store/parallel-plan.mjs",
+      "packagePath": "payload/.aikido/hard_points/system/task-store/parallel-plan.mjs",
+      "sha256": "57a5fab239bcbb572ecd8c30f2044eb8ff57e04a7dbbc3008a5a9dff799574b3",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -4342,10 +4538,38 @@
       "policy": "three-way"
     },
     {
+      "modes": [
+        "STANDARD",
+        "UNSET"
+      ],
+      "source": ".aikido/hard_points/system/task-store/references/task-launch.schema.json",
+      "target": ".aikido/hard_points/system/task-store/references/task-launch.schema.json",
+      "packagePath": "payload/.aikido/hard_points/system/task-store/references/task-launch.schema.json",
+      "sha256": "5f38470e7e3d6074a587b719b7ab1a17d6a86d59ee6379c2f66e39f985412d27",
+      "origin": "payload",
+      "policy": "three-way"
+    },
+    {
+      "source": ".aikido/hard_points/system/task-store/sync.mjs",
+      "target": ".aikido/hard_points/system/task-store/sync.mjs",
+      "packagePath": "payload/.aikido/hard_points/system/task-store/sync.mjs",
+      "sha256": "f195b9bad52a203a29857f751965c8fd8bebbbccfc6542ee3514f577ebf8297d",
+      "origin": "payload",
+      "policy": "three-way"
+    },
+    {
       "source": ".aikido/hard_points/system/task-store/task-store.md",
       "target": ".aikido/hard_points/system/task-store/task-store.md",
       "packagePath": "payload/.aikido/hard_points/system/task-store/task-store.md",
-      "sha256": "91d105abb4242324d0afa8dfca42932bf2b6928f7922b8d7dde251fb518dbec3",
+      "sha256": "4c44af8566ca3090a6a49ae3b360c65293ba3eab189ea0b4ca7f92938a7fb97f",
+      "origin": "payload",
+      "policy": "three-way"
+    },
+    {
+      "source": ".aikido/hard_points/system/task-store/task-transfer.mjs",
+      "target": ".aikido/hard_points/system/task-store/task-transfer.mjs",
+      "packagePath": "payload/.aikido/hard_points/system/task-store/task-transfer.mjs",
+      "sha256": "89aabd0643af42de1f866c3c1eedcc6082ecc75caeba1b58a7a39403813b1e28",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -4369,7 +4593,7 @@
       "source": ".aikido/hard_points/system/task-store/workflow.mjs",
       "target": ".aikido/hard_points/system/task-store/workflow.mjs",
       "packagePath": "payload/.aikido/hard_points/system/task-store/workflow.mjs",
-      "sha256": "feb73a6bc54f1cd579629b9f27a9ff7b45c5402216d4339d78794674824a8edf",
+      "sha256": "363bb4415e5b614f5856c56c1f2bace76d9fefbf8d6fbbc79708dc1ea9a6bdf3",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -4377,7 +4601,7 @@
       "source": ".aikido/hard_points/system/web/SKILL.md",
       "target": ".aikido/hard_points/system/web/SKILL.md",
       "packagePath": "payload/.aikido/hard_points/system/web/SKILL.md",
-      "sha256": "8ccb469a80c04a76b26de530115284a0df20b49acf3906b73a9813c0b222d9c7",
+      "sha256": "aa1a25b873b8ee2d628095c4e00c06372175ba2fa7678dd82a7d275d5885161d",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -4393,7 +4617,7 @@
       "source": ".aikido/hard_points/system/web/install-aikido.md",
       "target": ".aikido/hard_points/system/web/install-aikido.md",
       "packagePath": "payload/.aikido/hard_points/system/web/install-aikido.md",
-      "sha256": "f356af244fa63f3217fffe913daa1a75e900f470c5246aa33494cc60bf5434e9",
+      "sha256": "39fb12c3d1c3debeec45eaf51ff823bbe85f69f676cee251dfc2914f4ef8007f",
       "origin": "payload",
       "policy": "three-way"
     },

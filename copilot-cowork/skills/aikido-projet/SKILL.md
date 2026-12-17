@@ -6,7 +6,7 @@ metadata:
   category: productivity
   icon: BookOpen
   plugin: aikido
-  source: "AI-KIDO 1.6.0 commands init-aikido, init-glossaire, init-raci-aikido, learn, check-truth, analyse-project, analyse-aikido, show-plan, aikido-plan-task"
+  source: "AI-KIDO 1.6.3 commands init-aikido, init-glossaire, init-raci-aikido, learn, check-truth, analyse-project, analyse-aikido, show-plan, aikido-plan-task"
 ---
 
 # aikido-projet

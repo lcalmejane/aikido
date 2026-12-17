@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "name": "aikido",
-  "version": "1.6.0",
+  "version": "1.6.3",
   "host": "copilot-cowork",
   "description": "AI-KIDO Memory Bank method as grouped Skills.",
   "license": "MIT",
@@ -47,6 +47,17 @@
       "name": "aikido-deps",
       "path": "skills/aikido-deps",
       "files": 5,
+      "packed": false,
+      "tools": [
+        "file-read",
+        "file-write",
+        "run-script"
+      ]
+    },
+    {
+      "name": "aikido-integration",
+      "path": "skills/aikido-integration",
+      "files": 6,
       "packed": false,
       "tools": [
         "file-read",
@@ -143,8 +154,8 @@
     {
       "name": "aikido-task-store",
       "path": "skills/aikido-task-store",
-      "files": 15,
-      "packed": false,
+      "files": 4,
+      "packed": true,
       "tools": [
         "file-read",
         "file-write",

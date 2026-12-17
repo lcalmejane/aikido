@@ -6,7 +6,7 @@ metadata:
   category: productivity
   icon: Folder
   plugin: aikido
-  source: "AI-KIDO 1.6.0 system skill structure; commands reindex-projet, clean-index"
+  source: "AI-KIDO 1.6.3 system skill structure; commands reindex-projet, clean-index"
 ---
 
 > **Packed Skill.** This host limits the files of a Skill, so the files referenced below are packed in `runtime.mjs`. First run `node <this-skill-folder>/runtime.mjs extract <work-dir>` (a writable folder outside this Skill), then resolve every relative path from `<work-dir>`.
@@ -20,7 +20,7 @@ It ensures compliance with naming conventions, the tree depth defined in the har
 ## Metadata
 ```yaml
 name: "Structure"
-version: "1.6.0"
+version: "1.6.3"
 author: "AI-KIDO Team"
 category: "System – Structure Management"
 metadata_tokens: 102

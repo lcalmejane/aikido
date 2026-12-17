@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import {
-  activation, deriveCatalog, evaluate, findSourceRow, nextBatch, parsePriceSource, parseResult,
+  activation, evaluate, nextBatch, parseResult,
   selectRoute, validateRequest, validateResult
 } from './runtime.mjs';
 
@@ -33,22 +33,9 @@ test('explicit file input matches stdin and rejects incomplete flags', t => {
   assert.equal(invalid.status, 1);
   assert.match(invalid.stderr, /Usage:/);
 });
-const task = () => ({
-  class: 'analysis', input_tokens: 1000, output_tokens: 500, context_tokens: 1500
-});
-const model = (name, options = {}) => ({
-  model: name, connection: 'copilot', authorized: true, quality: 2,
-  context_tokens: 32000, input_per_million: 1, output_per_million: 2,
-  stats: { analysis: { samples: 20, passed: 19, latency_ms: 100 } },
-  ...options
-});
-const routing = rows => {
-  const config = structuredClone(policy);
-  config.routing.models = rows;
-  const capabilities = snapshot();
-  capabilities.available_routes = rows.map(({ model, connection }) => ({ model, connection }));
-  return [capabilities, config];
-};
+const task = (options = {}) => ({ class: 'analysis', complexity: 'medium', context_tokens: 1500, ...options });
+const model = (name, options = {}) => ({ model: name, connection: 'copilot', complexity: 'medium', context_tokens: 32000, ...options });
+const routing = rows => [{ ...snapshot(), available_routes: rows }, structuredClone(policy)];
 
 for (const host of policy.activation.lead_hosts) {
   test(`lead on ${host} without general coordinator`, () => {
@@ -120,7 +107,7 @@ test('a native host still gets routing and request validation', () => {
 });
 test('Cowork never substitutes a cheaper model for an explicitly requested route', () => {
   const [capabilities, config] = routing([
-    model('requested'), model('cheaper', { input_per_million: 0.1, output_per_million: 0.1 })
+    model('requested'), model('cheaper', { complexity: 'low' })
   ]);
   const base = { ...capabilities, host: 'copilot-cowork', task: task() };
   for (const patch of [{}, { user_requested_model: true }]) {
@@ -147,113 +134,62 @@ test('operator policy decides which hosts lead; native hosts always collaborate'
   config.activation.lead_hosts = [];
   assert.equal(activation(snapshot(), config).coordination, 'direct');
 });
-test('empty real-world catalog blocks automatic selection', () => {
-  assert.deepEqual(selectRoute(snapshot(), task()),
-    { status: 'blocked', reason: 'no_eligible_route' });
+test('no route blocks automatic selection', () => {
+  assert.deepEqual(selectRoute(snapshot(), task()), { status: 'blocked', reason: 'no_eligible_route', required: 'medium' });
 });
-test('unsupported selection explicitly inherits without inventing a model or price', () => {
+test('unsupported selection explicitly inherits without inventing a model', () => {
   const result = selectRoute({ ...snapshot(), can_select_model: false }, task());
   assert.equal(result.status, 'selection_unsupported');
   assert.equal(result.model, null);
-  assert.equal(result.estimated_cost, null);
 });
-test('cheapest eligible route wins and exact estimated cost is returned', () => {
-  const [capabilities, config] = routing([
-    model('expensive'), model('cheap', { input_per_million: 0.2, output_per_million: 0.8 })
-  ]);
-  const result = evaluate({ ...capabilities, task: task() }, config);
-  assert.equal(result.status, 'active');
-  assert.equal(result.route.model, 'cheap');
-  assert.equal(result.route.estimated_cost, 0.0006);
-  assert.equal(result.route.currency, 'USD');
+test('the lowest level that matches the task wins; preference order breaks ties', () => {
+  const [capabilities] = routing([model('big', { complexity: 'high' }), model('mid-b'), model('mid-a'), model('small', { complexity: 'low' })]);
+  const result = selectRoute(capabilities, task());
+  assert.equal(result.model, 'mid-b');
+  assert.equal(result.complexity, 'medium');
+  assert.equal(result.reason, 'lowest_matching_level');
+  assert.equal(selectRoute(capabilities, task({ complexity: 'low' })).model, 'small');
+  assert.equal(selectRoute(capabilities, task({ complexity: 'high' })).model, 'big');
 });
-test('ineligible cheap routes cannot displace an eligible one', () => {
-  const rows = [
-    model('good'),
-    model('unauthorized', { authorized: false, input_per_million: 0 }),
-    model('weak', { quality: 1, input_per_million: 0 }),
-    model('small', { context_tokens: 1999, input_per_million: 0 }),
-    model('insufficient-samples', {
-      stats: { analysis: { samples: 19, passed: 19, latency_ms: 1 } }
-    }),
-    model('unreliable', {
-      stats: { analysis: { samples: 20, passed: 18, latency_ms: 1 } }
-    }),
-    model('unavailable', { input_per_million: 0 }),
-    model('no-class-statistics', { stats: {} })
-  ];
-  const [capabilities, config] = routing(rows);
-  capabilities.available_routes = capabilities.available_routes.filter(r => r.model !== 'unavailable');
-  assert.equal(selectRoute(capabilities, task(), config).model, 'good');
+test('an auto route lets the router decide: for auto tasks first, otherwise only as last resort', () => {
+  const [capabilities] = routing([model('router', { complexity: 'auto' }), model('small', { complexity: 'low' })]);
+  assert.equal(selectRoute(capabilities, task({ complexity: 'auto' })).model, 'router');
+  assert.equal(selectRoute(capabilities, task({ complexity: 'low' })).model, 'small');
+  const fallback = selectRoute(capabilities, task({ complexity: 'high' }));
+  assert.equal(fallback.model, 'router');
+  assert.equal(fallback.reason, 'router_decides');
 });
-test('context capacity includes expected output and cannot underreport input', () => {
-  const [capabilities, config] = routing([model('exact', { context_tokens: 2000 })]);
-  assert.equal(selectRoute(capabilities, task(), config).status, 'selected');
-  assert.equal(selectRoute(capabilities, { ...task(), output_tokens: 501 }, config).status, 'blocked');
-  assert.equal(selectRoute(capabilities, { ...task(), input_tokens: 2000 }, config).status, 'blocked');
+test('each failed attempt climbs one level, never down', () => {
+  const [capabilities] = routing([model('small', { complexity: 'low' }), model('mid'), model('big', { complexity: 'high' })]);
+  assert.equal(selectRoute(capabilities, task({ complexity: 'low', attempt: 1 })).model, 'mid');
+  assert.equal(selectRoute(capabilities, task({ complexity: 'low', attempt: 5 })).model, 'big');
 });
-test('explicit quality can raise but not lower policy requirements', () => {
-  const [capabilities, config] = routing([model('normal')]);
-  assert.equal(selectRoute(capabilities, { ...task(), min_quality: 3 }, config).status, 'blocked');
-  config.routing.models[0].quality = 1;
-  assert.equal(selectRoute(capabilities, { ...task(), min_quality: 1 }, config).status, 'blocked');
+test('a measured level below the success rate is skipped after min_samples; fewer samples keep it', () => {
+  const [capabilities] = routing([model('flaky', { stats: { medium: { samples: 20, passed: 10 } } }), model('steady', { complexity: 'high' })]);
+  assert.equal(selectRoute(capabilities, task()).model, 'steady');
+  const [young] = routing([model('flaky', { stats: { medium: { samples: 3, passed: 0 } } }), model('steady', { complexity: 'high' })]);
+  assert.equal(selectRoute(young, task()).model, 'flaky');
+});
+test('context capacity and authorization filter routes', () => {
+  const [capabilities] = routing([model('short', { context_tokens: 1000 }), model('denied', { authorized: false }), model('ok')]);
+  assert.equal(selectRoute(capabilities, task()).model, 'ok');
 });
 test('explicit model/connection is honored or blocked, never substituted', () => {
-  const [capabilities, config] = routing([model('cheap'), model('chosen', { input_per_million: 5 })]);
-  capabilities.required_route = { model: 'chosen', connection: 'copilot' };
-  assert.equal(selectRoute(capabilities, task(), config).model, 'chosen');
-  capabilities.required_route.connection = 'unavailable';
-  assert.equal(selectRoute(capabilities, task(), config).status, 'blocked');
+  const [capabilities] = routing([model('a'), model('b', { complexity: 'low' })]);
+  assert.equal(selectRoute({ ...capabilities, required_route: { model: 'a', connection: 'copilot' } }, task({ complexity: 'low' })).model, 'a');
+  assert.equal(selectRoute({ ...capabilities, required_route: { model: 'z', connection: 'copilot' } }, task()).status, 'blocked');
 });
 test('a route carries the host mode that applies it (Roo: model bound to a mode via its API profile)', () => {
-  const [capabilities, config] = routing([
-    model('cheap-model', { connection: 'roo-profile-cheap' }),
-    model('strong-model', { connection: 'roo-profile-strong', quality: 4, input_per_million: 9 })
-  ]);
-  capabilities.available_routes = [
-    { model: 'cheap-model', connection: 'roo-profile-cheap', mode: 'aikido-cheap' },
-    { model: 'strong-model', connection: 'roo-profile-strong', mode: 'aikido-strong' }
-  ];
-  const cheap = selectRoute(capabilities, task(), config);
-  assert.equal(cheap.model, 'cheap-model');
-  assert.equal(cheap.mode, 'aikido-cheap');
-  const strong = selectRoute(capabilities, { ...task(), min_quality: 4 }, config);
-  assert.equal(strong.model, 'strong-model');
-  assert.equal(strong.mode, 'aikido-strong');
-  // Without a mode the route stays valid and carries no mode key.
-  capabilities.available_routes = [{ model: 'cheap-model', connection: 'roo-profile-cheap' }];
-  assert.equal('mode' in selectRoute(capabilities, task(), config), false);
-  // A malformed mode is an explicit error, never silently ignored.
-  capabilities.available_routes = [{ model: 'cheap-model', connection: 'roo-profile-cheap', mode: '' }];
-  assert.throws(() => selectRoute(capabilities, task(), config), /mode/);
+  const [capabilities] = routing([model('a', { mode: 'code' })]);
+  assert.equal(selectRoute(capabilities, task()).mode, 'code');
+  assert.throws(() => selectRoute(routing([model('a', { mode: ' ' })])[0], task()), /mode/);
 });
-test('statistics are scoped to each model/connection pair', () => {
-  const [capabilities, config] = routing([
-    model('same-model'),
-    model('same-model', { connection: 'other', stats: {} })
-  ]);
-  assert.equal(selectRoute(capabilities, task(), config).connection, 'copilot');
-});
-test('cost ties use latency then deterministic route IDs', () => {
-  const [capabilities, config] = routing([
-    model('z'), model('a'), model('slow', {
-      stats: { analysis: { samples: 20, passed: 19, latency_ms: 200 } }
-    })
-  ]);
-  assert.equal(selectRoute(capabilities, task(), config).model, 'a');
-});
-test('invalid inputs, measurements and duplicate routes raise explicit errors', () => {
-  const [capabilities, config] = routing([model('normal')]);
-  for (const patch of [{ class: 'unknown' }, { input_tokens: -1 },
-    { output_tokens: 1.5 }, { context_tokens: null }]) {
-    assert.throws(() => selectRoute(capabilities, { ...task(), ...patch }, config));
-  }
-  config.routing.models[0].stats.analysis.passed = 21;
-  assert.throws(() => selectRoute(capabilities, task(), config), /exceed/);
-  config.routing.models[0] = model('normal', { input_per_million: -1 });
-  assert.throws(() => selectRoute(capabilities, task(), config), /finite/);
-  config.routing.models = [model('normal'), model('normal')];
-  assert.throws(() => selectRoute(capabilities, task(), config), /Duplicate/);
+test('invalid levels, measurements and duplicate routes raise explicit errors', () => {
+  assert.throws(() => selectRoute(snapshot(), task({ class: 'nope' })), /Unknown task class/);
+  assert.throws(() => selectRoute(snapshot(), task({ complexity: 'huge' })), /Unknown complexity/);
+  assert.throws(() => selectRoute(routing([model('a', { complexity: 'xl' })])[0], task()), /route complexity/);
+  assert.throws(() => selectRoute(routing([model('a'), model('a')])[0], task()), /Duplicate/);
+  assert.throws(() => selectRoute(routing([model('a', { stats: { medium: { samples: 1, passed: 2 } } })])[0], task()), /passed cannot exceed/);
 });
 test('CLI emits one actionable JSON object or a nonzero explicit JSON error', () => {
   const script = new URL('./runtime.mjs', import.meta.url);
@@ -573,122 +509,6 @@ test('persona documents never describe an inactive refusal', () => {
     assert.doesNotMatch(text, /"status":"inactive"/, file);
     assert.doesNotMatch(text, /Inactive (Native Host|Claude Code) Wrapper/, file);
   }
-});
-const sourceRows = () => parsePriceSource(readFileSync(
-  new URL('./sources/llm-pricing-5143-2026-10-09.json', import.meta.url), 'utf8'));
-const discovered = (model, extra = {}) => ({
-  model, connection: 'copilot', authorized: true, context_tokens: 200000, ...extra
-});
-test('the JSON price source parses and stays a volatile reference', () => {
-  const rows = sourceRows();
-  assert.equal(rows.length, 30);
-  assert.deepEqual(rows.find(row => row.name === 'GPT-6 Luna'),
-    { name: 'GPT-6 Luna', tokens: ['gpt', '6', 'luna'], score: 58, input_per_million: 0.1, output_per_million: 0.5 });
-  const source = policy.routing.price_sources[0];
-  assert.equal(source.volatile, true);
-  assert.ok(source.max_age_days > 0);
-  assert.throws(() => parsePriceSource({ models: [{ name: 'A', score: 1 }] }), /invalid input_per_million/);
-  assert.throws(() => parsePriceSource('{"models":[{"name":"A","score":1,"input_per_million":"x","output_per_million":2}]}'), /invalid input_per_million/);
-  assert.throws(() => parsePriceSource({}), /models array/);
-});
-test('discovered model IDs are matched to source rows without borrowing a neighbour price', () => {
-  const rows = sourceRows();
-  const match = id => findSourceRow(id, rows);
-  assert.equal(match('anthropic/claude-sonnet-5.5').row.name, 'Claude Sonnet 5.5');
-  assert.equal(match('claude-sonnet-5.5-20261001').row.name, 'Claude Sonnet 5.5');
-  assert.equal(match('claude-opus-5.5').row.name, 'Claude Opus 5.5');
-  assert.equal(match('claude-opus-5').row.name, 'Claude Opus 5');
-  assert.equal(match('gpt-6.1-sol').row.name, 'GPT-6.1 Sol');
-  assert.equal(match('GPT-6 Sol').row.name, 'GPT-6 Sol');
-  assert.equal(match('Qwen3.8 Max (0902)').row.name, 'Qwen3.8 Max (0902)');
-  assert.equal(match('qwen3.8-max').row.name, 'Qwen3.8 Max');
-  assert.deepEqual(match('gemini-3.8-flash-lite'), { row: null, reason: 'not_in_source' });
-  assert.deepEqual(match('totally-unknown-model'), { row: null, reason: 'not_in_source' });
-});
-test('deriveCatalog prices only discovered models, flags estimates and reports the rest', () => {
-  const result = deriveCatalog([
-    discovered('claude-sonnet-5.5'), discovered('gpt-6-luna'), discovered('mystery-model'),
-    discovered('gemini-3.8-flash-lite'), discovered('gpt-6-sol', { context_tokens: 0 })
-  ], sourceRows(), policy, new Date('2026-10-10T00:00:00Z'));
-  const byName = Object.fromEntries(result.models.map(row => [row.model, row]));
-  assert.deepEqual(Object.keys(byName), ['claude-sonnet-5.5', 'gpt-6-luna']);
-  assert.equal(byName['claude-sonnet-5.5'].quality, 4);
-  assert.equal(byName['gpt-6-luna'].quality, 3);
-  assert.equal(byName['gpt-6-luna'].estimate, true);
-  assert.deepEqual(byName['gpt-6-luna'].stats, {});
-  assert.deepEqual(result.unmatched.map(item => item.reason),
-    ['not_in_source', 'not_in_source', 'context_tokens_unknown']);
-  assert.equal(result.source.volatile, true);
-  assert.equal(result.source.stale, false);
-  assert.equal(deriveCatalog([], sourceRows(), policy, new Date('2027-01-01T00:00:00Z')).source.stale, true);
-  assert.throws(() => deriveCatalog([discovered('a'), discovered('a')], sourceRows()), /Duplicate/);
-});
-test('a model deduced by the agent maps to a named source row, never to an invented one', () => {
-  const result = deriveCatalog([
-    discovered('vendor-sonnet-next', { source_name: 'claude sonnet 5.5' }),
-    discovered('vendor-other', { source_name: 'Imaginary Model 9' })
-  ], sourceRows(), policy);
-  assert.equal(result.models.length, 1);
-  assert.equal(result.models[0].source.match, 'deduced');
-  assert.equal(result.models[0].input_per_million, 2);
-  assert.deepEqual(result.unmatched.map(item => item.reason), ['source_name_unknown']);
-});
-test('evaluate routes among models discovered in the context using the volatile price source', () => {
-  const base = { ...snapshot(), can_select_model: true, now: '2026-10-10T00:00:00Z',
-    discovered_models: [
-      discovered('claude-sonnet-5.5', { mode: 'aikido-strong' }),
-      discovered('gpt-6-luna', { mode: 'aikido-cheap' }),
-      discovered('mystery-model'), discovered('claude-opus-5.5', { authorized: false })
-    ] };
-  const cheap = evaluate({ ...base, task: task() });
-  assert.equal(cheap.route.status, 'selected');
-  assert.equal(cheap.route.model, 'gpt-6-luna');
-  assert.equal(cheap.route.mode, 'aikido-cheap');
-  assert.equal(cheap.route.basis, 'unmeasured_source_estimate');
-  assert.equal(cheap.route.latency_ms, null);
-  assert.equal(cheap.route.estimated_cost, (1000 * 0.1 + 500 * 0.5) / 1_000_000);
-  const strong = evaluate({ ...base, task: { ...task(), min_quality: 4 } });
-  assert.equal(strong.route.model, 'claude-sonnet-5.5');
-  assert.equal(strong.route.mode, 'aikido-strong');
-  assert.deepEqual(strong.price_catalog.unmatched.map(item => item.model), ['mystery-model']);
-  assert.equal(strong.price_catalog.matched.length, 3);
-  // The unauthorized discovered model is priced but can never be routed to.
-  const opus = evaluate({ ...base, task: { ...task(), min_quality: 4 },
-    discovered_models: [discovered('claude-opus-5.5', { authorized: false })] });
-  assert.deepEqual(opus.route, { status: 'blocked', reason: 'no_eligible_route' });
-});
-test('cold start is bounded: no critical class, no estimate without source, failures stop it', () => {
-  const [capabilities, config] = routing([
-    model('est', { estimate: true, stats: {} }), model('plain', { stats: {} })
-  ]);
-  assert.equal(selectRoute(capabilities, task(), config).model, 'est');
-  assert.equal(selectRoute(capabilities, task(), config).basis, 'unmeasured_source_estimate');
-  // A measured row without statistics is never eligible, cold start or not.
-  config.routing.models = [model('plain', { stats: {} })];
-  assert.equal(selectRoute(capabilities, task(), config).status, 'blocked');
-  // Critical work never runs on an unmeasured estimate.
-  const [crit, critConfig] = routing([model('est', { estimate: true, stats: {}, quality: 4 })]);
-  assert.equal(selectRoute(crit, { ...task(), class: 'critical' }, critConfig).status, 'blocked');
-  // A few observed failures disqualify the estimate before it reaches min_samples.
-  const [fail, failConfig] = routing([model('est', {
-    estimate: true, stats: { analysis: { samples: 5, passed: 3, latency_ms: 100 } } })]);
-  assert.equal(selectRoute(fail, task(), failConfig).status, 'blocked');
-  // Enough measurements: the row is judged like any measured row, without the cold-start flag.
-  const [ok, okConfig] = routing([model('est', { estimate: true })]);
-  assert.equal(selectRoute(ok, task(), okConfig).basis, undefined);
-  // Cold start disabled by the operator: estimates need measurements again.
-  config.routing.models = [model('est', { estimate: true, stats: {} })];
-  config.routing.cold_start = { enabled: false };
-  assert.equal(selectRoute(capabilities, task(), config).status, 'blocked');
-});
-test('a measured catalog row wins over the derived estimate for the same route', () => {
-  const measured = { ...policy, routing: { ...policy.routing, models: [
-    model('claude-sonnet-5.5', { input_per_million: 7, output_per_million: 9, quality: 4 })
-  ] } };
-  const result = evaluate({ ...snapshot(), can_select_model: true, now: '2026-10-10T00:00:00Z',
-    discovered_models: [discovered('claude-sonnet-5.5')], task: { ...task(), min_quality: 4 } }, measured);
-  assert.equal(result.route.estimated_cost, (1000 * 7 + 500 * 9) / 1_000_000);
-  assert.equal(result.route.basis, undefined);
 });
 test('Copilot wrapper retains host-enabled default Tools including MCP', () => {
   const wrapper = readFileSync(new URL('../../../../.github/agents/agent-aikido-orchestrator.agent.md',

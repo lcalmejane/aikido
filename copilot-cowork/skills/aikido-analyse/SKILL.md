@@ -6,7 +6,7 @@ metadata:
   category: analysis
   icon: Brain
   plugin: aikido
-  source: "AI-KIDO 1.6.0 system skill analyse; commands create-analyse-plan, validate-analyse-plan"
+  source: "AI-KIDO 1.6.3 system skill analyse; commands create-analyse-plan, validate-analyse-plan"
 ---
 
 # Analyse – AI-KIDO Internal Skill
@@ -17,7 +17,7 @@ It lets the agent interpret, summarize, and extract relevant information from va
 
 ## Metadata
 - **Name**: analyse
-- **Version**: 1.6.0
+- **Version**: 1.6.3
 - **Author**: AI-KIDO Team
 - **Category**: analysis / comprehension
 - **Metadata tokens**: ~100 (loaded on each invocation)

@@ -6,7 +6,7 @@ metadata:
   category: analysis
   icon: Box
   plugin: aikido
-  source: "AI-KIDO 1.6.0 system skill aikido-atx"
+  source: "AI-KIDO 1.6.3 system skill aikido-atx"
 ---
 
 # AI-KIDO for AWS Transform custom (atx)

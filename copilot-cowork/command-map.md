@@ -9,6 +9,7 @@ Generated from `distribution/bundles.json`. The user asks in plain words; the Sk
 | aikido-delete-task | aikido-tasks | Permanently delete a finished, cancelled or archived private task. Do NOT use for running or waiting tasks (stop them first) or editing card files. |
 | aikido-deps-check | aikido-deps | Report outdated or nonexistent dependency versions in any project. Do NOT use for editing manifests or installing updates; the check only reports. |
 | aikido-import-plan | aikido-task-store | Import an existing AI-KIDO analysis or code-search plan into the private Task Store without changing its source. Do NOT use for free-form notes or creating a new plan from scratch. |
+| aikido-integrate | aikido-integration | Integrate task branches into the project, cleanly and in the right order, resolving conflicts through explicit choices. Do NOT use for pushing or for branches that are not task branches. |
 | aikido-launch-task | aikido-tasks | Launch an explicitly requested private task through a verified authenticated host action. Do NOT use for creating a plan, scheduling for later or resuming a waiting task. |
 | aikido-plan-task | aikido-projet | Create and instantiate a private task plan against a versioned workflow. Do NOT use for launching, scheduling or importing an existing analysis or search plan. |
 | aikido-resume-task | aikido-tasks | Resume a waiting task with a revision-checked state change. Do NOT use for starting a new task, retrying unknown effects blindly or bypassing a rejection acknowledgement. |

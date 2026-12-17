@@ -1,0 +1,796 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ai-hub/2",
+  "title": "AI-KIDO AI Hub capability descriptor, version 2 (capability families)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "id",
+    "kind",
+    "contracts",
+    "capabilities",
+    "limits",
+    "tools",
+    "scope",
+    "families"
+  ],
+  "properties": {
+    "version": {
+      "const": 2
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "enum": [
+        "core",
+        "local",
+        "external"
+      ]
+    },
+    "contracts": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "contains": {
+        "const": "ai-hub/2"
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pool",
+        "state",
+        "retain",
+        "reset",
+        "peerMessaging",
+        "parallel",
+        "cancellation",
+        "persistence"
+      ],
+      "properties": {
+        "pool": {
+          "type": "boolean"
+        },
+        "state": {
+          "type": "boolean"
+        },
+        "retain": {
+          "type": "boolean"
+        },
+        "reset": {
+          "type": "boolean"
+        },
+        "peerMessaging": {
+          "type": "boolean"
+        },
+        "parallel": {
+          "type": "boolean"
+        },
+        "cancellation": {
+          "type": "boolean"
+        },
+        "persistence": {
+          "type": "boolean"
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "maxWorkers",
+        "maxParallel"
+      ],
+      "properties": {
+        "maxWorkers": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "maxParallel": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      }
+    },
+    "tools": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "projectId"
+      ],
+      "properties": {
+        "projectId": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "families": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "models",
+        "routing",
+        "agents",
+        "tools",
+        "storage",
+        "publication",
+        "governance",
+        "observability"
+      ],
+      "properties": {
+        "models": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "state"
+            ],
+            "properties": {
+              "id": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "chat",
+                      "reasoning",
+                      "tools",
+                      "structured-output",
+                      "embeddings",
+                      "rerank",
+                      "image-gen",
+                      "image-in",
+                      "video-gen",
+                      "video-in",
+                      "speech-to-text",
+                      "text-to-speech",
+                      "realtime"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^x-[a-z0-9][a-z0-9-]{0,62}$"
+                  }
+                ]
+              },
+              "state": {
+                "enum": [
+                  "declared",
+                  "verified",
+                  "degraded",
+                  "unavailable",
+                  "unknown"
+                ]
+              },
+              "checkedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "method": {
+                "type": "string",
+                "minLength": 1
+              },
+              "detail": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "limits": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "state": {
+                      "enum": [
+                        "verified",
+                        "degraded"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "checkedAt",
+                    "method"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "routing": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "state"
+            ],
+            "properties": {
+              "id": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "fallback",
+                      "strategy",
+                      "cache",
+                      "compression"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^x-[a-z0-9][a-z0-9-]{0,62}$"
+                  }
+                ]
+              },
+              "state": {
+                "enum": [
+                  "declared",
+                  "verified",
+                  "degraded",
+                  "unavailable",
+                  "unknown"
+                ]
+              },
+              "checkedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "method": {
+                "type": "string",
+                "minLength": 1
+              },
+              "detail": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "limits": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "state": {
+                      "enum": [
+                        "verified",
+                        "degraded"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "checkedAt",
+                    "method"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "agents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "state"
+            ],
+            "properties": {
+              "id": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "custom-agents",
+                      "workflows",
+                      "background",
+                      "sandbox",
+                      "browser",
+                      "browser-tests",
+                      "parallel",
+                      "cancellation",
+                      "a2a"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^x-[a-z0-9][a-z0-9-]{0,62}$"
+                  }
+                ]
+              },
+              "state": {
+                "enum": [
+                  "declared",
+                  "verified",
+                  "degraded",
+                  "unavailable",
+                  "unknown"
+                ]
+              },
+              "checkedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "method": {
+                "type": "string",
+                "minLength": 1
+              },
+              "detail": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "limits": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "state": {
+                      "enum": [
+                        "verified",
+                        "degraded"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "checkedAt",
+                    "method"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "tools": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "state"
+            ],
+            "properties": {
+              "id": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "mcp-client",
+                      "mcp-server",
+                      "mcp-oauth",
+                      "native-git",
+                      "native-files",
+                      "native-shell"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^x-[a-z0-9][a-z0-9-]{0,62}$"
+                  }
+                ]
+              },
+              "state": {
+                "enum": [
+                  "declared",
+                  "verified",
+                  "degraded",
+                  "unavailable",
+                  "unknown"
+                ]
+              },
+              "checkedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "method": {
+                "type": "string",
+                "minLength": 1
+              },
+              "detail": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "limits": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "state": {
+                      "enum": [
+                        "verified",
+                        "degraded"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "checkedAt",
+                    "method"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "storage": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "state"
+            ],
+            "properties": {
+              "id": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "project-files",
+                      "git",
+                      "artifacts",
+                      "vector-memory",
+                      "retention",
+                      "residency"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^x-[a-z0-9][a-z0-9-]{0,62}$"
+                  }
+                ]
+              },
+              "state": {
+                "enum": [
+                  "declared",
+                  "verified",
+                  "degraded",
+                  "unavailable",
+                  "unknown"
+                ]
+              },
+              "checkedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "method": {
+                "type": "string",
+                "minLength": 1
+              },
+              "detail": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "limits": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "state": {
+                      "enum": [
+                        "verified",
+                        "degraded"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "checkedAt",
+                    "method"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "publication": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "state"
+            ],
+            "properties": {
+              "id": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "agents",
+                      "skills",
+                      "commands",
+                      "workflows",
+                      "mcp",
+                      "context-files"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^x-[a-z0-9][a-z0-9-]{0,62}$"
+                  }
+                ]
+              },
+              "state": {
+                "enum": [
+                  "declared",
+                  "verified",
+                  "degraded",
+                  "unavailable",
+                  "unknown"
+                ]
+              },
+              "checkedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "method": {
+                "type": "string",
+                "minLength": 1
+              },
+              "detail": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "limits": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "formats": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "scope": {
+                "enum": [
+                  "project",
+                  "group",
+                  "organization"
+                ]
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "state": {
+                      "enum": [
+                        "verified",
+                        "degraded"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "checkedAt",
+                    "method"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "governance": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "state"
+            ],
+            "properties": {
+              "id": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "sso",
+                      "project-token",
+                      "permissions",
+                      "approvals",
+                      "budgets",
+                      "audit",
+                      "zdr"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^x-[a-z0-9][a-z0-9-]{0,62}$"
+                  }
+                ]
+              },
+              "state": {
+                "enum": [
+                  "declared",
+                  "verified",
+                  "degraded",
+                  "unavailable",
+                  "unknown"
+                ]
+              },
+              "checkedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "method": {
+                "type": "string",
+                "minLength": 1
+              },
+              "detail": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "limits": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "state": {
+                      "enum": [
+                        "verified",
+                        "degraded"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "checkedAt",
+                    "method"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "observability": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "state"
+            ],
+            "properties": {
+              "id": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "usage",
+                      "cost",
+                      "traces",
+                      "action-log"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^x-[a-z0-9][a-z0-9-]{0,62}$"
+                  }
+                ]
+              },
+              "state": {
+                "enum": [
+                  "declared",
+                  "verified",
+                  "degraded",
+                  "unavailable",
+                  "unknown"
+                ]
+              },
+              "checkedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "method": {
+                "type": "string",
+                "minLength": 1
+              },
+              "detail": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "limits": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "state": {
+                      "enum": [
+                        "verified",
+                        "degraded"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "checkedAt",
+                    "method"
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

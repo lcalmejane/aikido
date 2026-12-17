@@ -6,8 +6,10 @@ metadata:
   category: productivity
   icon: Database
   plugin: aikido
-  source: "AI-KIDO 1.6.0 system skill task-store; commands aikido-import-plan"
+  source: "AI-KIDO 1.6.3 system skill task-store; commands aikido-import-plan"
 ---
+
+> **Packed Skill.** This host limits the files of a Skill, so the files referenced below are packed in `runtime.mjs`. First run `node <this-skill-folder>/runtime.mjs extract <work-dir>` (a writable folder outside this Skill), then resolve every relative path from `<work-dir>`.
 
 # AI-KIDO Task Store
 

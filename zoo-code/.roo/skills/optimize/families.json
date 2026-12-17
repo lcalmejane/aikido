@@ -20,7 +20,7 @@
       "agent-agent-aikido-bank-populate", "agent-agent-aikido-doc-header", "agent-agent-aikido-raci-delegator",
       "agent-agent-aikido-fusion", "agent-agent-aikido-balancer", "agent-agent-aikido-maj-md-index",
       "agent-agent-aikido-projet-index", "agent-agent-aikido-refactoring", "agent-agent-aikido-update-controller",
-      "agent-agent-aikido-orchestrator", "skill-refactoring", "skill-orchestrator"
+      "agent-agent-aikido-orchestrator", "skill-refactoring", "skill-orchestrator", "skill-integration"
     ],
     "project-commands": [
       "command-init-aikido", "command-maj-aikido", "command-analyse-project", "command-analyse-aikido", "command-check-truth",
@@ -29,7 +29,7 @@
     "creation-misc": [
       "command-create-command", "command-create-persona", "command-create-skill", "command-compile-agent-from-use",
       "command-optimize-command-with-aikido-agents", "command-skill-manage", "command-list-command", "command-check-claude",
-      "command-check-cli", "command-aikido-review", "command-aikido-deps-check", "command-aikido-core-agent-config",
+      "command-check-cli", "command-aikido-review", "command-aikido-deps-check", "command-aikido-integrate", "command-aikido-core-agent-config",
       "command-download-site", "skill-aikido-atx", "skill-aikido-deps", "skill-optimize", "skill-web"
     ]
   }

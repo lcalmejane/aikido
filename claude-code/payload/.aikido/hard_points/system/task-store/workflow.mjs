@@ -111,6 +111,17 @@ function validateCapabilities(state, where, error) {
     const value = state[name];
     if (value !== undefined && value !== 'auto' && value !== 'inherit' && !isTextList(value)) error(`${where}: ${name} must be auto, inherit or a list of names`);
   }
+  // Model route of a state: `inherit` (launch envelope) or connection and model references with ordered fallbacks; no secret.
+  if (state.route !== undefined && state.route !== 'inherit') {
+    const ref = value => value === undefined || (isText(value) && value.length <= 200);
+    const pair = value => isObject(value) && Object.keys(value).every(key => key === 'connection' || key === 'model')
+      && ref(value.connection) && ref(value.model) && (value.connection !== undefined || value.model !== undefined);
+    if (!isObject(state.route) || Object.keys(state.route).some(key => !['connection', 'model', 'fallbacks'].includes(key))
+      || !ref(state.route.connection) || !ref(state.route.model)
+      || (state.route.fallbacks !== undefined && !(Array.isArray(state.route.fallbacks) && state.route.fallbacks.length <= 5 && state.route.fallbacks.every(pair)))) {
+      error(`${where}: route must be inherit or { connection, model, fallbacks[] } references`);
+    }
+  }
 }
 
 function validateStateHooks(state, where, ids, error) {
@@ -234,6 +245,9 @@ function components(ids, targets) {
  * Schema and semantic validation. `resolve` (optional) checks host names: { agent, mcp, skill, script } each
  * returning true when the name exists on the host.
  */
+/** Fields a card may override when the workflow lists `overrides`. */
+export const OVERRIDES = ["prompt", "agent", "mcp"];
+
 export function validateWorkflow(definition, { resolve } = {}) {
   const errors = [];
   const error = message => { errors.push(message); };
@@ -261,6 +275,22 @@ export function validateWorkflow(definition, { resolve } = {}) {
     if (!isObject(state) || typeof state.id !== 'string' || !ID.test(state.id)) { error('every state needs a safe stable id'); continue; }
     if (ids.has(state.id)) error(`duplicate state id: ${state.id}`);
     ids.add(state.id);
+  }
+  // Card overrides allowed by the workflow (absent = all): the card may replace its prompt, agent or MCP servers.
+  if (definition.overrides !== undefined && !(Array.isArray(definition.overrides)
+    && definition.overrides.every(item => OVERRIDES.includes(item)) && new Set(definition.overrides).size === definition.overrides.length)) {
+    error(`overrides must list distinct values among ${OVERRIDES.join(", ")}`);
+  }
+  // Graph positions chosen in the editor (absent = automatic layout): { stateId: { column, row } }.
+  if (definition.layout !== undefined) {
+    const cell = value => Number.isInteger(value) && value >= 0 && value <= 99;
+    if (!isObject(definition.layout)) error("layout must be an object of { column, row } by state id");
+    else for (const [id, place] of Object.entries(definition.layout)) {
+      if (!ids.has(id)) error(`layout names unknown state ${id}`);
+      else if (!isObject(place) || Object.keys(place).some(key => key !== "column" && key !== "row") || !cell(place.column) || !cell(place.row)) {
+        error(`layout of ${id} must be { column, row } integers from 0 to 99`);
+      }
+    }
   }
   const byId = new Map(states.filter(state => isObject(state) && ids.has(state.id)).map(state => [state.id, state]));
   const branchOwners = new Map();

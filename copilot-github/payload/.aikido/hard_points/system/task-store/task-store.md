@@ -24,12 +24,50 @@ Memory Bank, Kimono, RAG, shared exports and model/tool output.
 
 - Cards have immutable `createdAt`, revision-checked mutations, and `updatedAt`
   only for effective changes. Pass the current integer revision to mutations.
-- `parentId` and `dependsOn` form a validated DAG. Required children and
-  dependencies must be complete before a parent can become `done`.
+- `parentId` and `predecessors` form a validated DAG. Required children and
+  holding predecessors must be met before a parent can become `done`.
+- Conditional predecessors (PIL-40) replace `dependsOn` on cards, without a
+  second reading of the old field (`dependsOn` input is refused):
+  `predecessors: { join: 'all' | 'any', items: [{ taskId, until, delay, kind,
+  origin, reason }] }`. `until` is `accepted`, `integrated` (an `integrated`
+  or `unchanged` outcome recorded by `recordIntegration`), `finished` (done,
+  cancelled or failed), `failed` or `cancelled`. Without `until`, the
+  condition is `integrated` when the predecessor recorded an integration and
+  the successor reads its files (planned `touches` overlap, or are unknown on
+  either side), otherwise `accepted`. `delay` (seconds) counts from that
+  event. `kind: 'information'` never holds execution. `touches` lists planned
+  project-relative paths. `task-plan/1` keeps `dependsOn` as plan keys;
+  instantiated cards receive them as predecessors with `origin: 'plan'`.
+  `linkPredecessor` adds or replaces one item, `unlinkPredecessor` removes it
+  and `linkTasks({ predecessors })` replaces the set, all revision-checked.
+  Every link kind is checked for cycles, refused with code `cycle` and
+  `details.path`. `predecessorStatus(task)` returns `satisfied`, `blockers`,
+  `wakeAt` for a pending delay, and `impossible` items (for example accepted
+  after a cancellation) with a reason and choices: `unlink`, `retry` (refused
+  or conflicting integration) and `cancel`. `blockingDependencies(task)`
+  returns the IDs still blocking it; `dispatchDue` reports them with
+  `impossible` and `wakeAt`.
+- `projectTaskScope: true` allows a human owner to access their own tasks from
+  other sessions of the same project. It requires `actor.scope.projectId`,
+  preserves each task's original session, and does not widen service, plan,
+  other-owner or other-project access. The default remains session-scoped.
+- `access: { role }` carries the project role decided by the authenticated
+  host (PIL-D17). `owner` (default) keeps the rules above. `member` reads
+  every card and plan of its project across conversations, writes only its
+  own cards, and sees other people's cards masked (`masked: true`: empty
+  prompt and inputRefs, result reduced to status and summary). `admin` reads
+  and writes every card and plan of the project; events keep the real actor.
+  Both roles require a human actor with `scope.projectId`; workspace, tenant
+  and project isolation never widen. Linking to a readable card (parent,
+  dependency, related) is a read and changes only the downstream card.
+- Cards carry a short per-project `number` (also for plan instantiation and
+  dispatched children) and `originSessionId`; `updateTask` accepts `order`
+  and `backlogId` to reorder or move a card between backlogs.
 - Results (`ok`, `partial`, `blocked`, `error`) are separate from acceptance.
   Results move a task to review or waiting, never to accepted or done.
   `acceptTask` records an explicit authorized decision; `done` is a further
-  explicit transition requiring acceptance and verified criteria.
+  explicit transition requiring acceptance and verified criteria. Criteria are
+  non-empty text; removing one also removes its recorded verification.
 - Review mode is explicit: the card label, else the review default of its
   pinned workflow, else `review:human`. `review:human` is accepted only by the
   user. `review:automated` is accepted from a scored agent review (accepted
@@ -69,7 +107,7 @@ the transition is rejected.
 expectedParentRevision?})` returns exactly `{task,attempt}` after persisting a
 child card and queued attempt. `taskInput` includes a required `title` and
 optional `summary`, `prompt`, `inputRefs`, `labels`, `backlogId`, `priority`,
-`parentId`, `dependsOn`, `relatedTo`, `workflowId`, `workflowVersion`,
+`parentId`, `predecessors`, `touches`, `relatedTo`, `workflowId`, `workflowVersion`,
 `workflowSha256`, `planId`, `stepId`, `required`, `acceptanceCriteria`,
 `retryPolicy`, dates and `timezone`. The host persists that returned binding
 before spawning its own worker, then calls
@@ -223,7 +261,7 @@ detects what is present on every run and adapts:
 |---|---|---|
 | Knowledge base only | Files in the library, registered in the private store | Private store |
 | Core Agent reachable | Created, changed and deleted by the Core Agent (MCP) | Core Agent Task Service |
-| Core Agent stopped, older or untrusted | Same as knowledge base only | Private store |
+| Core Agent configured but stopped, older or untrusted | Refused (`host_unavailable`); `--local` works on the knowledge base explicitly | Refused; `--local` uses the private store |
 | No knowledge base (Core Agent alone) | `.tatami/workflows/` | Core Agent Task Service |
 
 Detection reads the `tatami-core-agent` entry of `.mcp.json` and its runtime file, or
@@ -231,7 +269,9 @@ Detection reads the `tatami-core-agent` entry of `.mcp.json` and its runtime fil
 or the connection saved by `task config core-agent set`. The address is stored in the
 Git-ignored `.aikido/spec/aikido/core-agent.json`, the token in `~/.aikido/core-agent/`.
 A runtime file is trusted only when it is private, outside the workspace and points
-to this machine. `--local` forces local operation.
+to this machine. `--local` forces local operation. When a Core Agent is configured but
+unusable, commands are refused with `host_unavailable` instead of silently working
+locally; every answer names its `route` (`core-agent` or `local`).
 
 Library, by priority: `.aikido/hard_points/workflows/` (read-only method templates),
 then `.aikido/gen/workflows/` (project templates). Each version is one immutable file,
@@ -244,13 +284,69 @@ node task.mjs workflow save --file <draft.json>
 node task.mjs workflow delete <id> --confirm
 node task.mjs workflow sync
 node task.mjs task launch|stop|done|events|delete|sync ...
+node task.mjs task plan send --file <plan.json> [--confirm]
+node task.mjs task link|unlink <id> --after <task id> [--until <state>] [--join all|any]
+node task.mjs task preflight --file <needs.json> [--full]
+node task.mjs task series list|save --file <series.json>|pause|resume|skip|run|delete <id>
+node task.mjs task result show|pull <id> [--digest <digest>] | pull --file <bundle.json>
+node task.mjs task bulk <action> --ids <id,id> | --state <s[,s]> [--workflow <id>] [--backlog <id>] [--archived true|false] [--text <words>] [--value <n>] [--confirm <digest>]
 node task.mjs task config core-agent show|set|clear
 ```
 
 A card is piloted where it lives: on the Core Agent when it exists there, locally
 otherwise. The full command list is in the `aikido-tasks` skill.
 
+Remote Core Agent: `task launch` sends this workstation's differing files for that task
+only (`task-seed/1`, its own space, never the server's shared copy; `--no-seed` to skip),
+in `task-seed-part/1` parts of at most 512 KiB whatever the project size;
+`task result pull` previews a task's files (`task-result-bundle/1`) and writes them here
+with `--digest`, all or nothing: a file changed here since the task started is a
+conflict. No commit, push or fetch.
+
+Bulk actions (`task bulk`, `task-bulk/1`, Core Agent only) apply one action to several cards chosen by id
+or by filter: the first call is a preview (command or refusal reason per card, digest), and only `--confirm <digest>`
+runs it; a selection changed since the preview is refused, and running the same confirmation again does nothing.
+A card not yet finished is cancelled before `delete`.
+
+Repeating tasks (`task series`, `task-series/1`) exist only on the Core Agent, whose
+scheduler fires them; without it the command fails rather than repeating locally.
+A missed occurrence (computer off) proposes one run at most (`missed: ask`), a series
+ends at its count, date or token budget, stops after `stopAfterFailures` failures in a
+row, and never retriggers itself. Clock changes: a missing time moves past the jump, a
+doubled time runs once.
+
 A draft is `{ "id?": "...", "label": "...", "description?": "...", "steps": [{ "label": "...", "type": "plan|dispatch|wait|verify|approve" }] }`
 with exactly one `dispatch` step; the final step and the version are generated.
 `workflow sync` registers library templates in the private store and publishes private
 linear workflows missing from the library, through the Core Agent when it is present.
+
+## Workflow chains and sub-task batches
+
+- `chain.mjs` (`workflow-chain/1`): ordered rules linking workflows outside their immutable versions. `validateChain`,
+  `simulateChain`, `planChainOutputs` (pure: the host applies the returned actions). Outputs: `backlog` (cards, nothing
+  launched), `workflow` (linked card, launched only in `auto`), `same-card`, `return`, `none`. A success leaves only once
+  accepted; idempotency key card + attempt + outcome + link; loops bounded by `maxVisits`, depth 8, card budget per
+  chain. Target, workflow and rights come from the link and the upstream card; agent outputs only fill allowed task fields.
+- `parallel-plan.mjs`: `planSubtaskBatches` turns estimated touches into parallel batches and single-owner shared zones.
+  Orchestrator recommendation only, never injected into agent prompts; sub-tasks without estimate stay apart.
+- `subtaskIntegration` on a parent card: `end` (default when absent) keeps its sub-tasks' results until the parent is
+  accepted, then integrates them in creation order before the parent; `continuous` integrates each accepted sub-task at
+  once. The nearest ancestor that sets it decides; the host applies it (the Store only validates and keeps it).
+
+## Workflow synchronisation
+
+- `sync.mjs` (`workflow-sync/1`): three-way state per element (common base, here, there) with `classifySync`; first
+  contact with different contents is a conflict, never newest wins. `syncItem`, `syncDigest` (global fingerprint),
+  `syncPreview` (rows and `{ here, there, conflicts, missing, unknown }`), `selectSync` (manual, pull, mirror; never a
+  conflict or a deletion), `planSyncApply` (deletion needs `confirmDelete` or `restore`), `applySyncWrite` (expected
+  fingerprint at the destination; a replay writes nothing) and `draftFromPublished` (draft `version + patch`, marked
+  modified, published version untouched). The host moves the common base only on `ack`.
+
+## Moving a card between workflows
+
+- `move.mjs` (`workflow-move/1`, PIL-34): `previewWorkflowMove` lists proposed equivalent states (never applied on
+  their own), reused outputs, work redone, capabilities gained or lost, added criteria and downstream cards, with a
+  digest. `TaskStore.previewWorkflowMove`, `moveWorkflow` (same card, new pinned workflow, or `kind: 'return'` to an
+  earlier state) and `moveWorkflows` (batch, same state) require that digest. History (`workflowHistory`), results and
+  attempts are kept; acceptance is never carried, so dependents keep their link and wait for the new end. A running card
+  is refused: interrupt it, or move it at the next state. A linked follow-up is a new card with `originTaskId`.

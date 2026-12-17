@@ -10,8 +10,14 @@ export const TASK_STORE_SCHEMA = 'task-store/1';
 export const TASK_CARD_SCHEMA = 'task-card/1';
 import { WORKFLOW_SCHEMA, validateWorkflow, workflowGraph, hostHooks } from './workflow.mjs';
 export * from './workflow.mjs';
+export * from './chain.mjs';
+export * from './parallel-plan.mjs';
+export * from './sync.mjs';
+export * from './move.mjs';
+import { previewWorkflowMove } from './move.mjs';
 export const TASK_EVENT_SCHEMA = 'task-event/1';
 export const PRIVATE_PLAN_IMPORT_REF_KIND = 'aikido-legacy-plan-sha256';
+export const TASK_ACCESS_ROLES = Object.freeze(['owner', 'member', 'admin']);
 export const TASK_RESULT_STATUSES = Object.freeze(['ok', 'partial', 'blocked', 'error']);
 export const TASK_STATES = Object.freeze(['backlog', 'ready', 'running', 'waiting', 'review', 'done', 'cancelled']);
 export const EXECUTION_STATES = Object.freeze(['queued', 'running', 'idle', 'interrupted', 'closed']);
@@ -345,17 +351,27 @@ function workflowDefaults(id, version) {
   return BUILTIN_WORKFLOWS.find((workflow) => workflow.id === id && (!version || workflow.version === version));
 }
 
-function dependencyGraph(tasks) {
+const predecessorIds = (task) => (task.predecessors?.items ?? []).map((item) => item.taskId);
+// task-plan/1 keeps `dependsOn` as plan keys; instantiated cards receive them as predecessors with origin `plan`.
+const planGraphNode = (item) => ({ id: item.key, parentId: item.parentKey ?? null,
+  predecessors: { items: (item.dependsOn ?? []).map((taskId) => ({ taskId })) } });
+
+/** Cycle check over every predecessor link (information included, whatever the condition) and parents. */
+function dependencyGraph(tasks, startId) {
   const byId = new Map(tasks.map((task) => [task.id, task]));
-  const visiting = new Set();
+  const stack = [];
   const visited = new Set();
   function visit(id) {
-    if (visiting.has(id)) fail('cycle', `Task dependency cycle detected at ${id}`);
+    const at = stack.indexOf(id);
+    if (at >= 0) {
+      const path = [...stack.slice(at), id];
+      fail('cycle', `Task dependency cycle: ${path.join(' → ')}`, { path });
+    }
     if (visited.has(id)) return;
-    visiting.add(id);
+    stack.push(id);
     const task = byId.get(id);
     if (!task) fail('validation', `Unknown task reference: ${id}`);
-    for (const dependency of task.dependsOn ?? []) {
+    for (const dependency of predecessorIds(task)) {
       if (!byId.has(dependency)) fail('validation', `Unknown dependency ${dependency} for ${id}`);
       visit(dependency);
     }
@@ -363,11 +379,194 @@ function dependencyGraph(tasks) {
       if (!byId.has(task.parentId)) fail('validation', `Unknown parent ${task.parentId} for ${id}`);
       visit(task.parentId);
     }
-    visiting.delete(id);
+    stack.pop();
     visited.add(id);
   }
+  if (startId && byId.has(startId)) visit(startId);
   for (const id of byId.keys()) visit(id);
   return byId;
+}
+
+/**
+ * PIL-08 deterministic dependency study (donnees-api § 3), read-only: write conflicts between unordered cards whose
+ * `touches` overlap, cards without `touches` (unknown, never assumed safe), redundant (transitive) links and cycles.
+ * Same input, same output whatever the card order.
+ */
+export function studyDependencies(tasks) {
+  const cards = [...tasks].sort((a, b) => a.id.localeCompare(b.id));
+  const byId = new Map(cards.map((task) => [task.id, task]));
+  const preds = (id) => predecessorIds(byId.get(id) ?? {}).filter((other) => byId.has(other)).sort();
+  // Path from `from` up to `to` following predecessors (to → ... → from), excluding the direct link when asked.
+  function pathTo(to, from, skipDirect) {
+    const seen = new Set([to]);
+    const queue = [[to]];
+    while (queue.length) {
+      const path = queue.shift();
+      const at = path[path.length - 1];
+      for (const next of preds(at)) {
+        if (skipDirect && at === to && next === from) continue;
+        if (next === from) return [...path, next].reverse();
+        if (!seen.has(next)) { seen.add(next); queue.push([...path, next]); }
+      }
+    }
+    return null;
+  }
+  const cycles = [];
+  const reported = new Set();
+  const state = new Map();
+  const stack = [];
+  function visit(id) {
+    state.set(id, 1);
+    stack.push(id);
+    for (const next of preds(id)) {
+      if (state.get(next) === 1) {
+        const loop = [...stack.slice(stack.indexOf(next)), next];
+        const key = [...new Set(loop)].sort().join('|');
+        if (!reported.has(key)) { reported.add(key); cycles.push({ path: loop }); }
+      } else if (!state.has(next)) visit(next);
+    }
+    stack.pop();
+    state.set(id, 2);
+  }
+  for (const task of cards) if (!state.has(task.id)) visit(task.id);
+  const redundant = [];
+  if (!cycles.length) {
+    for (const task of cards) for (const predecessorId of preds(task.id)) {
+      const via = pathTo(task.id, predecessorId, true);
+      if (via) redundant.push({ taskId: task.id, predecessorId, via });
+    }
+  }
+  const ordered = (a, b) => Boolean(pathTo(a, b, false) || pathTo(b, a, false));
+  const conflicts = [];
+  for (let i = 0; i < cards.length; i += 1) for (let j = i + 1; j < cards.length; j += 1) {
+    const [a, b] = [cards[i], cards[j]];
+    if (!a.touches?.length || !b.touches?.length || !touchesOverlap(a.touches, b.touches) || ordered(a.id, b.id)) continue;
+    const paths = [...new Set([...a.touches, ...b.touches].filter((path) =>
+      [...a.touches, ...b.touches].some((other) => other !== path && touchesOverlap([path], [other])) ||
+      (a.touches.includes(path) && b.touches.includes(path))))].sort();
+    conflicts.push({ tasks: [a.id, b.id], paths });
+  }
+  const unknownTouches = cards.filter((task) => !task.touches?.length).map((task) => task.id);
+  return { conflicts, unknownTouches, redundant, cycles };
+}
+
+export const DEPENDENCY_PROPOSAL_TYPES = Object.freeze(['order', 'resource', 'information']);
+function validateDependencyProposal(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) fail('validation', 'proposal must be an object');
+  const allowed = new Set(['from', 'to', 'type', 'reason', 'evidence']);
+  for (const key of Object.keys(input)) if (!allowed.has(key)) fail('validation', `Unknown proposal field: ${key}`);
+  const from = safeId(input.from, 'proposal from');
+  const to = safeId(input.to, 'proposal to');
+  if (from === to) fail('validation', 'proposal from and to must differ');
+  if (!DEPENDENCY_PROPOSAL_TYPES.includes(input.type)) fail('validation', `proposal type must be ${DEPENDENCY_PROPOSAL_TYPES.join('|')}`);
+  if (typeof input.reason !== 'string' || !input.reason.trim() || input.reason.length > 1000) fail('validation', 'proposal reason must be 1..1000 characters');
+  if (!Array.isArray(input.evidence) || input.evidence.length > 32 ||
+      input.evidence.some((item) => typeof item !== 'string' || !item.trim() || item.length > 1000)) {
+    fail('validation', 'proposal evidence must be an array of 32 non-empty strings at most');
+  }
+  return { from, to, type: input.type, reason: input.reason.trim(), evidence: [...input.evidence] };
+}
+
+// PIL-40: conditional predecessors (donnees-api § 2) replace `dependsOn` on cards; task-plan/1 keeps key lists.
+export const PREDECESSOR_CONDITIONS = Object.freeze(['accepted', 'integrated', 'finished', 'failed', 'cancelled']);
+export const PREDECESSOR_KINDS = Object.freeze(['order', 'resource', 'information']);
+const PREDECESSOR_ORIGINS = ['manual', 'proposed', 'plan'];
+const INTEGRATION_STATES = ['integrated', 'proposed', 'branch', 'conflict', 'refused', 'unchanged', 'partial'];
+const MAX_PREDECESSOR_DELAY = 366 * 24 * 3600;
+
+function validatePredecessorItem(item) {
+  if (!item || typeof item !== 'object' || Array.isArray(item)) fail('validation', 'predecessor must be an object');
+  const allowed = new Set(['taskId', 'until', 'delay', 'kind', 'origin', 'reason']);
+  for (const key of Object.keys(item)) if (!allowed.has(key)) fail('validation', `Unknown predecessor field: ${key}`);
+  const value = { taskId: safeId(item.taskId, 'predecessor taskId') };
+  if (item.until !== undefined) {
+    if (!PREDECESSOR_CONDITIONS.includes(item.until)) fail('validation', `predecessor until must be ${PREDECESSOR_CONDITIONS.join('|')}`);
+    value.until = item.until;
+  }
+  if (item.delay !== undefined) {
+    if (!Number.isInteger(item.delay) || item.delay < 0 || item.delay > MAX_PREDECESSOR_DELAY) {
+      fail('validation', `predecessor delay must be whole seconds in 0..${MAX_PREDECESSOR_DELAY}`);
+    }
+    value.delay = item.delay;
+  }
+  if (item.kind !== undefined) {
+    if (!PREDECESSOR_KINDS.includes(item.kind)) fail('validation', `predecessor kind must be ${PREDECESSOR_KINDS.join('|')}`);
+    value.kind = item.kind;
+  }
+  if (item.origin !== undefined) {
+    if (!PREDECESSOR_ORIGINS.includes(item.origin)) fail('validation', `predecessor origin must be ${PREDECESSOR_ORIGINS.join('|')}`);
+    value.origin = item.origin;
+  }
+  if (item.reason !== undefined) {
+    if (typeof item.reason !== 'string' || item.reason.length > 1000) fail('validation', 'predecessor reason must be a string of 1000 characters at most');
+    value.reason = item.reason;
+  }
+  return value;
+}
+
+function validatePredecessors(input) {
+  if (input === undefined) return { join: 'all', items: [] };
+  if (!input || typeof input !== 'object' || Array.isArray(input)) fail('validation', 'predecessors must be an object');
+  for (const key of Object.keys(input)) if (!['join', 'items'].includes(key)) fail('validation', `Unknown predecessors field: ${key}`);
+  const join = input.join ?? 'all';
+  if (!['all', 'any'].includes(join)) fail('validation', 'predecessors join must be all|any');
+  if (!Array.isArray(input.items) || input.items.length > 128) fail('validation', 'predecessors items must be an array of 128 items at most');
+  const items = input.items.map(validatePredecessorItem);
+  const ids = items.map((item) => item.taskId);
+  if (new Set(ids).size !== ids.length) fail('validation', 'predecessors items must name each task once');
+  return { join, items };
+}
+
+/** Planned paths of a card (relative, POSIX); same normalisation as the Core Agent write keys. */
+function validateTouches(input) {
+  if (input === undefined) return undefined;
+  if (!Array.isArray(input) || input.length > 256) fail('validation', 'touches must be an array of 256 paths at most');
+  const paths = input.map((item) => {
+    if (typeof item !== 'string' || !item.trim() || item.length > 1024) fail('validation', 'touches must contain non-empty paths');
+    const path = item.trim().replace(/\\/g, '/').replace(/^\.\/+/, '').replace(/\/+$/, '');
+    if (!path || path.startsWith('/') || /^[A-Za-z]:/.test(path) || path.split('/').includes('..')) {
+      fail('validation', `touches path must stay inside the project: ${item}`);
+    }
+    return path;
+  });
+  return [...new Set(paths)].sort();
+}
+
+/** Planned duration of a card: `{ value, unit: session|minute, source: manual|measured }`; never guessed when absent. */
+function validateEstimate(input) {
+  if (input === undefined || input === null) return undefined;
+  if (!input || typeof input !== 'object' || Array.isArray(input)) fail('validation', 'estimate must be an object');
+  const keys = Object.keys(input);
+  if (keys.some((key) => !['value', 'unit', 'source'].includes(key))) fail('validation', 'estimate accepts value, unit and source only');
+  if (typeof input.value !== 'number' || !Number.isFinite(input.value) || input.value <= 0 || input.value > 100_000) {
+    fail('validation', 'estimate value must be a positive number');
+  }
+  if (!['session', 'minute'].includes(input.unit)) fail('validation', 'estimate unit must be session|minute');
+  const source = input.source ?? 'manual';
+  if (!['manual', 'measured'].includes(source)) fail('validation', 'estimate source must be manual|measured');
+  return { value: input.value, unit: input.unit, source };
+}
+
+const touchesOverlap = (a, b) => a.some((left) => b.some((right) => left === right
+  || right.startsWith(`${left}/`) || left.startsWith(`${right}/`)));
+
+const timeOf = (value) => (value ? Date.parse(value) : NaN);
+const taskFailed = (task) => ['error', 'blocked'].includes(task.result?.status)
+  && !['running', 'review', 'done'].includes(task.state) && !['queued', 'running'].includes(task.executionStatus);
+
+/** Complexité déclarée (CX-1) : low, medium ou high ; `auto`, null ou absent = calculée par optimize/complexity.mjs. */
+const COMPLEXITY = ['low', 'medium', 'high'];
+function validateComplexity(value) {
+  if (value === undefined || value === null || value === 'auto') return undefined;
+  if (!COMPLEXITY.includes(value)) fail('validation', 'complexity must be low|medium|high|auto');
+  return value;
+}
+
+/** Intégration des résultats des sous-tâches : à la fin de la tâche principale (défaut) ou en continu. */
+function validateSubtaskIntegration(value) {
+  if (value === undefined || value === null) return undefined;
+  if (value !== 'end' && value !== 'continuous') fail('validation', 'subtaskIntegration must be end|continuous');
+  return value;
 }
 
 function validateTaskInput(input) {
@@ -375,9 +574,13 @@ function validateTaskInput(input) {
   if (typeof input.title !== 'string' || !input.title.trim()) fail('validation', 'title is required');
   const labels = input.labels ?? [];
   if (!Array.isArray(labels) || labels.some((label) => typeof label !== 'string')) fail('validation', 'labels must be strings');
-  const dependsOn = input.dependsOn ?? [];
+  if (input.dependsOn !== undefined) fail('validation', 'dependsOn is replaced by predecessors { join, items }');
   const relatedTo = input.relatedTo ?? [];
-  if (!Array.isArray(dependsOn) || !Array.isArray(relatedTo)) fail('validation', 'task links must be arrays');
+  if (!Array.isArray(relatedTo)) fail('validation', 'task links must be arrays');
+  const predecessors = validatePredecessors(input.predecessors);
+  const touches = validateTouches(input.touches);
+  const estimate = validateEstimate(input.estimate);
+  const complexity = validateComplexity(input.complexity);
   const acceptanceCriteria = input.acceptanceCriteria ?? [];
   if (!Array.isArray(acceptanceCriteria) || acceptanceCriteria.some((item) => typeof item !== 'string' || !item.trim())) {
     fail('validation', 'acceptanceCriteria must contain non-empty strings');
@@ -414,7 +617,11 @@ function validateTaskInput(input) {
     ...(Number.isInteger(input.priority) ? { priority: input.priority } : {}),
     ...(input.stepId ? { stepId: safeId(input.stepId, 'stepId') } : {}),
     ...(input.parentId ? { parentId: safeId(input.parentId, 'parentId') } : {}),
-    dependsOn: [...new Set(dependsOn.map((id) => safeId(id, 'dependsOn id')))],
+    predecessors,
+    ...(touches ? { touches } : {}),
+    ...(estimate ? { estimate } : {}),
+    ...(complexity ? { complexity } : {}),
+    ...(validateSubtaskIntegration(input.subtaskIntegration) ? { subtaskIntegration: input.subtaskIntegration } : {}),
     relatedTo: [...new Set(relatedTo.map((id) => safeId(id, 'relatedTo id')))],
     acceptanceCriteria: [...acceptanceCriteria],
     ...(workflowId ? { workflowId } : {}),
@@ -500,7 +707,8 @@ function validateBeforeHookResults(references, results) {
 export class TaskStore {
   constructor({
     workspacePath, actor, storeRoot, clock = () => new Date(), idGenerator = randomUUID,
-    hookRegistry = [], authorizedCommands = [], lockStaleCheck,
+    hookRegistry = [], authorizedCommands = [], lockStaleCheck, projectTaskScope = false,
+    access = { role: 'owner' },
   } = {}) {
     if (typeof workspacePath !== 'string' || !isAbsolute(workspacePath)) fail('validation', 'workspacePath must be absolute');
     try {
@@ -510,9 +718,22 @@ export class TaskStore {
     }
     this.workspaceId = createHash('sha256').update(this.workspacePath).digest('hex').slice(0, 24);
     this.actor = validateActor(actor);
+    if (typeof projectTaskScope !== 'boolean' || (projectTaskScope && !this.actor.scope?.projectId)) {
+      fail('validation', 'projectTaskScope requires a projectId and must be boolean');
+    }
     if (typeof clock !== 'function' || typeof idGenerator !== 'function') fail('validation', 'clock and idGenerator must be functions');
     this.clock = clock;
     this.idGenerator = idGenerator;
+    this.projectTaskScope = projectTaskScope;
+    // PIL-D17: the authenticated host supplies the actor's project role. owner = former owner-only access; member =
+    // reads every card of the project (others' prompt and raw result masked) and writes its own; admin = all.
+    if (!access || typeof access !== 'object' || !TASK_ACCESS_ROLES.includes(access.role)) {
+      fail('validation', `access.role must be ${TASK_ACCESS_ROLES.join('|')}`);
+    }
+    if (access.role !== 'owner' && (this.actor.type !== 'human' || !this.actor.scope?.projectId)) {
+      fail('validation', 'member and admin access require a human actor with a projectId');
+    }
+    this.access = { role: access.role };
     this.limits = { ...DEFAULT_LIMITS };
     this.authorizedCommands = new Set(authorizedCommands);
     if (!Array.isArray(hookRegistry) || hookRegistry.length) {
@@ -705,7 +926,7 @@ export class TaskStore {
       || operation === 'task.result' || operation === 'task.accepted' || operation === 'task.execution-event'
       || operation === 'task.paused' || operation === 'task.resumed' || operation === 'task.cancelled'
       || operation === 'task.verified' || operation === 'task.dispatch-prepared' || operation === 'task.step-transitioned'
-      || operation === 'task.schedule-outcome') {
+      || operation === 'task.schedule-outcome' || operation === 'task.workflow-moved') {
       this.tasks.set(data.task.id, clone(data.task));
       for (const attempt of data.attempts ?? []) this.attempts.set(attempt.id, clone(attempt));
       if (data.attempt) this.attempts.set(data.attempt.id, clone(data.attempt));
@@ -842,40 +1063,100 @@ export class TaskStore {
     }
   }
 
-  assertTaskOwner(task) {
-    if (task.ownerId !== this.actor.id && this.actor.type !== 'service') fail('unauthorized', 'Actor does not own this task');
-    if (task.workspaceId !== this.workspaceId) fail('scope_mismatch', 'Task belongs to another workspace');
+  /** Project-wide roles and projectTaskScope ignore the conversation: the card keeps it as originSessionId. */
+  projectWide() {
+    return this.actor.type === 'human' && (this.projectTaskScope || this.access.role !== 'owner');
+  }
+
+  /** member/admin roles only: plans stay session-scoped under projectTaskScope. */
+  projectRole() {
+    return this.actor.type === 'human' && this.access.role !== 'owner';
+  }
+
+  taskReadable(task) {
+    if (task.workspaceId !== this.workspaceId) return 'scope_mismatch';
     for (const [key, value] of Object.entries(this.actor.scope ?? {})) {
-      if (task.scope?.[key] !== value) fail('scope_mismatch', `Task belongs to another ${key}`);
+      if (key === 'sessionId' && this.projectWide()) continue;
+      if (task.scope?.[key] !== value) return 'scope_mismatch';
     }
+    if (this.access.role === 'owner' && task.ownerId !== this.actor.id && this.actor.type !== 'service') return 'unauthorized';
+    return null;
+  }
+
+  assertTaskReadable(task) {
+    const refused = this.taskReadable(task);
+    if (refused === 'scope_mismatch') fail('scope_mismatch', 'Task belongs to another workspace or scope');
+    if (refused) fail('unauthorized', 'Actor cannot read this task');
+  }
+
+  /** Write check: readable, then own card unless admin (service actors keep their conversation scope). */
+  assertTaskOwner(task) {
+    this.assertTaskReadable(task);
+    if (task.ownerId !== this.actor.id && this.actor.type !== 'service' && this.access.role !== 'admin') {
+      fail('unauthorized', 'Actor does not own this task');
+    }
+  }
+
+  /** Card as shown to the actor: a member gets others' cards without prompt, context or raw result (PIL-D21). */
+  view(task) {
+    const value = clone(task);
+    if (this.access.role !== 'member' || task.ownerId === this.actor.id) return value;
+    value.prompt = '';
+    value.inputRefs = [];
+    value.desiredAssignment = null;
+    delete value.lateResults;
+    if (value.result) {
+      value.result = { status: value.result.status, ...(typeof value.result.summary === 'string' ? { summary: value.result.summary } : {}),
+        attemptId: value.result.attemptId, recordedAt: value.result.recordedAt };
+    }
+    value.masked = true;
+    return value;
+  }
+
+  requireReadableTask(id) {
+    const task = this.tasks.get(safeId(id, 'task id'));
+    if (!task) fail('not_found', `Task not found: ${id}`);
+    this.assertTaskReadable(task);
+    return task;
+  }
+
+  /** Next short number of the actor's project (purged cards keep theirs in the tombstone). */
+  nextTaskNumber() {
+    const project = this.actor.scope?.projectId;
+    let max = 0;
+    for (const item of [...this.tasks.values(), ...this.tombstones.values()]) {
+      const itemProject = item.scope ? item.scope.projectId : item.projectId;
+      if (item.workspaceId === this.workspaceId && itemProject === project && Number.isSafeInteger(item.number)) max = Math.max(max, item.number);
+    }
+    return max + 1;
   }
 
   getTask(id) {
     safeId(id, 'task id');
     const task = this.tasks.get(id);
-    if (task) this.assertTaskOwner(task);
-    return task ? clone(task) : null;
+    if (task) this.assertTaskReadable(task);
+    return task ? this.view(task) : null;
   }
 
   isTaskPurged(id) {
     safeId(id, 'task id');
     const tombstone = this.tombstones.get(id);
     return Boolean(tombstone && tombstone.workspaceId === this.workspaceId &&
-      (this.actor.type === 'service' ||
+      (this.actor.type === 'service' || this.access.role !== 'owner' ||
         tombstone.ownerIdHash === createHash('sha256').update(this.actor.id).digest('hex')));
   }
 
   listTasks(filter = {}) {
     return [...this.tasks.values()]
-      .filter((task) => (this.actor.type === 'service' || task.ownerId === this.actor.id)
-        && Object.entries(this.actor.scope ?? {}).every(([key, value]) => task.scope?.[key] === value))
+      .filter((task) => this.taskReadable(task) === null)
+      .filter((task) => !filter.writable || task.ownerId === this.actor.id || this.actor.type === 'service' || this.access.role === 'admin')
       .filter((task) => !filter.state || task.state === filter.state)
       .filter((task) => !filter.backlogId || task.backlogId === filter.backlogId)
       .filter((task) => !filter.workflowId || task.workflowId === filter.workflowId)
       .filter((task) => !filter.planId || task.planId === filter.planId)
       .filter((task) => filter.archived === undefined || Boolean(task.archivedAt) === Boolean(filter.archived))
       .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0) || a.order - b.order || a.id.localeCompare(b.id))
-      .map(clone);
+      .map((task) => this.view(task));
   }
 
   createTask(input, options = {}) {
@@ -886,8 +1167,10 @@ export class TaskStore {
     const value = validateTaskInput(input);
     const id = safeId(input.id ?? this.idGenerator(), 'task id');
     if (this.tasks.has(id) || this.tombstones.has(id)) fail('duplicate_id', `Task id already exists: ${id}`);
-    if (value.parentId) this.requireTask(value.parentId);
-    for (const relation of [...value.dependsOn, ...value.relatedTo]) this.requireTask(relation);
+    if (value.parentId) this.requireReadableTask(value.parentId);
+    for (const relation of [...predecessorIds(value), ...value.relatedTo]) this.requireReadableTask(relation);
+    const originTaskId = input.originTaskId === undefined || input.originTaskId === null ? null : safeId(input.originTaskId, 'originTaskId');
+    if (originTaskId) this.requireReadableTask(originTaskId);
     const workflow = value.workflowId
       ? this.getWorkflow(value.workflowId, value.workflowVersion)
       : suppressDefaultWorkflow ? null : this.getWorkflow('automatic', BUILTIN_WORKFLOW_VERSION);
@@ -902,6 +1185,8 @@ export class TaskStore {
       workspaceId: this.workspaceId,
       ownerId: this.actor.id,
       scope: buildActorScope(this.actor, this.workspaceId),
+      number: this.nextTaskNumber(),
+      originSessionId: this.actor.scope?.sessionId ?? null,
       revision: 1,
       createdAt: now,
       updatedAt: now,
@@ -916,7 +1201,12 @@ export class TaskStore {
       labels: value.labels,
       priority: value.priority ?? 0,
       parentId: value.parentId ?? null,
-      dependsOn: value.dependsOn,
+      ...(originTaskId ? { originTaskId } : {}),
+      predecessors: value.predecessors,
+      ...(value.touches ? { touches: value.touches } : {}),
+      ...(value.estimate ? { estimate: value.estimate } : {}),
+      ...(value.complexity ? { complexity: value.complexity } : {}),
+      ...(value.subtaskIntegration ? { subtaskIntegration: value.subtaskIntegration } : {}),
       relatedTo: value.relatedTo,
       workflowId: workflow?.id ?? value.workflowId ?? null,
       workflowVersion: workflow?.version ?? null,
@@ -974,7 +1264,7 @@ export class TaskStore {
     const current = this.requireTask(safeId(id, 'task id'));
     this.assertExpectedRevision(current, expectedRevision);
     if (!patch || typeof patch !== 'object' || Array.isArray(patch)) fail('validation', 'patch must be an object');
-    const allowed = new Set(['title', 'summary', 'prompt', 'inputRefs', 'labels', 'priority', 'acceptanceCriteria', 'dueAt', 'notBefore', 'scheduledAt', 'timezone', 'desiredAssignment', 'retryPolicy']);
+    const allowed = new Set(['title', 'summary', 'prompt', 'inputRefs', 'labels', 'priority', 'acceptanceCriteria', 'dueAt', 'notBefore', 'scheduledAt', 'timezone', 'desiredAssignment', 'retryPolicy', 'order', 'backlogId', 'touches', 'estimate', 'complexity', 'subtaskIntegration']);
     for (const key of Object.keys(patch)) if (!allowed.has(key)) fail('validation', `Task field is not editable: ${key}`);
     const next = clone(current);
     if ('title' in patch) {
@@ -1009,6 +1299,31 @@ export class TaskStore {
         fail('validation', 'acceptanceCriteria must contain non-empty strings');
       }
       next.acceptanceCriteria = [...patch.acceptanceCriteria];
+      if (next.verifications) {
+        next.verifications = Object.fromEntries(Object.entries(next.verifications)
+          .filter(([criterion]) => next.acceptanceCriteria.includes(criterion)));
+      }
+    }
+    if ('order' in patch) {
+      if (!Number.isFinite(patch.order)) fail('validation', 'order must be a finite number');
+      next.order = patch.order;
+    }
+    if ('backlogId' in patch) next.backlogId = safeId(patch.backlogId, 'backlogId');
+    if ('complexity' in patch) {
+      const complexity = validateComplexity(patch.complexity);
+      if (complexity) next.complexity = complexity; else delete next.complexity;
+    }
+    if ('subtaskIntegration' in patch) {
+      const policy = validateSubtaskIntegration(patch.subtaskIntegration);
+      if (policy) next.subtaskIntegration = policy; else delete next.subtaskIntegration;
+    }
+    if ('estimate' in patch) {
+      const estimate = validateEstimate(patch.estimate);
+      if (estimate) next.estimate = estimate; else delete next.estimate;
+    }
+    if ('touches' in patch) {
+      const touches = patch.touches === null ? undefined : validateTouches(patch.touches);
+      if (touches) next.touches = touches; else delete next.touches;
     }
     for (const field of ['dueAt', 'notBefore', 'scheduledAt']) if (field in patch) next[field] = parseTime(patch[field], field);
     if ('timezone' in patch) next.timezone = patch.timezone === null ? null : validateTimezone(patch.timezone);
@@ -1029,27 +1344,194 @@ export class TaskStore {
     const next = clone(current);
     if ('parentId' in links) {
       next.parentId = links.parentId === null ? null : safeId(links.parentId, 'parentId');
-      if (next.parentId) this.requireTask(next.parentId);
+      if (next.parentId) this.requireReadableTask(next.parentId);
     }
-    if ('dependsOn' in links) {
-      if (!Array.isArray(links.dependsOn)) fail('validation', 'dependsOn must be an array');
-      next.dependsOn = [...new Set(links.dependsOn.map((value) => safeId(value, 'dependsOn id')))];
-      for (const dependency of next.dependsOn) this.requireTask(dependency);
+    if ('predecessors' in links) {
+      next.predecessors = validatePredecessors(links.predecessors);
+      for (const dependency of predecessorIds(next)) if (dependency !== id) this.requireReadableTask(dependency);
     }
+    if ('dependsOn' in links) fail('validation', 'dependsOn is replaced by predecessors { join, items }');
     if ('relatedTo' in links) {
       if (!Array.isArray(links.relatedTo)) fail('validation', 'relatedTo must be an array');
       next.relatedTo = [...new Set(links.relatedTo.map((value) => safeId(value, 'relatedTo id')))];
-      for (const related of next.relatedTo) this.requireTask(related);
+      for (const related of next.relatedTo) this.requireReadableTask(related);
       if (next.relatedTo.includes(id)) fail('validation', 'A task cannot be related to itself');
     }
     if (canonicalJson(next) === canonicalJson(current)) return clone(current);
     const allTasks = [...this.tasks.values()].map((task) => task.id === id ? next : task);
-    dependencyGraph(allTasks);
+    dependencyGraph(allTasks, id);
     next.revision = incrementRevision(next.revision);
     next.updatedAt = normalizeClock(this.clock);
     this.appendEvent(this.makeEvent('task.updated', { task: next }));
     this.writeTaskProjection(next);
     return clone(next);
+  }
+
+  /** PIL-40 `link`: adds or replaces the condition on one predecessor of `id`; cycles are refused with their path. */
+  linkPredecessor(id, item, { expectedRevision } = {}) {
+    const current = this.requireTask(safeId(id, 'task id'));
+    this.assertExpectedRevision(current, expectedRevision);
+    const value = validatePredecessorItem(item);
+    if (value.taskId !== current.id) this.requireReadableTask(value.taskId);
+    const next = clone(current);
+    const items = [...(current.predecessors?.items ?? [])];
+    const at = items.findIndex((entry) => entry.taskId === value.taskId);
+    if (at >= 0) items[at] = value; else items.push(value);
+    if (items.length > 128) fail('validation', 'predecessors items must be an array of 128 items at most');
+    next.predecessors = { join: current.predecessors?.join ?? 'all', items };
+    return this.writeLinks(current, next);
+  }
+
+  /** PIL-40 `unlink`: removes one predecessor, e.g. the decision taken on an impossible condition. */
+  unlinkPredecessor(id, predecessorId, { expectedRevision } = {}) {
+    const current = this.requireTask(safeId(id, 'task id'));
+    this.assertExpectedRevision(current, expectedRevision);
+    const target = safeId(predecessorId, 'predecessor id');
+    if (!predecessorIds(current).includes(target)) fail('not_found', `Task ${current.id} has no predecessor ${target}`);
+    const next = clone(current);
+    next.predecessors = { ...current.predecessors, items: current.predecessors.items.filter((entry) => entry.taskId !== target) };
+    return this.writeLinks(current, next);
+  }
+
+  /** PIL-08: deterministic study over the cards the actor can read. */
+  studyDependencies(filter = {}) {
+    return studyDependencies(this.listTasks(filter));
+  }
+
+  /** PIL-08: records an agent proposal on the successor card (`to`), pending; never applied without a decision. */
+  proposeDependency(input) {
+    const value = validateDependencyProposal(input);
+    this.requireReadableTask(value.from);
+    const current = this.requireTask(value.to);
+    this.assertTaskReadable(current);
+    const proposals = current.dependencyProposals ?? [];
+    if (proposals.length >= 64) fail('validation', 'a card keeps 64 dependency proposals at most');
+    const proposal = { id: `dp-${proposals.length + 1}`, ...value, state: 'pending',
+      proposedBy: this.actor.id, proposedAt: normalizeClock(this.clock) };
+    const next = clone(current);
+    next.dependencyProposals = [...proposals, proposal];
+    next.revision = incrementRevision(next.revision);
+    next.updatedAt = proposal.proposedAt;
+    this.appendEvent(this.makeEvent('task.updated', { task: next }));
+    this.writeTaskProjection(next);
+    return { task: this.view(next), proposal: clone(proposal) };
+  }
+
+  /** PIL-08: accept (adds the predecessor, cycle refused with its path) or reject; the decision is traced. */
+  decideDependency(id, proposalId, { accept, reason } = {}) {
+    const current = this.requireTask(safeId(id, 'task id'));
+    this.assertTaskReadable(current);
+    const at = (current.dependencyProposals ?? []).findIndex((item) => item.id === proposalId);
+    if (at < 0) fail('not_found', `Task ${current.id} has no proposal ${proposalId}`);
+    const proposal = current.dependencyProposals[at];
+    if (proposal.state !== 'pending') fail('conflict', `Proposal ${proposalId} already decided`);
+    if (typeof accept !== 'boolean') fail('validation', 'accept must be true or false');
+    if (reason !== undefined && (typeof reason !== 'string' || reason.length > 1000)) fail('validation', 'decision reason must be 1000 characters at most');
+    const next = clone(current);
+    if (accept) {
+      const items = (current.predecessors?.items ?? []).filter((item) => item.taskId !== proposal.from);
+      items.push({ taskId: proposal.from, kind: proposal.type, origin: 'proposed', reason: proposal.reason });
+      next.predecessors = { join: current.predecessors?.join ?? 'all', items };
+    }
+    next.dependencyProposals[at] = { ...proposal, state: accept ? 'accepted' : 'rejected', decidedBy: this.actor.id,
+      decidedAt: normalizeClock(this.clock), ...(reason ? { decisionReason: reason } : {}) };
+    return this.view(this.writeLinks(current, next));
+  }
+
+  writeLinks(current, next) {
+    dependencyGraph([...this.tasks.values()].map((task) => task.id === current.id ? next : task), current.id);
+    next.revision = incrementRevision(next.revision);
+    next.updatedAt = normalizeClock(this.clock);
+    this.appendEvent(this.makeEvent('task.updated', { task: next }));
+    this.writeTaskProjection(next);
+    return clone(next);
+  }
+
+  /** Records the integration outcome of an accepted task (PIL-39), read by `until: integrated` successors. */
+  recordIntegration(id, integration, { expectedRevision } = {}) {
+    const current = this.requireTask(safeId(id, 'task id'));
+    this.assertExpectedRevision(current, expectedRevision);
+    if (!integration || !INTEGRATION_STATES.includes(integration.state)) fail('validation', `integration state must be ${INTEGRATION_STATES.join('|')}`);
+    if (integration.detail !== undefined && (typeof integration.detail !== 'string' || integration.detail.length > 2000)) {
+      fail('validation', 'integration detail must be a string of 2000 characters at most');
+    }
+    const next = clone(current);
+    next.integration = { state: integration.state, ...(integration.detail ? { detail: integration.detail } : {}), recordedAt: normalizeClock(this.clock) };
+    next.revision = incrementRevision(next.revision);
+    next.updatedAt = next.integration.recordedAt;
+    this.appendEvent(this.makeEvent('task.updated', { task: next }));
+    this.writeTaskProjection(next);
+    return clone(next);
+  }
+
+  /**
+   * Condition of a predecessor without explicit `until` (decision of 2026-12-04): `integrated` when the upstream produced
+   * an integration and the successor reads its files (planned paths overlap, or are unknown on either side), else `accepted`.
+   */
+  defaultCondition(task, upstream) {
+    if (!upstream?.integration) return 'accepted';
+    const reads = !task.touches?.length || !upstream.touches?.length || touchesOverlap(task.touches, upstream.touches);
+    return reads ? 'integrated' : 'accepted';
+  }
+
+  /**
+   * PIL-40: evaluates each predecessor (met, waiting, delayed or impossible) and the join. A predecessor the actor
+   * cannot see or that was purged counts as waiting. Information links never hold execution.
+   */
+  predecessorStatus(task) {
+    const now = Date.parse(normalizeClock(this.clock));
+    const items = (task.predecessors?.items ?? []).map((item) => {
+      const kind = item.kind ?? 'order';
+      const upstream = this.tasks.get(item.taskId);
+      const until = item.until ?? this.defaultCondition(task, upstream);
+      const base = { taskId: item.taskId, until, kind };
+      if (!upstream) return { ...base, state: 'waiting', detail: 'Predecessor unavailable' };
+      const accepted = upstream.acceptance?.accepted === true;
+      let met = null;
+      let impossible = null;
+      let detail;
+      if (until === 'accepted') {
+        met = accepted ? upstream.acceptance.acceptedAt ?? upstream.updatedAt : null;
+        if (!met && upstream.state === 'cancelled') impossible = 'cancelled';
+      } else if (until === 'integrated') {
+        const state = upstream.integration?.state;
+        met = ['integrated', 'unchanged'].includes(state) ? upstream.integration.recordedAt : null;
+        if (!met && upstream.state === 'cancelled') impossible = 'cancelled';
+        else if (!met && ['conflict', 'refused'].includes(state)) impossible = `integration_${state}`;
+        // Proposed changes, a task branch or a partial integration wait for a person to apply or merge them.
+        else if (!met && state) detail = `Integration ${state}: waiting to be applied`;
+      } else if (until === 'finished') {
+        met = ['done', 'cancelled'].includes(upstream.state) || taskFailed(upstream) ? upstream.updatedAt : null;
+      } else if (until === 'failed') {
+        met = taskFailed(upstream) ? upstream.result?.recordedAt ?? upstream.updatedAt : null;
+        if (!met && ['done', 'cancelled'].includes(upstream.state)) impossible = upstream.state;
+      } else if (until === 'cancelled') {
+        met = upstream.state === 'cancelled' ? upstream.updatedAt : null;
+        if (!met && upstream.state === 'done') impossible = 'done';
+      }
+      if (impossible) {
+        // A refused or conflicting integration can be retried upstream; a cancelled or finished card cannot.
+        const choices = ['unlink', ...(impossible.startsWith('integration_') ? ['retry'] : []), 'cancel'];
+        return { ...base, state: 'impossible', reason: impossible, choices,
+          detail: `Predecessor ${upstream.id} is ${impossible.replace('_', ' ')}; condition ${base.until} can no longer be met` };
+      }
+      if (!met) return { ...base, state: 'waiting', ...(detail ? { detail } : {}) };
+      const wakeMs = timeOf(met) + (item.delay ?? 0) * 1000;
+      if (Number.isFinite(wakeMs) && wakeMs > now) return { ...base, state: 'delayed', wakeAt: new Date(wakeMs).toISOString() };
+      return { ...base, state: 'met' };
+    });
+    const holding = items.filter((item) => item.kind !== 'information');
+    const join = task.predecessors?.join ?? 'all';
+    const satisfied = !holding.length || (join === 'any' ? holding.some((item) => item.state === 'met') : holding.every((item) => item.state === 'met'));
+    const open = satisfied ? [] : holding.filter((item) => item.state !== 'met');
+    const impossible = join === 'any' && open.some((item) => item.state !== 'impossible') ? [] : open.filter((item) => item.state === 'impossible');
+    const wakes = open.filter((item) => item.state === 'delayed').map((item) => item.wakeAt).sort();
+    return {
+      join, satisfied, items,
+      blockers: open.map((item) => item.taskId),
+      impossible: impossible.map(({ taskId, until, reason, detail, choices }) => ({ taskId, until, reason, detail, choices })),
+      ...(wakes.length ? { wakeAt: wakes[0] } : {}),
+    };
   }
 
   transitionTask(id, { to, reason } = {}, {
@@ -1075,7 +1557,8 @@ export class TaskStore {
     if (to === 'done') {
       if (current.acceptance.accepted !== true) fail('acceptance_required', 'A task must be explicitly accepted before done');
       const unverified = (current.acceptanceCriteria ?? [])
-        .filter((criterionId) => !current.verifications?.[criterionId]?.evidence);
+        .filter((criterionId) => !current.verifications || !Object.hasOwn(current.verifications, criterionId)
+          || !current.verifications[criterionId]?.evidence);
       if (unverified.length) fail('criteria_unverified', 'All acceptance criteria need recorded verification before done', unverified);
       const unfinishedChildren = [...this.tasks.values()]
         .filter((child) => child.parentId === current.id && child.requiredForParent !== false)
@@ -1154,13 +1637,87 @@ export class TaskStore {
     return clone(next);
   }
 
-  blockingDependencies(task) {
-    const blocked = [];
-    for (const id of task.dependsOn ?? []) {
-      const dependency = this.tasks.get(id);
-      if (!dependency || dependency.state !== 'done' || dependency.acceptance?.accepted !== true) blocked.push(id);
+  /** PIL-34: cards that wait on this one (predecessor link of any kind). */
+  dependentsOf(id) {
+    return [...this.tasks.values()].filter((task) => (task.predecessors?.items ?? []).some((item) => item.taskId === id)).map((task) => task.id);
+  }
+
+  /** PIL-34: exact preview of a move to another workflow or a return to an earlier state; its digest confirms the move. */
+  previewWorkflowMove(id, { kind = 'move', workflowId, workflowVersion, entry } = {}) {
+    const card = this.requireTask(safeId(id, 'task id'));
+    const from = card.workflowId ? this.getWorkflow(card.workflowId, card.workflowVersion)?.definition : null;
+    let to = from;
+    if (kind === 'move') {
+      to = this.getWorkflow(safeId(workflowId, 'workflowId'), workflowVersion)?.definition;
+      if (!to) fail('workflow_missing', `Workflow not found: ${workflowId}`);
+    } else if (!from) fail('workflow_missing', 'Task is not associated with a workflow');
+    try {
+      return previewWorkflowMove({ card, from, to, entry, kind, dependents: this.dependentsOf(card.id) });
+    } catch (error) {
+      fail('workflow_step', error.message);
     }
-    return blocked;
+  }
+
+  /**
+   * PIL-34: same card, new pinned workflow (move) or earlier state (return). History and results kept, acceptance never
+   * carried (dependents wait for the new end), refused while running and without the confirmed preview digest.
+   */
+  moveWorkflow(id, input = {}, { expectedRevision } = {}) {
+    const current = this.requireTask(safeId(id, 'task id'));
+    this.assertExpectedRevision(current, expectedRevision);
+    const { next, event } = this.planMove(current, input);
+    this.appendEvent(event);
+    this.writeTaskProjection(next);
+    return clone(next);
+  }
+
+  /** PIL-34: batch move of cards in the same state; every card is checked before any is written. */
+  moveWorkflows(items, input = {}) {
+    if (!Array.isArray(items) || !items.length || items.length > 100) fail('validation', 'items must list 1 to 100 cards');
+    const cards = items.map((item) => {
+      const card = this.requireTask(safeId(item?.taskId, 'task id'));
+      this.assertExpectedRevision(card, item.expectedRevision);
+      return card;
+    });
+    if (new Set(cards.map((card) => card.state)).size !== 1) fail('batch_state', 'Batch moves need cards in the same state');
+    const planned = cards.map((card, index) => this.planMove(card, { ...input, previewDigest: items[index].previewDigest }));
+    for (const { next, event } of planned) { this.appendEvent(event); this.writeTaskProjection(next); }
+    return planned.map(({ next }) => clone(next));
+  }
+
+  planMove(current, { kind = 'move', workflowId, workflowVersion, entry, previewDigest, reason } = {}) {
+    if (current.executionStatus === 'running') fail('move_running', 'Card is running: interrupt it, or move it at the next state');
+    if (['cancelled', 'done'].includes(current.state) && kind === 'return') fail('invalid_transition', `Cannot return a ${current.state} card`);
+    if (current.state === 'cancelled' || current.archivedAt) fail('invalid_transition', 'Cannot move a cancelled or archived card');
+    const preview = this.previewWorkflowMove(current.id, { kind, workflowId, workflowVersion, entry });
+    if (typeof previewDigest !== 'string' || previewDigest !== preview.digest) {
+      fail('preview_stale', 'Preview missing or outdated: preview again before confirming the move');
+    }
+    const workflow = this.getWorkflow(preview.to.workflowId, preview.to.version);
+    const now = normalizeClock(this.clock);
+    const next = clone(current);
+    next.workflowHistory = [...(current.workflowHistory ?? []), {
+      kind, at: now, by: this.actor.id, reason: typeof reason === 'string' ? reason.slice(0, 1000) : null,
+      from: { workflowId: current.workflowId, version: current.workflowVersion, sha256: current.workflowSha256, stepId: current.stepId },
+      to: { workflowId: workflow.id, version: workflow.version, sha256: workflow.sha256, stepId: preview.to.stepId },
+      acceptance: clone(current.acceptance), result: current.result ? clone(current.result) : null, attempts: [...current.attempts],
+      previewDigest: preview.digest,
+    }];
+    next.workflowId = workflow.id;
+    next.workflowVersion = workflow.version;
+    next.workflowSha256 = workflow.sha256;
+    next.stepId = preview.to.stepId;
+    next.acceptance = { accepted: false, reason: null, acceptedBy: null, acceptedAt: null };
+    if (current.state !== 'backlog') next.state = 'ready';
+    next.executionStatus = 'idle';
+    next.waitingReason = null;
+    next.revision = incrementRevision(next.revision);
+    next.updatedAt = now;
+    return { next, event: this.makeEvent('task.workflow-moved', { task: next, preview }) };
+  }
+
+  blockingDependencies(task) {
+    return this.predecessorStatus(task).blockers;
   }
 
   startAttempt(id, assignment, { expectedRevision, idempotencyKey } = {}) {
@@ -1257,7 +1814,7 @@ export class TaskStore {
     }
     const value = validateTaskInput(input);
     if (value.parentId) this.requireTask(value.parentId);
-    for (const dep of value.dependsOn) this.requireTask(dep);
+    for (const dep of predecessorIds(value)) this.requireReadableTask(dep);
     const id = safeId(input.id ?? this.idGenerator(), 'task id');
     if (this.tasks.has(id) || this.tombstones.has(id)) fail('duplicate_id', `Task id already exists: ${id}`);
     const workflow = value.workflowId ? this.getWorkflow(value.workflowId, value.workflowVersion) : null;
@@ -1266,18 +1823,21 @@ export class TaskStore {
     if (value.workflowId && value.stepId && !workflow.definition.states.some((step) => step.id === value.stepId)) {
       fail('workflow_step', `Unknown workflow step: ${value.stepId}`);
     }
-    const blockers = value.dependsOn.filter((dependency) => this.tasks.get(dependency)?.state !== 'done'
-      || this.tasks.get(dependency)?.acceptance?.accepted !== true);
+    const blockers = this.blockingDependencies({ predecessors: value.predecessors, touches: value.touches });
     if (blockers.length) fail('dependency_blocked', `Dispatch has incomplete dependencies: ${blockers.join(', ')}`, blockers);
     const now = normalizeClock(this.clock);
     const task = {
       schemaVersion: TASK_CARD_SCHEMA, id, workspaceId: this.workspaceId, ownerId: this.actor.id,
       scope: buildActorScope(this.actor, this.workspaceId),
+      number: this.nextTaskNumber(), originSessionId: this.actor.scope?.sessionId ?? null,
       revision: 1, createdAt: now, updatedAt: now, state: 'ready', executionStatus: 'queued',
       backlogId: value.backlogId ?? 'default', order: this.tasks.size, title: value.title,
       summary: value.summary ?? '', labels: value.labels, priority: value.priority ?? 0,
       prompt: value.prompt ?? '', inputRefs: value.inputRefs ?? [],
-      parentId: value.parentId ?? null, dependsOn: value.dependsOn, relatedTo: value.relatedTo,
+      parentId: value.parentId ?? null, predecessors: value.predecessors, ...(value.touches ? { touches: value.touches } : {}),
+      ...(value.estimate ? { estimate: value.estimate } : {}),
+      ...(value.complexity ? { complexity: value.complexity } : {}),
+      relatedTo: value.relatedTo,
       workflowId: workflow?.id ?? value.workflowId ?? null, workflowVersion: workflow?.version ?? null,
       workflowSha256: workflow?.sha256 ?? null, planId: value.planId ?? null,
       requiredForParent: value.required,
@@ -1708,10 +2268,7 @@ export class TaskStore {
       if (item.parentKey && !keys.has(item.parentKey)) fail('validation', `Unknown parent ${item.parentKey} for ${item.key}`);
       for (const related of item.relatedTo ?? []) if (!keys.has(related)) fail('validation', `Unknown related task ${related} for ${item.key}`);
     }
-    dependencyGraph(taskDefinitions.map((item) => ({
-      id: item.key, dependsOn: item.dependsOn ?? [],
-      parentId: item.parentKey ?? null,
-    })));
+    dependencyGraph(taskDefinitions.map(planGraphNode));
     const now = normalizeClock(this.clock);
     const value = {
       schemaVersion: 'task-plan/1',
@@ -1751,7 +2308,7 @@ export class TaskStore {
     if (patch.tasks) {
       if (!Array.isArray(patch.tasks) || patch.tasks.length === 0) fail('validation', 'Plan tasks must be non-empty');
       const definitions = patch.tasks.map((item, index) => ({ ...clone(item), key: safeId(item.key ?? item.id ?? `task-${index + 1}`, 'plan task key') }));
-      dependencyGraph(definitions.map((item) => ({ id: item.key, dependsOn: item.dependsOn ?? [], parentId: item.parentKey ?? null })));
+      dependencyGraph(definitions.map(planGraphNode));
       next.tasks = definitions;
     }
     this.appendEvent(this.makeEvent('plan.updated', { plan: next }));
@@ -1767,16 +2324,20 @@ export class TaskStore {
 
   listPlans() {
     return [...this.plans.values()]
-      .filter((plan) => (this.actor.type === 'service' || plan.ownerId === this.actor.id)
-        && Object.entries(this.actor.scope ?? {}).every(([key, value]) => plan.scope?.[key] === value))
+      .filter((plan) => (this.actor.type === 'service' || plan.ownerId === this.actor.id || this.access.role === 'admin')
+        && Object.entries(this.actor.scope ?? {}).every(([key, value]) =>
+          (key === 'sessionId' && this.projectRole()) || plan.scope?.[key] === value))
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
       .map(clone);
   }
 
   assertPlanOwner(plan) {
-    if (plan.ownerId !== this.actor.id && this.actor.type !== 'service') fail('unauthorized', 'Actor does not own this plan');
+    if (plan.ownerId !== this.actor.id && this.actor.type !== 'service' && this.access.role !== 'admin') {
+      fail('unauthorized', 'Actor does not own this plan');
+    }
     if (plan.workspaceId !== this.workspaceId) fail('scope_mismatch', 'Plan belongs to another workspace');
     for (const [key, value] of Object.entries(this.actor.scope ?? {})) {
+      if (key === 'sessionId' && this.projectRole()) continue;
       if (plan.scope?.[key] !== value) fail('scope_mismatch', `Plan belongs to another ${key}`);
     }
   }
@@ -1805,13 +2366,14 @@ export class TaskStore {
     if (!workflow || workflow.sha256 !== ref.sha256) fail('workflow_snapshot', 'Plan workflow snapshot is missing or changed');
     const ids = new Map(plan.tasks.map((item) => [item.key, safeId(this.idGenerator(), 'task id')]));
     const now = normalizeClock(this.clock);
+    const firstNumber = this.nextTaskNumber();
     const tasks = plan.tasks.map((item, index) => {
-      const dependencies = (item.dependsOn ?? []).map((key) => ids.get(key));
       const taskInput = validateTaskInput({
         ...item,
         title: item.title,
         parentId: item.parentKey ? ids.get(item.parentKey) : undefined,
-        dependsOn: dependencies,
+        dependsOn: undefined,
+        predecessors: { join: 'all', items: (item.dependsOn ?? []).map((key) => ({ taskId: ids.get(key), origin: 'plan' })) },
         relatedTo: (item.relatedTo ?? []).map((key) => ids.get(key)),
         workflowId: ref.id,
         planId: plan.id,
@@ -1829,6 +2391,8 @@ export class TaskStore {
         workspaceId: this.workspaceId,
         ownerId: this.actor.id,
         scope: buildActorScope(this.actor, this.workspaceId),
+        number: firstNumber + index,
+        originSessionId: this.actor.scope?.sessionId ?? null,
         revision: 1,
         createdAt: now,
         updatedAt: now,
@@ -1843,7 +2407,10 @@ export class TaskStore {
         labels: taskInput.labels,
         priority: taskInput.priority ?? 0,
         parentId: taskInput.parentId ?? null,
-        dependsOn: taskInput.dependsOn,
+        predecessors: taskInput.predecessors,
+        ...(taskInput.touches ? { touches: taskInput.touches } : {}),
+        ...(taskInput.estimate ? { estimate: taskInput.estimate } : {}),
+        ...(taskInput.complexity ? { complexity: taskInput.complexity } : {}),
         relatedTo: taskInput.relatedTo,
         workflowId: ref.id,
         workflowVersion: ref.version,
@@ -1886,7 +2453,7 @@ export class TaskStore {
     if (dryRun !== true) fail('dispatcher_unavailable', 'AI-KIDO only previews due tasks; an authenticated host must dispatch them');
     const instant = parseTime(now, 'now', { required: true });
     const nowMs = Date.parse(instant);
-    const due = this.listTasks().filter((task) => task.scheduledAt && Date.parse(task.scheduledAt) <= nowMs);
+    const due = this.listTasks({ writable: true }).filter((task) => task.scheduledAt && Date.parse(task.scheduledAt) <= nowMs);
     const eligible = [];
     const blocked = [];
     const missed = [];
@@ -1904,9 +2471,10 @@ export class TaskStore {
         blocked.push({ task, reason: 'not_before' });
         continue;
       }
-      const dependencies = this.blockingDependencies(task);
-      if (dependencies.length) {
-        blocked.push({ task, reason: 'dependencies', dependencies });
+      const status = this.predecessorStatus(task);
+      if (status.blockers.length) {
+        blocked.push({ task, reason: 'dependencies', dependencies: status.blockers,
+          ...(status.impossible.length ? { impossible: status.impossible } : {}), ...(status.wakeAt ? { wakeAt: status.wakeAt } : {}) });
         continue;
       }
       eligible.push(task);
@@ -2039,15 +2607,17 @@ export class TaskStore {
   recordVerification(id, criterionId, evidence, { expectedRevision, causationId, rootEventId, hookDepth } = {}) {
     const task = this.requireTask(safeId(id, 'task id'));
     this.assertExpectedRevision(task, expectedRevision);
-    safeId(criterionId, 'criterionId');
-    if (!task.acceptanceCriteria.includes(criterionId) && !task.acceptanceCriteria.some((item) => item === criterionId)) {
+    if (typeof criterionId !== 'string' || !task.acceptanceCriteria.includes(criterionId)) {
       fail('validation', `Unknown acceptance criterion: ${criterionId}`);
     }
     if (typeof evidence !== 'string' || !evidence.trim()) fail('validation', 'evidence is required');
     const next = clone(task);
     next.verifications ??= {};
-    if (next.verifications[criterionId]?.evidence === evidence) return clone(task);
-    next.verifications[criterionId] = { evidence, actor: clone(this.actor), recordedAt: normalizeClock(this.clock) };
+    if (Object.hasOwn(next.verifications, criterionId) && next.verifications[criterionId]?.evidence === evidence) return clone(task);
+    Object.defineProperty(next.verifications, criterionId, {
+      value: { evidence, actor: clone(this.actor), recordedAt: normalizeClock(this.clock) },
+      enumerable: true, configurable: true, writable: true,
+    });
     next.revision = incrementRevision(next.revision);
     next.updatedAt = next.verifications[criterionId].recordedAt;
     this.appendEvent(this.makeEvent('task.verified', { task: next }, { causationId, rootEventId, hookDepth }));
@@ -2082,7 +2652,7 @@ export class TaskStore {
   }
 
   previewPurge(filter = {}) {
-    const candidates = this.listTasks({ archived: true }).filter((task) => {
+    const candidates = this.listTasks({ archived: true, writable: true }).filter((task) => {
       if (filter.taskId && task.id !== filter.taskId) return false;
       if (filter.before && Date.parse(task.archivedAt) >= Date.parse(parseTime(filter.before, 'before', { required: true }))) return false;
       if (filter.workflowId && task.workflowId !== filter.workflowId) return false;
@@ -2134,10 +2704,21 @@ export class TaskStore {
       cleaned.updatedAt = normalizeClock(this.clock);
       plansToScrub.set(plan.id, cleaned);
     }
-    const retained = this.events.filter((event) => {
-      if (eventReferencesTasks(event, ids)) return false;
-      if (plansToScrub.has(event.data?.plan?.id)) return false;
-      return true;
+    // An event carrying several cards (plan.instantiated) keeps the cards that are not purged, with the cleaned plan:
+    // dropping it whole would erase the other cards of the plan on the next replay.
+    const retained = this.events.flatMap((event) => {
+      let next = event;
+      if (next.data?.tasks?.some((task) => ids.has(task.id))) {
+        const tasks = next.data.tasks.filter((task) => !ids.has(task.id));
+        if (!tasks.length) return [];
+        next = { ...next, data: { ...next.data, tasks } };
+      }
+      const plan = plansToScrub.get(next.data?.plan?.id);
+      if (plan) {
+        if (!next.data.tasks?.length) return [];
+        next = { ...next, data: { ...next.data, plan } };
+      }
+      return eventReferencesTasks(next, ids) ? [] : [next];
     });
     for (const item of preview.candidates) {
       const task = this.tasks.get(item.id);
@@ -2145,6 +2726,7 @@ export class TaskStore {
         taskId: task.id,
         workspaceId: this.workspaceId,
         ownerIdHash: createHash('sha256').update(task.ownerId).digest('hex'),
+        ...(Number.isSafeInteger(task.number) ? { number: task.number, projectId: task.scope?.projectId } : {}),
         purgedAt: normalizeClock(this.clock),
         revision: incrementRevision(task.revision),
       };

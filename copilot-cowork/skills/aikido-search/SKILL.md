@@ -6,7 +6,7 @@ metadata:
   category: research
   icon: Search
   plugin: aikido
-  source: "AI-KIDO 1.6.0 system skill search; commands create-search-plan, validate-search-plan"
+  source: "AI-KIDO 1.6.3 system skill search; commands create-search-plan, validate-search-plan"
 ---
 
 # Search – AI-KIDO Internal Skill
@@ -17,7 +17,7 @@ It lets the agent query, filter, and retrieve relevant information from document
 
 ## Metadata
 - **Name**: search
-- **Version**: 1.6.0
+- **Version**: 1.6.3
 - **Author**: AI-KIDO Team
 - **Category**: search / exploration
 - **Metadata tokens** ≈ 100

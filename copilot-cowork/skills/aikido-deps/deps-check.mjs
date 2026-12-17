@@ -11,6 +11,16 @@ const SCRIPT = /\.(?:mjs|cjs|js|ts)$/;
 const RANK = { missing: 5, major: 4, minor: 3, patch: 2, unknown: 1, ok: 0, ignored: 0 };
 const FAIL_LEVELS = ['missing', 'major', 'minor', 'patch'];
 const MAX_FILE = 1024 * 1024;
+/** Distribution releases carried by image tags (`26-bookworm-slim`), oldest first: a newer one is an operating-system upgrade. */
+const RELEASES = [['buster', 'bullseye', 'bookworm', 'trixie', 'forky', 'duke'], ['focal', 'jammy', 'noble', 'resolute']];
+/** Tags of the same image whose release is newer than the one in `version`, newest first. */
+export function newerReleaseTags(version) {
+  for (const line of RELEASES) {
+    const index = line.findIndex(name => new RegExp(`(^|-)${name}(-|$)`).test(version));
+    if (index >= 0) return line.slice(index + 1).reverse().map(name => version.replace(line[index], name));
+  }
+  return [];
+}
 
 const parts = value => { const match = /^v?(\d+(?:\.\d+)*)/.exec(String(value)); return match ? match[1].split('.').map(Number) : undefined; };
 function compare(a, b) {
@@ -244,6 +254,12 @@ function createSources(fetcher) {
       const peers = found.tags.flatMap(tag => { const match = /^(v?)(\d+(?:\.\d+)*)(-.+)?$/.exec(tag);
         return match && match[1] === shape[1] && match[3] === shape[3] && match[2].split('.').length === depth ? [tag] : []; });
       const latest = peers.sort((a, b) => compare(parts(a), parts(b))).at(-1);
+      // Same version on a newer distribution release (bookworm → trixie): reported as a minor gap with the new tag.
+      if (latest && gap(version, latest) === 'ok') {
+        for (const tag of newerReleaseTags(version)) {
+          if ((await dockerTags(name, tag)).exists) return { exists: found.exists, latest: tag, level: 'minor' };
+        }
+      }
       return { exists: found.exists, ...(latest ? { latest } : {}) };
     },
   };
@@ -285,7 +301,7 @@ export async function checkDependencies({ root = '.', offline = false, project, 
   const dependencies = entries.map(entry => {
     const rule = ignored.find(item => item.name === entry.name && (!item.version || item.version === entry.version));
     const source = results.get(key(entry));
-    const status = rule ? 'ignored' : !source ? 'unknown' : source.exists === false ? 'missing' : source.latest ? gap(entry.version, source.latest) : 'unknown';
+    const status = rule ? 'ignored' : !source ? 'unknown' : source.exists === false ? 'missing' : source.latest ? (source.level ?? gap(entry.version, source.latest)) : 'unknown';
     return { ...entry, status, ...(source?.latest ? { latest: source.latest } : {}), ...(rule?.reason ? { reason: rule.reason } : {}) };
   }).sort((a, b) => a.project.localeCompare(b.project) || RANK[b.status] - RANK[a.status] || a.name.localeCompare(b.name));
   const count = list => Object.fromEntries(Object.keys(RANK).map(status => [status, list.filter(entry => entry.status === status).length]));

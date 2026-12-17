@@ -108,6 +108,11 @@ with the acceptance rule, returns a plan with an ID, and `--apply <planId> --rev
 restores the rejected prompts. `--prepare-after` re-pins a family's suites to rewritten prompts.
 `optimize.mjs --skill <name> --level N1|N2|N3` (or `--revert original`) sets an imported
 skill's level through `skill-manage level`: N1 standalone, N2 core, N3 other skills (`--requires`).
+`complexity.mjs <file>` computes a deterministic complexity level (`low`, `medium`, `high`; `auto` when undeclared
+asks for the computation) from the A1 score, states, branching, request size, criteria, files, consent capabilities,
+hooks and a closed list of risk words, without any model call. A declared `complexity:` header wins. Compilation and
+task preparation write `complexity`, `automation` and `complexity_basis` in the header; routers match it with the
+level each provider serves (orchestrator `routing` v3).
 
 ## Execution contract
 

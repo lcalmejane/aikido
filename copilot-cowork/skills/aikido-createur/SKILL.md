@@ -6,7 +6,7 @@ metadata:
   category: productivity
   icon: Wrench
   plugin: aikido
-  source: "AI-KIDO 1.6.0 commands create-persona, create-command, create-skill, compile-agent-from-use, list-command"
+  source: "AI-KIDO 1.6.3 commands create-persona, create-command, create-skill, compile-agent-from-use, list-command"
 ---
 
 # aikido-createur

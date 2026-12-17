@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "d64c922a40e3e85e3a7bc9998ba9880e157b5bc7",
+  "sourceRevision": "5c3efe86d46ef6833f1d4af24cec8ca71f639f05",
   "hosts": [
     {
       "host": "amazon-q",
       "status": "end-of-support-2027-04-30-not-tested",
       "generated": true,
       "commandDelivery": "rule-file",
-      "fileCount": 284,
+      "fileCount": 299,
       "agentFormat": null,
       "agentCount": 16
     },
@@ -16,7 +16,7 @@
       "status": "qualified-not-tested",
       "generated": true,
       "commandDelivery": "fallback-skill",
-      "fileCount": 494,
+      "fileCount": 521,
       "agentFormat": "antigravity",
       "agentCount": 16
     },
@@ -25,7 +25,7 @@
       "status": "qualified-not-tested",
       "generated": true,
       "commandDelivery": "entry-skill",
-      "fileCount": 336,
+      "fileCount": 351,
       "agentFormat": null,
       "agentCount": 16
     },
@@ -34,7 +34,7 @@
       "status": "qualified-not-tested",
       "generated": true,
       "commandDelivery": "native-command",
-      "fileCount": 512,
+      "fileCount": 540,
       "agentFormat": "claude-plugin",
       "agentCount": 16
     },
@@ -43,7 +43,7 @@
       "status": "qualified-with-conditions-not-tested",
       "generated": true,
       "commandDelivery": "native-command",
-      "fileCount": 511,
+      "fileCount": 539,
       "agentFormat": "claude-plugin",
       "agentCount": 16
     },
@@ -52,7 +52,7 @@
       "status": "qualified-not-tested",
       "generated": true,
       "commandDelivery": "fallback-skill",
-      "fileCount": 494,
+      "fileCount": 521,
       "agentFormat": "codex",
       "agentCount": 16
     },
@@ -61,7 +61,7 @@
       "status": "qualified-with-conditions-not-tested",
       "generated": true,
       "commandDelivery": "bundled-skill",
-      "fileCount": 431,
+      "fileCount": 441,
       "agentFormat": null,
       "agentCount": 16
     },
@@ -70,7 +70,7 @@
       "status": "qualified-not-tested",
       "generated": true,
       "commandDelivery": "fallback-skill",
-      "fileCount": 493,
+      "fileCount": 520,
       "agentFormat": "copilot",
       "agentCount": 16
     },
@@ -79,7 +79,7 @@
       "status": "qualified-not-tested",
       "generated": true,
       "commandDelivery": "native-plugin-prompt",
-      "fileCount": 506,
+      "fileCount": 534,
       "agentFormat": "copilot",
       "agentCount": 16
     },
@@ -88,7 +88,7 @@
       "status": "qualified-not-tested",
       "generated": true,
       "commandDelivery": "native-skill-command",
-      "fileCount": 494,
+      "fileCount": 521,
       "agentFormat": "cursor",
       "agentCount": 16
     },
@@ -97,7 +97,7 @@
       "status": "qualified-not-tested",
       "generated": true,
       "commandDelivery": "native-skill-command",
-      "fileCount": 494,
+      "fileCount": 521,
       "agentFormat": "devin",
       "agentCount": 16
     },
@@ -106,7 +106,7 @@
       "status": "qualified-not-tested",
       "generated": true,
       "commandDelivery": "native-skill-command",
-      "fileCount": 478,
+      "fileCount": 505,
       "agentFormat": null,
       "agentCount": 16
     },
@@ -115,7 +115,7 @@
       "status": "qualified-not-tested",
       "generated": true,
       "commandDelivery": "native-skill-command",
-      "fileCount": 494,
+      "fileCount": 521,
       "agentFormat": "kiro",
       "agentCount": 16
     },
@@ -124,7 +124,7 @@
       "status": "qualified-not-tested",
       "generated": true,
       "commandDelivery": "native-command",
-      "fileCount": 494,
+      "fileCount": 521,
       "agentFormat": "opencode",
       "agentCount": 16
     },
@@ -133,7 +133,7 @@
       "status": "qualified-not-tested",
       "generated": true,
       "commandDelivery": "native-command",
-      "fileCount": 478,
+      "fileCount": 505,
       "agentFormat": null,
       "agentCount": 16
     },
@@ -142,7 +142,7 @@
       "status": "qualified-not-tested",
       "generated": true,
       "commandDelivery": "native-command",
-      "fileCount": 480,
+      "fileCount": 507,
       "agentFormat": "roomodes",
       "agentCount": 16
     }

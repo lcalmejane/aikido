@@ -1,6 +1,6 @@
 # Web Skill Installation in AI-KIDO
 
-> **Version**: 1.6.0 | **Date**: 2026-11-07 | **Status**: Active
+> **Version**: 1.6.3 | **Date**: 2026-11-07 | **Status**: Active
 
 ## Prerequisites
 
@@ -101,4 +101,4 @@ Retrieval requires authorization; public access alone does not permit reuse.
 - [Web skill](SKILL.md)
 - [Command and safety limits](commands/download-site.md)
 - [Node engine](script/download_site.mjs)
-- [Offline tests](distribution/tests/web-download.test.mjs)
+- Offline tests: `distribution/tests/web-download.test.mjs` in the AI-KIDO repository

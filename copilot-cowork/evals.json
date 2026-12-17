@@ -22,6 +22,10 @@
       "skill-aikido-deps",
       "command-aikido-deps-check"
     ],
+    "aikido-integration": [
+      "skill-integration",
+      "command-aikido-integrate"
+    ],
     "aikido-maj": [
       "skill-maj",
       "command-maj-aikido"

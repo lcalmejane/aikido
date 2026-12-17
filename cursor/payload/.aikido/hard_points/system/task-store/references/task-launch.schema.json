@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aikido-method.dev/schemas/task-launch/1",
+  "title": "task-launch/1",
+  "description": "Launch envelope frozen when a task is confirmed, recorded with its job and never modified; a new attempt carries a new envelope. References only: no secret, token or credential.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "workflow", "target", "route", "capabilities", "context", "rights", "limits", "actor"],
+  "properties": {
+    "schemaVersion": { "const": "task-launch/1" },
+    "workflow": {
+      "oneOf": [
+        { "type": "null" },
+        { "type": "object", "additionalProperties": false, "required": ["id", "version"],
+          "properties": { "id": { "type": "string", "maxLength": 200 }, "version": { "type": "string", "maxLength": 64 } } }
+      ]
+    },
+    "target": {
+      "oneOf": [
+        { "type": "object", "additionalProperties": false, "required": ["kind"], "properties": { "kind": { "const": "core-agent" } } },
+        { "type": "object", "additionalProperties": false, "required": ["kind", "hubId", "transport"],
+          "properties": { "kind": { "const": "hub" }, "hubId": { "type": "string", "maxLength": 200 },
+            "transport": { "enum": ["envelope", "legacy"] } } }
+      ]
+    },
+    "route": {
+      "type": "object", "additionalProperties": false, "required": ["agent", "providerId", "mode", "fallbacks"],
+      "properties": {
+        "agent": { "type": "string", "maxLength": 500 },
+        "agentSha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "providerId": { "type": "string", "maxLength": 200, "description": "Empty in the projection sent to a remote hub." },
+        "model": { "type": "string", "maxLength": 200 },
+        "mode": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,63}$" },
+        "fallbacks": { "type": "array", "maxItems": 5, "description": "Accepted fallbacks, in order; never sent to a remote hub.",
+          "items": { "type": "object", "additionalProperties": false, "required": ["providerId", "model"],
+            "properties": { "providerId": { "type": "string", "maxLength": 200 }, "model": { "type": "string", "maxLength": 200 } } } }
+      }
+    },
+    "capabilities": {
+      "type": "object", "additionalProperties": false, "required": ["mcpServers"],
+      "properties": { "mcpServers": { "oneOf": [ { "const": "conversation" },
+        { "type": "array", "maxItems": 32, "items": { "type": "string", "maxLength": 200 } } ] } }
+    },
+    "context": { "type": "object", "additionalProperties": false, "required": ["refs"],
+      "properties": { "refs": { "type": "array", "maxItems": 64, "items": { "type": "string", "maxLength": 1024 } } } },
+    "rights": { "type": "object", "additionalProperties": false, "required": ["permissions"],
+      "properties": { "permissions": { "type": "object", "additionalProperties": { "type": "string", "maxLength": 32 } } } },
+    "limits": { "type": "object", "additionalProperties": false,
+      "properties": { "maxAttempts": { "type": "integer", "minimum": 1 },
+        "touches": { "type": "array", "maxItems": 256, "items": { "type": "string", "maxLength": 1024 } } } },
+    "actor": { "type": "object", "additionalProperties": false, "required": ["userId", "host", "at"],
+      "properties": { "userId": { "type": "string", "maxLength": 200 }, "host": { "type": "string", "maxLength": 64 },
+        "at": { "type": "string", "format": "date-time" } } }
+  }
+}

@@ -6,7 +6,7 @@ metadata:
   category: automation
   icon: Flow
   plugin: aikido
-  source: "AI-KIDO 1.6.0 system skill aikido-workflow; commands aikido-show-workflow, aikido-create-workflow, workflow-new, workflow-edit, workflow-test, workflow-score, workflow-publish"
+  source: "AI-KIDO 1.6.3 system skill aikido-workflow; commands aikido-show-workflow, aikido-create-workflow, workflow-new, workflow-edit, workflow-test, workflow-score, workflow-publish"
 ---
 
 # AI-KIDO Workflows (`workflow/2`)
@@ -22,6 +22,8 @@ change creates the next version (patch by default, minor when inputs or outputs 
 - State types: `task` (agent, prompt, `mcp`, `tools`, `skills`, `hooks.pre|post`, `next`),
   `choice` (`branches[].when`, `decide`, `otherwise`), `parallel` (`branches`, `join`, `next`),
   `wait`, `approval`, `terminal` (`outcome`).
+- Optional `overrides` (distinct values among `prompt`, `agent`, `mcp`; absent = all): what a card may replace.
+- Optional `layout` (`{ stateId: { column, row } }`, integers 0 to 99): graph positions chosen in the editor; absent = automatic layout.
 - Every loop is bounded by `limits.maxAttempts` or a choice leaving it. No inline
   code, credentials or permissions; script hooks are referenced by path and hash.
 

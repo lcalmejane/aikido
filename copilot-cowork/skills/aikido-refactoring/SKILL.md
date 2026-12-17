@@ -6,7 +6,7 @@ metadata:
   category: productivity
   icon: Wrench
   plugin: aikido
-  source: "AI-KIDO 1.6.0 system skill refactoring"
+  source: "AI-KIDO 1.6.3 system skill refactoring"
 ---
 
 # Refactoring - System Skill
