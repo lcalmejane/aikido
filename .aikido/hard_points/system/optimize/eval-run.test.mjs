@@ -202,6 +202,16 @@ test('compares identical cases on the same host and requires lower measured toke
   const differentModel = evaluate(9, '{"ok":true}');
   differentModel.cases[0].model = 'other-model';
   assert.throws(() => compareEvaluation(before, differentModel), /Incompatible evaluation results/);
+  const served = (...models) => {
+    const result = evaluate(9, '{"ok":true}');
+    result.cases[0].servedModels = models;
+    return result;
+  };
+  const servedBefore = evaluate(10, '{"ok":true}');
+  servedBefore.cases[0].servedModels = ['model-a', 'model-b'];
+  assert.equal(compareEvaluation(servedBefore, served('model-b', 'model-a')).accepted, true);
+  assert.throws(() => compareEvaluation(servedBefore, served('model-a')), /Incompatible evaluation results/);
+  assert.throws(() => compareEvaluation(servedBefore, evaluate(9, '{"ok":true}')), /Incompatible evaluation results/);
 });
 
 test('CLI invokes an isolated adapter and refuses incomplete host metrics', t => {
