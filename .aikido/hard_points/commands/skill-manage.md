@@ -114,6 +114,9 @@ run `/check-cli --check`, preview missing or stale wrappers, and apply repairs
 or clean managed-wrapper removal only after approval. Preserve customizations
 and report conflicts; never force-replace an unmarked wrapper.
 
+The host synchronization refreshes `tools.md`, where agents find the commands of
+the installed modules.
+
 Synchronize the relevant skill and command registries without duplicates,
 validate changed definitions and report missing or failed checks. Show the
 operation, source, paths, version change, backups, registrations, host-sync

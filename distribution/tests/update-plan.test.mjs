@@ -229,6 +229,30 @@ test('applying an update from the script replaces a stale retained runtime', () 
   }
 });
 
+test('the licence of the project is kept by the installation and by every update, even forced', () => {
+  const root = newProject();
+  try {
+    writeFileSync(join(root, 'LICENSE'), 'Licence of the project\n');
+    const installOptions = { root, packageRoot: basePackage, mode: 'STANDARD', projectName: 'Licensed' };
+    const install = planBootstrap(installOptions);
+    assert.equal(install.ready, true, JSON.stringify(install.conflicts));
+    assert.equal(install.files.find((file) => file.target === 'LICENSE').action, 'keep-local');
+    applyBootstrap({ ...installOptions, expectedPlanId: install.planId });
+    assert.equal(planBootstrap(installOptions).alreadyInstalled, true);
+    for (const force of [false, true]) {
+      const options = { root, packageRoot: nextPackage, force };
+      const plan = planUpdate(options);
+      assert.equal(plan.files.find((file) => file.target === 'LICENSE').action, 'keep-local');
+      if (force) applyUpdate({ ...options, expectedPlanId: plan.planId });
+    }
+    assert.equal(readFileSync(join(root, 'LICENSE'), 'utf8'), 'Licence of the project\n');
+    const lock = JSON.parse(readFileSync(join(root, '.aikido/lock.json'), 'utf8'));
+    assert.ok(!lock.files.some((file) => file.path === 'LICENSE'), 'never tracked, so never removed');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('force overwrites conflicts except the files named by keep-local', () => {
   const root = newProject();
   try {

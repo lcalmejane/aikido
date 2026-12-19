@@ -5,13 +5,14 @@ import {
 import { dirname, join, posix, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  BASELINE_DIR, HOSTS, LOCK_PATH, LOCK_SCHEMA_VERSION, isSafeRelativePath, validateLock,
+  BASELINE_DIR, HOSTS, LOCK_PATH, LOCK_SCHEMA_VERSION, PROJECT_OWNED, isSafeRelativePath, validateLock,
 } from './lock.mjs';
 import { loadCatalog, renderCatalogEntries } from './catalog.mjs';
 import { detectFeatures, FEATURE_STATE_PATH, planFeatureFlags } from './features.mjs';
 import { blockHash, findBlock, upsertBlock } from './managed-blocks.mjs';
 import { validatePackage } from './package.mjs';
 import { loadManifest, readTemplate, render, selectTemplates, validateManifest } from './templates.mjs';
+import { TOOLS_PATH, planTools } from './tools.mjs';
 import { sourceWarnings } from './version.mjs';
 
 const DEFAULT_TEMPLATES_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'templates');
@@ -148,6 +149,7 @@ function artifactResult(projectRoot, packageRoot, artifact, expectedOrigin, trus
   if (targetInfo.state === 'blocked') return { item: { ...item, action: 'blocked', reason: targetInfo.reason } };
   const previous = targetInfo.state === 'file' ? readFileSync(targetInfo.absolute) : null;
   if (previous && !previous.equals(content)) {
+    if (PROJECT_OWNED.has(target)) return { item: { ...item, action: 'keep-local', reason: 'the project has its own' } };
     return { item: { ...item, action: 'conflict', reason: 'target already exists with different content' } };
   }
   const action = previous ? 'adopt' : 'create';
@@ -304,6 +306,9 @@ export function planBootstrap({
       files.push(featureState.item);
       if (featureState.operation) operations.push(featureState.operation);
     }
+    const tools = planTools(projectRoot, { env, kimono, catalog });
+    files.push(tools.item);
+    if (tools.operation) operations.push(tools.operation);
   }
 
   const duplicateTargets = new Set();
@@ -334,7 +339,7 @@ export function planBootstrap({
   }
   const conflicts = files.filter((file) => file.action === 'conflict' || file.action === 'blocked');
   const writes = files.filter((file) => ['create', 'update', 'update-managed-block'].includes(file.action));
-  const featureWrites = files.some((file) => file.kind === 'feature-state' && ['create', 'update'].includes(file.action));
+  const featureWrites = files.some((file) => ['feature-state', 'tools'].includes(file.kind) && ['create', 'update'].includes(file.action));
   const confirmationRequired = conflicts.length === 0 && (pkg ? lockStatus.status !== 'installed' || featureWrites : writes.length > 0);
   const summary = Object.fromEntries(
     ['create', 'update', 'update-managed-block', 'adopt', 'unchanged', 'keep-local', 'conflict', 'blocked']
@@ -468,7 +473,7 @@ export function applyBootstrap({
   if (!packageRoot) throw new Error('packageRoot is required to apply a bootstrap');
   const plan = planBootstrap({ root, packageRoot, mode, hosts, projectName, aikidoVersion, catalog, env, trust });
   if (plan.alreadyInstalled) {
-    const operations = PLAN_OPERATIONS.get(plan).operations.filter((operation) => operation.target === FEATURE_STATE_PATH);
+    const operations = PLAN_OPERATIONS.get(plan).operations.filter((operation) => [FEATURE_STATE_PATH, TOOLS_PATH].includes(operation.target));
     if (operations.length) {
       if (expectedPlanId !== plan.planId) throw new Error(`Confirmation does not match the current plan (expected ${plan.planId})`);
       writeTransaction(plan.root, operations);

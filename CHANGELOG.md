@@ -38,8 +38,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `tools.md`: `init`, `update`, `sync` and `/check-cli` discover the modules of a project (Kimono, RTK, installed Skills) and write how to use them, for agents to read before they choose how to work. When the public `kimono-search` Skill is installed, it presents its direct commands; otherwise, the batched MCP calls.
+- `aikido task plan batches`: the cards of a plan grouped into batches that can run at the same time.
+- Refactoring engine: `plan --apply` previews and applies a mechanical change in one command.
+
+### Changed
+
+- `AGENTS.md` and `CLAUDE.md` blocks: the agent chooses its route before its first tool call. Batched search, one engine command for a mass change, and one subagent per independent part, launched together.
+
 ### Fixed
 
+- `aikido init` installs in a project that has its own `LICENSE` or `TRADEMARK.md`: they are kept, and no update touches them. The installation used to stop on a conflict.
 - `aikido init` and `aikido update` honour `--hosts`: only the listed hosts are installed. The option was accepted and ignored, so every detected CLI received its files. `uninstall` and `detect` now refuse it.
 
 ## [1.6.3] - 2026-12-16

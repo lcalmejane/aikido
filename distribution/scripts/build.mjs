@@ -748,6 +748,7 @@ export function buildDistribution({
       'distribution/lib/package.mjs',
       'distribution/lib/version.mjs',
       'distribution/lib/templates.mjs',
+      'distribution/lib/tools.mjs',
       'distribution/lib/update-plan.mjs',
       'distribution/scripts/bootstrap-plan.mjs',
       'distribution/scripts/build.mjs',

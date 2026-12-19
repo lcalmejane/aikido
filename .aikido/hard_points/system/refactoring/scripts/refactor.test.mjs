@@ -140,6 +140,20 @@ test('plan, apply and report change only matching files and are idempotent', () 
   assert.equal(createPlan(root, { find: 'oldName', replace: 'newName', ext: ['js'] }).plan, null);
 });
 
+test('plan --apply writes in one call and stays reversible; with --dry-run it writes nothing', () => {
+  fresh();
+  write('a.js', 'oldName(oldNames)');
+  write('b.js', 'oldName');
+  const op = { find: 'oldName', replace: 'newName', word: true, apply: true };
+  assert.equal(createPlan(root, { ...op, dryRun: true }).dryRun, true);
+  assert.equal(read('b.js'), 'oldName');
+  const result = createPlan(root, op);
+  assert.deepEqual([result.status, result.files, result.matches, result.changed, result.remaining], ['ok', 2, 2, 2, 0]);
+  assert.equal(read('a.js'), 'newName(oldNames)');
+  assert.equal(rollbackPlan(root, { plan: result.plan }).restored, 2);
+  assert.equal(read('a.js'), 'oldName(oldNames)');
+});
+
 test('a plan is refused when a file changed after planning', () => {
   fresh();
   write('a.js', 'foo\n');

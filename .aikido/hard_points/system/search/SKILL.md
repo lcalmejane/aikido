@@ -100,7 +100,10 @@ before applying changes. Never bake one machine's ON flag into generated prompts
 
 ### Preferred retrieval and fallback
 
-When available, use the **actual discovered names and schemas**:
+When `tools.md` presents the `kimono-search` Skill, use its commands first: one
+shell command answers several questions, without loading the MCP tools.
+
+Otherwise, when available, use the **actual discovered names and schemas**:
 1. Begin one scoped snapshot with `aikido_snapshot`, `operation: begin`, once per
    user prompt. An orchestrator passes its `snapshotId` to every delegated agent
    or swarm worker, which search with it instead of beginning their own. A

@@ -8,6 +8,7 @@ import { MODES, HOSTS } from '../lib/lock.mjs';
 import {
   TEMPLATES_DIR, loadManifest, validateManifest, selectTemplates, placeholdersIn, render, readTemplate,
 } from '../lib/templates.mjs';
+import { TOOLS_PATH } from '../lib/tools.mjs';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const manifest = loadManifest();
@@ -71,7 +72,7 @@ test('host-specific blocks are only selected for their hosts', () => {
 test('links in rendered templates resolve inside the bootstrapped project', () => {
   for (const mode of MODES) {
     const selected = selectTemplates(manifest, { mode, hosts: HOSTS });
-    const targets = new Set(selected.map((t) => t.target));
+    const targets = new Set([...selected.map((t) => t.target), TOOLS_PATH]); // tools.md is written by the discovery
     const exists = (p) => targets.has(p) || [...targets].some((t) => t.startsWith(`${p}/`))
       || (p.startsWith('.aikido/hard_points') && existsSync(join(REPO, p)));
     for (const t of selected) {
