@@ -58,8 +58,7 @@ without clearing the flag. Packaged bootstrap and update accept the same input;
 none opens MCP connections or reads secrets.
 `--dry-run` leaves both Kimono and RTK state untouched.
 
-The synchronization also refreshes `tools.md`, at the project root: the modules
-discovered and how to use them together. Agents read it before choosing a route.
+It also refreshes the root `tools.md`: discovered modules and how to use them.
 
 For `zoo-code`, the check detects RTK through the packaged host-feature
 inspection and records `rtk: ON` or `rtk: OFF` in the local, Git-ignored

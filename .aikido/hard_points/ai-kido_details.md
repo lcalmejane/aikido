@@ -146,7 +146,7 @@ use_cases/
 **MANDATORY PROCESSING**:
 
 1. Verify that the LLM_TRACIBILITY=TRUE feature is enabled
-2. Create the file [`/.aikido/spec/logs/prompts.log`](../spec/logs/prompts.log) if it does not exist
+2. Create the file `/.aikido/spec/logs/prompts.log` if it does not exist
 3. Log the user's question at the end of the file
 
 ## AGENTS.MD COMPLIANCE RULES

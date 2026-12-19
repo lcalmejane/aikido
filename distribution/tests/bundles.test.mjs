@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
-import { buildDistribution, KERNEL_ONLY_EXCLUDED } from '../scripts/build.mjs';
+import { buildDistribution } from '../scripts/build.mjs';
 import { validateBundles } from '../scripts/bundle-skills.mjs';
 import { appliesToHost, loadCatalog, parseHostsField } from '../lib/catalog.mjs';
 import { validatePackage } from '../lib/package.mjs';
@@ -67,8 +67,8 @@ test('copilot-cowork package: grouped Skills within budget, manifest, map, isola
     assert.notEqual(inside.status, 0);
     const codex = JSON.parse(readFileSync(join(out, 'codex/package-manifest.json'), 'utf8'));
     assert.ok(!codex.files.some((file) => file.path.includes('/check-claude/')));
-    const light = codex.payloadFiles.filter((entry) => entry.modes);
-    assert.ok(light.length > 0 && light.every((entry) => KERNEL_ONLY_EXCLUDED(entry.target)));
+    assert.ok(codex.payloadFiles.some((entry) => entry.target.includes('/references/')));
+    assert.ok(codex.payloadFiles.every((entry) => !entry.modes), 'every mode receives the complete payload');
   } finally {
     rmSync(out, { recursive: true, force: true });
   }

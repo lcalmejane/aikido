@@ -29,8 +29,8 @@ const COMMAND_DELIVERY = new Set([
 ]);
 const AGENT_FORMATS = new Set(['claude-plugin', 'copilot', 'codex', 'kiro', 'antigravity', 'roomodes', 'devin', 'cursor', 'opencode']);
 const PLUGIN_AGENT_FORMATS = new Set(['claude-plugin']);
-// T10: a LIGHT project receives the kernels only; detailed references stay readable in the package.
-export const KERNEL_ONLY_EXCLUDED = (path) => /\/references\//.test(path) || path === '.aikido/hard_points/ai-kido_details.md';
+// Tests exercise this repository (fixtures, wrappers, evaluations): they never ship in a package.
+export const isShipped = (path) => !path.endsWith('.test.mjs');
 const PACKAGING = new Set(['native-commands', 'skill-per-command', 'bundles', 'rules', 'skills']);
 const CAPABILITIES = ['read', 'write', 'shell', 'delegate'];
 export const PRIVATE_BOUNDARY_RUNTIME = [
@@ -179,7 +179,7 @@ function trackedPayload(catalog) {
     throw new Error('Invalid distribution payload file manifest');
   }
   for (const path of manifest.files) assertSourcePath(path, 'file');
-  const tracked = manifest.files.filter((path) => !path.endsWith('.test.mjs'));
+  const tracked = manifest.files.filter(isShipped);
   const commandSources = catalog.commands.map((command) => command.source);
   const paths = [...new Set([...tracked, ...commandSources, ...PRIVATE_BOUNDARY_RUNTIME, ...REFERENCE_PAYLOAD])].sort();
   const hardPoints = paths.filter((path) => path.startsWith('.aikido/hard_points/'));
@@ -721,7 +721,6 @@ export function buildDistribution({
       const packagePath = `payload/${entry.path}`;
       writeUnique(packagePath, entry.contents, 'payload');
       payloadFiles.push({
-        ...(KERNEL_ONLY_EXCLUDED(entry.path) ? { modes: ['STANDARD', 'UNSET'] } : {}),
         source: entry.path,
         target: entry.path,
         packagePath,
@@ -884,7 +883,7 @@ export function buildDistribution({
         if (skill.name === 'search' || skill.name === 'analyse') {
           for (const [destination, dependency] of PLAN_VALIDATION_MODULES) shared.set(destination, dependency);
         }
-        for (const file of listFiles(source)) {
+        for (const file of listFiles(source).filter(isShipped)) {
           const suffix = relative(source, file).split(sep).join('/');
           const target = `${host.systemSkillTarget}/${skill.name}/${suffix}`;
           const contents = packageSkillImports(readFileSync(file), suffix, shared);

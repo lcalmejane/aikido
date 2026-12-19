@@ -121,7 +121,7 @@ Synchronize the relevant skill and command registries without duplicates,
 validate changed definitions and report missing or failed checks. Show the
 operation, source, paths, version change, backups, registrations, host-sync
 results, warnings and failures. Do not claim completion for a partial
-operation. Tests: `node --test .aikido/hard_points/system/skill-manage/skill-manage.test.mjs`.
+operation.
 
 ## Execution contract
 
