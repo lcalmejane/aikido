@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { applyBootstrap, planBootstrap } from '../lib/bootstrap-plan.mjs';
 import { validatePackage } from '../lib/package.mjs';
 import { validateLock } from '../lib/lock.mjs';
+import { skipWithoutClaude } from './claude-validator.mjs';
 import { buildDistribution } from '../scripts/build.mjs';
 
 let workspace;
@@ -216,7 +217,7 @@ test('validates extracted packages and rejects damaged payload hashes', () => {
   assert.throws(() => validatePackage(missingNotice), /TRADEMARK|missing from package tree/);
 });
 
-test('passes the native Claude Code plugin validator in strict mode', () => {
+test('passes the native Claude Code plugin validator in strict mode', { skip: skipWithoutClaude() }, () => {
   const result = spawnSync(
     'claude',
     ['plugin', 'validate', '--strict', '--profile', 'directory', packageRoot],

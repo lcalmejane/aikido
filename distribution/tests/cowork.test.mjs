@@ -10,6 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { buildDistribution } from '../scripts/build.mjs';
 import { appliesToHost, loadCatalog } from '../lib/catalog.mjs';
 import { validatePackage } from '../lib/package.mjs';
+import { skipWithoutClaude } from './claude-validator.mjs';
 
 const catalog = loadCatalog();
 const hostCommands = catalog.commands.filter((command) => appliesToHost(command, 'claude-cowork'));
@@ -118,7 +119,7 @@ test('Cowork package has its own complete plugin and prerequisite-aware canonica
   assert.doesNotMatch(read(codePackage, 'commands/init-aikido.md'), /Cowork execution boundary/);
 });
 
-test('Claude Code directory validator accepts the Cowork package, without proving native Cowork behavior', () => {
+test('Claude Code directory validator accepts the Cowork package, without proving native Cowork behavior', { skip: skipWithoutClaude() }, () => {
   const result = spawnSync('claude', ['plugin', 'validate', '--strict', '--profile', 'directory', basePackage], {
     encoding: 'utf8', timeout: 30_000,
   });
