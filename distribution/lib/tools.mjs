@@ -84,7 +84,7 @@ line, never through a shell variable:
 
 | You need | \`<command> ...\` |
 |---|---|
-| Where things live, several questions at once | \`find "question \\| code words" "question 2 \\| code words" --in src ui\` |
+| Where things live, several questions at once | \`find "question \\| code words" "question 2 \\| code words"\` |
 | The same, with the best passage of each | \`find ... --read\` |
 | Every use of exact names, complete list | \`uses name1 name2\` |
 | Every line of a given shape | \`lines "^export const" --in src/api\` |
@@ -94,6 +94,8 @@ line, never through a shell variable:
 
 - Put all the questions in **one** \`find\`: each one **as the request words it, in its language**, then a bar, then the names
   the code would use. Both halves matter: the first matches comments, the second matches names.
+- Search the **whole project** first. \`--in src ui\` limits \`find\`, \`uses\` and \`lines\`: only for folders whose content you
+  have seen. Before answering that something does not exist, search again without \`--in\`.
 - \`map\` is enough to describe, document or discover a folder (it shows exactly what each file exports): read a file only
   when its line leaves a doubt.
 - One or two commands answer most questions: stop searching once the evidence is there.
@@ -115,7 +117,7 @@ It replaces \`grep\`, \`find\`, \`ls -R\`, \`head\`, \`cat\` and file-by-file re
    - A role or a behaviour: \`mode: "hybrid"\`, \`limit: 5\`, and **two queries per question**: the sentence itself, then the
      words the code would use (file, function or type names, in the language of the code).
    - A known name: \`mode: "literal"\`, \`limit: 100\`: every file and line, complete unless \`truncated\`.
-   - Narrow with \`pathPrefix\`. Keep the default compact answer (paths and lines): no \`detail: "excerpts"\` on a wide scope.
+   - Search the whole project first; \`pathPrefix\` only for a folder whose content you have seen. Keep the default compact answer (paths and lines): no \`detail: "excerpts"\` on a wide scope.
 3. **Read everything in ONE call**: \`${name('aikido_file')}\` with \`operation: "ranges"\`,
    \`ranges: [{path, startLine, endLine}, ...]\` (1-50), only the useful lines of every file found.
 4. **Discover folders** (to describe, review or document them): \`${name('aikido_structure')}\` \`{path, format: "text"}\`, then ONE

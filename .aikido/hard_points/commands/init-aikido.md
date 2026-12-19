@@ -57,6 +57,8 @@ and obtain approval before modifying or replacing existing files.
      `gen/use_cases/use-cases-critiques.md`, and an optional
      `gen/concepts/matrice-raci-light.md`.
 
+   Write every folder and file as its full path from the project root, as
+   listed on disk: never shorten a list of folders to their last names.
    Include appropriate version/date/status metadata, cited evidence and
    diagrams only where supported; use text when a diagram cannot be made.
    Create only approved role directories. Preserve all unrelated content and
@@ -67,7 +69,9 @@ and obtain approval before modifying or replacing existing files.
 7. Validate changed files with [validator](../agents/agent-aikido-validator.md)
    when available and permitted, or report a manual fallback. Check
    category-specific limits, metadata, placement, nonempty content and
-   reciprocal links. Report created/updated paths, selected mode, missing
+   reciprocal links. Check that every folder and file cited in the written
+   files exists, and correct those that do not: a wrong path misleads every
+   later search. Report created/updated paths, selected mode, missing
    evidence, unresolved conflicts and actual validation; do not claim
    completion if required operations or checks failed.
 

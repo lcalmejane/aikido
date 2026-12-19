@@ -52,6 +52,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - Distribution packages are complete: no link or import points to a file that is not shipped. `LIGHT` projects receive the detailed references their documents link to, and the repository's own tests are no longer shipped. A test checks every package in the three modes.
 - Comparing two evaluations requires the same served models, also behind an `auto` route.
+- `tools.md` tells agents to search the whole project first, and to limit a search only to a folder they have seen. The example used to limit the very first search, which could hide the answer.
+- `/init-aikido` writes full paths and checks that every folder and file it cites exists.
 - `aikido init` installs in a project that has its own `LICENSE` or `TRADEMARK.md`: they are kept, and no update touches them. The installation used to stop on a conflict.
 - `aikido init` and `aikido update` honour `--hosts`: only the listed hosts are installed. The option was accepted and ignored, so every detected CLI received its files. `uninstall` and `detect` now refuse it.
 
