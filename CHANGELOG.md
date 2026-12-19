@@ -36,6 +36,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- `aikido init` and `aikido update` honour `--hosts`: only the listed hosts are installed. The option was accepted and ignored, so every detected CLI received its files. `uninstall` and `detect` now refuse it.
+
 ## [1.6.3] - 2026-12-16
 
 ### Added

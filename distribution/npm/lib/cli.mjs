@@ -56,8 +56,27 @@ export function parseArgs(argv) {
     i += 1;
   }
   if (options['--from'] && options['--packages']) fail('usage', '--from and --packages are the same option; pass only one');
+  if (options['--hosts'] && !['init', 'update', 'sync', 'check'].includes(command)) {
+    fail('usage', '--hosts is only valid with "init", "update", "sync" or "check"');
+  }
   return { command, options };
 }
+
+const hostList = (options) => options['--hosts']?.split(',').map((id) => id.trim()).filter(Boolean);
+
+/** Primary host of a new installation: --host, which --hosts must then contain, else the first of --hosts. */
+function initHost(options) {
+  const hosts = hostList(options)?.map(currentHost);
+  if (!hosts) return options['--host'];
+  if (!hosts.length) fail('usage', '--hosts requires at least one host id');
+  if (options['--host'] && !hosts.includes(currentHost(options['--host']))) {
+    fail('usage', `--host ${options['--host']} must be part of --hosts ${options['--hosts']}`);
+  }
+  return options['--host'] ?? hosts[0];
+}
+
+/** --hosts of `init` and `update`, for the plan scripts: synchronise these hosts instead of the detected ones. */
+const syncOnly = (options) => (options['--hosts'] ? ['--sync-only', hostList(options).map(currentHost).join(',')] : []);
 
 function readManifest(directory) {
   try {
@@ -341,11 +360,11 @@ export function run(argv, { env = process.env, cwd = process.cwd() } = {}) {
     if (command === 'detect') {
       result = { ...detect(root, source, env), status: 'ok' };
     } else if (command === 'init') {
-      const host = pickHost({ options, root, source, env, useLock: false });
+      const host = pickHost({ options: { ...options, '--host': initHost(options) }, root, source, env, useLock: false });
       const packageDir = packageFor(source, host);
       const mode = (options['--mode'] ?? 'STANDARD').toUpperCase();
       const planArgs = ['--root', root, '--package', packageDir, '--mode', mode, ...trustArgs(source),
-        ...(options['--name'] ? ['--name', options['--name']] : [])];
+        ...(options['--name'] ? ['--name', options['--name']] : []), ...syncOnly(options)];
       result = planThenApply({
         script: join(packageDir, 'scripts', 'bootstrap-plan.mjs'), planArgs, applyExtra: ['--sync-hosts'], yes, env, label: 'init',
       });
@@ -361,7 +380,7 @@ export function run(argv, { env = process.env, cwd = process.cwd() } = {}) {
         next: 'prompts/ moves to .aikido/ and its links follow. Commit or back up the project, review this list, then re-run with --yes: the move is applied, then the update, which stops on any conflict.',
       } : planThenApply({
         script: join(packageDir, 'scripts', 'update-plan.mjs'),
-        planArgs: ['--root', root, '--package', packageDir, ...trustArgs(source), ...(options['--force'] ? ['--force'] : [])],
+        planArgs: ['--root', root, '--package', packageDir, ...trustArgs(source), ...(options['--force'] ? ['--force'] : []), ...syncOnly(options)],
         applyExtra: ['--sync-hosts'], yes, env, label: 'update',
       });
       if (migration && migration.status !== 'planned') result.migration = migration;
@@ -369,7 +388,7 @@ export function run(argv, { env = process.env, cwd = process.cwd() } = {}) {
       if (result.status === 'applied') result.runtime = retainRuntime(root, packageDir);
       if (result.status === 'up-to-date' && yes) {
         // Nothing to update, but a CLI may have been installed since the last run.
-        result.hostSync = syncWith(packageDir, root, env);
+        result.hostSync = syncWith(packageDir, root, env, options['--hosts'] ? ['--hosts', options['--hosts']] : []);
         result.runtime = retainRuntime(root, packageDir);
       }
     } else if (command === 'uninstall') {

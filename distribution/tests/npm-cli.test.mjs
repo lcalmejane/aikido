@@ -92,6 +92,39 @@ test('init shows the plan without writing, then applies it with --yes for every 
   assert.match(again.result.next, /aikido update|aikido sync/);
 });
 
+test('init --hosts installs the listed hosts only, whatever CLI is on the machine', posixOnly, () => {
+  const root = project();
+  const env = machine('codex', 'claude', 'cursor-agent');
+  const { exitCode, result } = call(['init', '--hosts', 'claude-code', '--yes'], root, env);
+  assert.equal(exitCode, 0, JSON.stringify(result));
+  assert.equal(result.host, 'claude-code');
+  assert.deepEqual(result.applied.hostSync.results.map(({ host }) => host), ['claude-code']);
+  assert.deepEqual(JSON.parse(readFileSync(join(root, '.aikido/state/hosts.json'), 'utf8')).hosts, ['claude-code']);
+  assert.ok(existsSync(join(root, '.claude/commands/check-cli.md')));
+  for (const other of ['.agents', '.codex', '.cursor', '.roo', '.github']) assert.equal(existsSync(join(root, other)), false, other);
+
+  // update keeps to the list too, also when there is nothing to update
+  const updated = call(['update', '--hosts', 'claude-code', '--yes'], root, env);
+  assert.equal(updated.exitCode, 0, JSON.stringify(updated.result));
+  assert.equal(existsSync(join(root, '.agents')), false);
+});
+
+test('--hosts is refused, before anything is written, when it cannot be honoured', posixOnly, () => {
+  const root = project();
+  const env = machine('codex', 'claude');
+  const refused = (args, message) => {
+    const { exitCode, result } = call(args, root, env);
+    assert.notEqual(exitCode, 0);
+    assert.match(result.message, message);
+    assert.equal(existsSync(join(root, '.aikido')), false);
+  };
+  refused(['init', '--host', 'codex', '--hosts', 'claude-code', '--yes'], /must be part of --hosts/);
+  refused(['init', '--host', 'codex', '--hosts', 'codex,nope', '--yes'], /known host ids/);
+  refused(['init', '--host', 'codex', '--hosts', 'codex,copilot-cowork'], /no project-level integration/);
+  assert.throws(() => parseArgs(['uninstall', '--hosts', 'codex']), /--hosts is only valid/);
+  assert.throws(() => parseArgs(['detect', '--hosts', 'codex']), /--hosts is only valid/);
+});
+
 test('sync picks up a CLI installed after init, using the retained runtime', posixOnly, () => {
   const root = project();
   assert.equal(call(['init', '--host', 'codex', '--yes'], root, machine('codex')).result.status, 'applied');

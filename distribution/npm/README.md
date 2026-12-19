@@ -20,7 +20,7 @@ is written without `--yes`, and conflicts or customised files are never overwrit
 |--------|---------|
 | `--root DIR` | project directory (default: current directory) |
 | `--host ID` | primary host package; default = first CLI detected (or the host recorded in the lock) |
-| `--hosts a,b` | `sync`/`check` only: explicit host list instead of detection |
+| `--hosts a,b` | `init`, `update`, `sync`, `check`: only these hosts instead of the detected ones. With `init`, `--host` must be one of them (default: the first) |
 | `--mode` | `STANDARD` (default), `LIGHT` or `UNSET` |
 | `--from PATH` | install or update from a local folder instead of the bundled packages (`--packages` is the same option) |
 | `--force` | `update` only: the package wins every conflict. Locally edited files are overwritten, files the package no longer ships are removed even if edited, and managed blocks are replaced. The plan lists them in `forcedFiles`; each one is saved in `.aikido/backups/updates/` before it is written. Safety checks (paths, symbolic links, host) still block. Not combinable with `--keep-local` |
