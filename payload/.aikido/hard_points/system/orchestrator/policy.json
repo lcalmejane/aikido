@@ -1,0 +1,146 @@
+{
+  "version": 3,
+  "activation": {
+    "self": "agent-aikido-orchestrator",
+    "lead_hosts": [
+      "copilot",
+      "copilot-sdk",
+      "copilot-cli",
+      "vscode-copilot"
+    ],
+    "native_hosts": [
+      "claude-code",
+      "kiro",
+      "codex",
+      "roo-code",
+      "tatami-core-agent",
+      "tatami-agent",
+      "cowork",
+      "copilot-cowork"
+    ]
+  },
+  "limits": {
+    "coordinator_output_tokens": 800,
+    "max_parallel_tasks": 3,
+    "max_retries_per_task": 1,
+    "result_summary_chars": 2000
+  },
+  "host_profiles": {
+    "cowork": {
+      "can_select_model": false,
+      "model_override": "user_request_only",
+      "max_parallel_tasks": 4,
+      "dispatch_tool": "task",
+      "wait_tool": "read_agent",
+      "followup_tool": "write_agent",
+      "agent_types": [
+        "explore",
+        "task",
+        "general-purpose",
+        "code-review",
+        "security-review",
+        "research"
+      ],
+      "default_agent_type": "general-purpose",
+      "persona_agent_types": [
+        {
+          "match": [
+            "truth-evaluator",
+            "helper",
+            "refactoring"
+          ],
+          "agent_type": "general-purpose"
+        },
+        {
+          "match": [
+            "balancer"
+          ],
+          "agent_type": "task"
+        },
+        {
+          "match": [
+            "search",
+            "explore",
+            "evaluator",
+            "validator",
+            "review",
+            "audit",
+            "analyse",
+            "analyze"
+          ],
+          "agent_type": "explore"
+        },
+        {
+          "match": [
+            "script",
+            "build",
+            "index",
+            "structure",
+            "deps",
+            "test",
+            "maj"
+          ],
+          "agent_type": "task"
+        },
+        {
+          "match": [
+            "writer",
+            "refactor",
+            "delegator",
+            "populate",
+            "doc-header",
+            "implement"
+          ],
+          "agent_type": "general-purpose"
+        }
+      ]
+    }
+  },
+  "observability": {
+    "journal_dir": ".aikido/spec/logs/orchestrator",
+    "stale_after_seconds": 900,
+    "exec_timeout_seconds": 120,
+    "exec_output_chars": 4000,
+    "token_budget": {
+      "request": null,
+      "task": null
+    },
+    "non_retryable_codes": [
+      "unavailable_or_unauthorized_tool",
+      "unauthorized_tool",
+      "permission_denied",
+      "invalid_request"
+    ]
+  },
+  "routing": {
+    "_doc": "Appariement de complexité (low < medium < high en coût, auto = routeur qui choisit). Aucune grille de prix. Niveau des tâches : optimize/complexity.mjs.",
+    "levels": [
+      "low",
+      "medium",
+      "high"
+    ],
+    "escalate_on_failure": true,
+    "min_samples": 20,
+    "min_success_rate": 0.9,
+    "classes": {
+      "coordination": {
+        "min_success_rate": 0.95
+      },
+      "lookup": {
+        "min_success_rate": 0.9
+      },
+      "documentation": {
+        "min_success_rate": 0.95
+      },
+      "analysis": {
+        "min_success_rate": 0.95
+      },
+      "implementation": {
+        "min_success_rate": 0.95
+      },
+      "critical": {
+        "min_success_rate": 0.99
+      }
+    }
+  }
+}

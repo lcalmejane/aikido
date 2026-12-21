@@ -1,0 +1,12 @@
+{
+  "name": "aikido-method",
+  "displayName": "AI-KIDO Method",
+  "version": "1.6.4",
+  "description": "AI-KIDO — AI Memory Bank Construction Method by Meta harness",
+  "author": {
+    "name": "AI-KIDO Team",
+    "url": "https://github.com/lcalmejane/aikido"
+  },
+  "license": "MIT",
+  "icon": "./assets/aikido.png"
+}
