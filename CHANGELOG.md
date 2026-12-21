@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 | Version | Date | Highlights |
 |---------|------|-----------|
+| **1.6.4** | 2026-12-21 | `tools.md` and task preparation sized to the task, facts of the memory kept fresh, skills delivered by their own tool, complete packages |
 | **1.6.3** | 2026-12-16 | Task store: task starting state and results with a remote Core Agent, `aikido task bulk`, subtask integration |
 | **1.6.2** | 2026-12-11 | `integration` skill and `/aikido-integrate` for task branches, `aikido deps` older-release image tags |
 | **1.6.1** | 2026-12-07 | `ai-hub/2` capability families, complexity-based routing, workflow overrides and layout, task series on the Core Agent, knowledge base link fixes |
@@ -37,6 +38,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ---
 
 ## [Unreleased]
+
+## [1.6.4] - 2026-12-21
 
 ### Added
 
