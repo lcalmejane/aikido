@@ -4,7 +4,19 @@ This project uses AI-KIDO {{AIKIDO_VERSION}}, an AI Memory Bank construction met
 
 ### How to work
 
-**Choose the route before the first tool call**, from the request alone: count its **independent parts** (folders, modules,
+Observe, plan, carry out, adapt, by passes that never cost more than they save
+([task preparation](.aikido/hard_points/concepts/task-preparation.md)):
+0. **Small and clear** (one place, known change, one answer): act directly, prepare nothing.
+1. Otherwise, before the first tool call, a one-line **task profile**: nature (find, change, rename, document, build),
+   precision (exact or overview), scope (file, folder, project), risk (read, local write, shared write). It sets the route
+   and the checks, and goes into every subagent brief. Exact: when two candidates appear, keep the one the request's words
+   describe and name the other. Overview: no added check.
+2. Several parts, a shared write, or a costly error: plan from `tools.md` and the Memory Bank before acting.
+
+The plan is a starting point: leave it when what you discover justifies a gain, as long as the work converges.
+When it no longer converges, take the next pass once.
+
+**Choose the route**, from the request alone: count its **independent parts** (folders, modules,
 features, documents that do not write the same files), then take the first line that fits. Do not explore first to decide.
 
 | The request | Route |
@@ -16,11 +28,11 @@ features, documents that do not write the same files), then take the first line 
 
 **On every route**
 
-- [`tools.md`](tools.md) holds the modules and Skills discovered in this project, with their exact commands. Use them
+- [`tools.md`](tools.md) holds the project topology and the modules and Skills discovered in it, with their exact commands. Use them
   **instead of** `grep`, `find`, `head`, `cat` and file-by-file reading, from the first call.
 - Group independent searches, reads and commands in one call, or in several calls of the same message.
 
-**Parallel subagents**: launch them **all in the same message**. Each brief holds its scope, the files it alone writes, the
+**Parallel subagents**: launch them **all in the same message**. Each brief holds the task profile, its scope, the files it alone writes, the
 expected result, the checks to run, and the lines of `tools.md` it needs, copied (a subagent may not see that file). Ask for
 a report of a few lines. Then check the whole once, without redoing their work. Parts that write the same files go to one
 agent. Unsure: `node .aikido/hard_points/system/task-store/task.mjs task plan batches --file plan.json` tells which can run together.

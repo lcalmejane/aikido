@@ -17,7 +17,13 @@ It lets the agent query, filter, and retrieve relevant information from document
 - **Metadata tokens** ≈ 100
 
 ## Instructions (level 2)
-1. Receive the search query (keyword, regular expression, or semantic description).
+1. Receive the search query (keyword, regular expression, or semantic description). A search for one known name or
+   place needs no preparation: search it directly. Otherwise use the [task profile](../../concepts/task-preparation.md)
+   when there is one:
+   - **Scope** sets where to search; read the *Project topology* of `tools.md` instead of listing folders.
+   - **Precision exact** (a value, a place, a name): first read the settings and defaults page of the Memory Bank when
+     it exists. When two candidates appear, keep the one the request's words describe and name the other.
+   - **Precision overview**: map, then read only the passages that leave a doubt; add no check.
 2. Apply the [Scope-first Search Rule](scope-first.md) and determine the scope:
    - **Memory Bank**: traverse files under `.aikido/` (index, hard_points, gen, etc.).
    - **Code base**: traverse project source files (e.g. `*.py`, `*.js`, `*.md`).

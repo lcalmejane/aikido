@@ -9,6 +9,8 @@ test('reports observable signals without claiming semantic validation', () => {
   assert.equal(score.triggering.doNotUseClause, true);
   assert.equal(score.triggering.descriptionCharacters, 30);
   assert.equal(score.clarity.schemaLink, true);
+  assert.equal(score.clarity.preparation, false);
+  assert.equal(scorePrompt('Write the task profile before the first tool call.').clarity.preparation, true);
   assert.equal(score.safety.previewMentioned, true);
   assert.equal(score.safety.missingToolStopMentioned, true);
   assert.equal(score.scope.singleRole, 'not-evaluated');

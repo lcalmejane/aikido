@@ -23,6 +23,7 @@ AI‑KIDO is a **method**; its tools are a **meta-harness** whose agents, skills
 5. **Speed**: Minimal traversal time for the LLM.
 6. **Code Economy**: Smallest complete change, shared-cause fixes, evidence-based reviews — [Code Economy](concepts/code-economy.md).
 7. **Agent Economy**: Failure is not absence, no blind retries, compact tools, targeted context, bounded delegation — [Agent Economy](concepts/agent-economy.md).
+8. **Task Preparation**: Observe, plan, carry out, adapt, by passes sized to the task (none for a small one) — [Task Preparation](concepts/task-preparation.md).
 
 ## DIFFERENCES WITH STANDARD MODE
 | Aspect | Standard | Light |

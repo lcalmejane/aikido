@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { loadCatalog, renderCatalogEntries } from '../lib/catalog.mjs';
 import { auditCli } from '../lib/check-cli.mjs';
 import { detectKimono } from '../lib/features.mjs';
-import { declaredServers, discoverTools, installedSkills, planTools, shortDescription } from '../lib/tools.mjs';
+import { declaredServers, discoverTools, installedSkills, planTools, projectTopology, shortDescription } from '../lib/tools.mjs';
 import { runTaskCLI } from '../lib/task-store/cli.mjs';
 
 const catalog = loadCatalog();
@@ -127,4 +127,26 @@ test('plan batches: independent parts together, shared files and dependencies on
   assert.deepEqual(result.batches, [['api', 'ui'], ['routes'], ['docs']]);
   assert.equal(result.parallel, true);
   assert.equal((await run({ tasks: [{ key: 'a', dependsOn: ['b'] }, { key: 'b', dependsOn: ['a'] }] })).exitCode === 0, false);
+});
+
+test('the project topology is computed without a model, without the files AI-KIDO writes, and is stable', () => {
+  put('package.json', '{}');
+  put('packages/core/package.json', '{}');
+  put('packages/core/src/a.ts', '');
+  put('packages/core/src/b.ts', '');
+  put('scripts/run.mjs', '');
+  put('.aikido/index.md', '');
+  put('AGENTS.md', '');
+  const shape = projectTopology(root);
+  assert.equal(shape.files, 5);
+  assert.equal(shape.size, 'small');
+  assert.deepEqual(shape.languages, [['TypeScript', 40], ['JavaScript', 20]]);
+  assert.deepEqual(shape.folders, [['packages', 3], ['scripts', 1]]);
+  assert.deepEqual(shape.packages, ['npm `.`', 'npm `packages/core`']);
+  put('.gemini/settings.json', '{}');
+  put('.kiro/agents/a.md', '');
+  assert.deepEqual(projectTopology(root), shape);
+  plan();
+  assert.match(tools(), /## Project topology[\s\S]*\*\*Size\*\*: small, about 5 files[\s\S]*`packages\/` \(3\)/);
+  assert.equal(plan().action, 'unchanged');
 });

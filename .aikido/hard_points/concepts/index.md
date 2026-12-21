@@ -41,6 +41,7 @@ Each conceptual Hard Point must follow the format:
 
 - [Code Economy](code-economy.md) — smallest complete change, shared-cause fixes and protected quality
 - [Agent Economy](agent-economy.md) — reliable conclusions, useful retries, compact tools, targeted context and bounded delegation
+- [Task Preparation](task-preparation.md) — observe, plan, carry out, adapt by passes sized to the task, stable facts prepared once
 
 ## Promotion Process
 

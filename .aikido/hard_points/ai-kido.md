@@ -39,6 +39,7 @@ Except for internal "agent‑aikido‑*" agents: before answering, use .aikido/i
 18. **⚙️ Commands**: Defined in [`.aikido/hard_points/commands/`](commands/) — referenced only in [`AGENTS.md`](../../AGENTS.md), never in [`index.md`](../gen/index.md)
 19. **🪶 Code Economy**: Smallest complete change, shared-cause fixes, evidence-based reviews — [Code Economy](concepts/code-economy.md)
 20. **🎯 Agent Economy**: Failure is not absence, no blind retries, compact tools, targeted context, bounded delegation — [Agent Economy](concepts/agent-economy.md)
+21. **🧭 Task Preparation**: Observe, plan, carry out, adapt, by passes sized to the task (none for a small one) — [Task Preparation](concepts/task-preparation.md)
 
 ## AUTO-POPULATION RULES (summary)
 - **User Signal**: any reported error immediately creates a preventive rule.

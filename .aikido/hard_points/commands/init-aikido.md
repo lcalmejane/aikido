@@ -36,6 +36,12 @@ and obtain approval before modifying or replacing existing files.
    for relevant Memory Bank context and permitted code search for project
    sources, or report a scoped direct fallback. Show the synthesis and ask
    for corrections; request missing context, architecture and stack manually.
+   Start from the *Project topology* of `tools.md` rather than listing folders.
+   When the project has code, also record its **settings and default values**
+   (options, defaults, limits, constants, exit codes) with their file, in one
+   `techniques/` page: one line per setting, and when a setting has several
+   values depending on where it is used, list them all with their context
+   ([task preparation](../concepts/task-preparation.md)).
 4. Inspect existing `gen/concepts/`, `techniques/` and `use_cases/` before
    generation. Enrich existing files rather than duplicating or replacing
    them. Use [truth-evaluator](../agents/agent-aikido-truth-evaluator.md)
