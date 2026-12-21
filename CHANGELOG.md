@@ -43,6 +43,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - Plugin `aikido-method` for the Claude plugin directory, where the name `aikido` belongs to another publisher. The release publishes it alone on the `claude-directory` branch; the `aikido` plugin and its marketplace do not change.
 
+### Changed
+
+- The licence names DEDALE-SOFTWARE SAS as copyright holder, and the contact address is contact@dedale-software.com.
+
 ## [1.6.4] - 2026-12-21
 
 ### Added
@@ -428,4 +432,4 @@ These entries are kept for history. Later releases are differential.
 
 ## License
 
-MIT - © 2025-2026 aikido.fr (see [LICENSE](LICENSE)). The AI-KIDO name and identity are covered by [TRADEMARK.md](TRADEMARK.md).
+MIT - © 2025-2026 DEDALE-SOFTWARE SAS (see [LICENSE](LICENSE)). The AI-KIDO name and identity are covered by [TRADEMARK.md](TRADEMARK.md).

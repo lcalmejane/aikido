@@ -14,7 +14,7 @@ import {
   CONTRACT_SOURCE, CONTRACT_TARGET, contractTarget, localizeContract,
 } from '../lib/skill-contract.mjs';
 import { NODE_BASELINE } from '../lib/node-runtime.mjs';
-import { DIRECTORY_PLUGIN } from '../lib/package.mjs';
+import { DIRECTORY_ICON, DIRECTORY_PLUGIN } from '../lib/package.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const COMMAND_DELIVERY = new Set([
@@ -569,9 +569,10 @@ function claudePluginManifest(version, pluginName) {
     ...(pluginName === DIRECTORY_PLUGIN ? { displayName: 'AI-KIDO Method' } : {}),
     version,
     description: 'AI-KIDO — AI Memory Bank Construction Method by Meta harness',
-    author: { name: 'AI-KIDO Team', url: 'https://github.com/lcalmejane/aikido' },
+    // The Claude directory refuses an author name close to an existing publisher.
+    author: { name: pluginName === DIRECTORY_PLUGIN ? 'DEDALE-SOFTWARE' : 'AI-KIDO Team', url: 'https://github.com/lcalmejane/aikido' },
     license: 'MIT',
-    icon: './assets/aikido.png',
+    icon: `./${pluginName === DIRECTORY_PLUGIN ? DIRECTORY_ICON : 'assets/aikido.png'}`,
   }, null, 2)}\n`;
 }
 
@@ -819,7 +820,7 @@ export function buildDistribution({
           : claudePluginReadme(version), 'plugin-readme');
       writeUnique('LICENSE', readFileSync(assertSourcePath('LICENSE', 'file')), 'legal');
       writeUnique('TRADEMARK.md', readFileSync(assertSourcePath('TRADEMARK.md', 'file')), 'legal');
-      writeUnique('assets/aikido.png', readFileSync(assertSourcePath('distribution/adapters/claude-code/aikido.png', 'file')), 'plugin-asset');
+      writeUnique(directory ? DIRECTORY_ICON : 'assets/aikido.png', readFileSync(assertSourcePath('distribution/adapters/claude-code/aikido.png', 'file')), 'plugin-asset');
     }
     if (hostId === 'copilot-vscode') {
       writeUnique('plugin.json', copilotPluginManifest(version), 'plugin-manifest');

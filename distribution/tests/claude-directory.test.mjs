@@ -22,6 +22,8 @@ const markdownLinks = (text) => [...text.matchAll(/\]\(([^)\s]+)\)/g)].map(([, l
 
 test('the Claude directory plugin has its own name, no marketplace and stays inside the directory limits', () => {
   const manifest = JSON.parse(read('.claude-plugin/plugin.json'));
+  assert.equal(manifest.author.name, 'DEDALE-SOFTWARE');
+  assert.equal(manifest.icon, './.claude-plugin/icon.png');
   assert.equal(manifest.name, 'aikido-method');
   assert.equal(manifest.version, '1.6.4');
   assert.ok(!existsSync(join(plugin, '.claude-plugin/marketplace.json')));
