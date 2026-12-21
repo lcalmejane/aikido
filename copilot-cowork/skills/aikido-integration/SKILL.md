@@ -6,7 +6,7 @@ metadata:
   category: productivity
   icon: BranchFork
   plugin: aikido
-  source: "AI-KIDO 1.6.3 system skill integration; commands aikido-integrate"
+  source: "AI-KIDO 1.6.4 system skill integration; commands aikido-integrate"
 ---
 
 # Integration - System Skill

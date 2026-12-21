@@ -6,7 +6,7 @@ metadata:
   category: productivity
   icon: Wrench
   plugin: aikido
-  source: "AI-KIDO 1.6.3 system skill refactoring"
+  source: "AI-KIDO 1.6.4 system skill refactoring"
 ---
 
 # Refactoring - System Skill
@@ -62,6 +62,7 @@ project, in `<tmp>/aikido-refactor/<root-hash>/` (override with
 | `batches --batch-size N --batch-bytes N` | Split the scope into wide batches, return a manifest id |
 | `batch --manifest ID --index N` | File list of one batch (give this to one sub-agent) |
 | `plan --find X --replace Y [--regex --word --ignore-case --flags f]` | Dry analysis: files, matches, per-file hash |
+| `plan ... --apply` | Plan and write in one call, when the request already states this exact replacement |
 | `apply --plan ID [--batch N] [--dry-run]` | Write with backup; refuses if any file changed since the plan |
 | `rollback --plan ID [--force]` | Restore originals; keeps later human edits unless `--force` |
 | `report --plan ID` | applied / remaining counters |
@@ -107,7 +108,8 @@ project's own tests.
   publish unasked.
 - `plan` before `apply`; `apply --dry-run` for large scopes; apply batch by
   batch when risk is high.
-- Show the dry-run counters and plan ID and get explicit confirmation before the first real `apply`.
+- A user who asked for this exact replacement has approved it: use `plan ... --apply` and report the counters.
+  Otherwise show the dry-run counters and plan ID and get explicit confirmation before the first real `apply`.
 - A `stale` result means someone changed a file: re-plan, do not force.
 - Accept only after the project's checks pass; otherwise `rollback`.
 - Report: route chosen, scope, files/matches/batches, applied/remaining,

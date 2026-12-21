@@ -159,4 +159,7 @@ export function classify({ base, local, next, policy = 'three-way' }) {
   return 'conflict';
 }
 
+/** Files a project usually has already, for its own code: its version is kept and never tracked. */
+export const PROJECT_OWNED = new Set(['LICENSE', 'TRADEMARK.md']);
+
 export const CONFLICTS = new Set(['conflict', 'conflict-collision', 'conflict-deleted-locally']);

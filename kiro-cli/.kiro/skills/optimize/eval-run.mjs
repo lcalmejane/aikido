@@ -146,6 +146,8 @@ export function runEvaluation({ root, file, host, adapter, reviewer }) {
   };
 }
 
+const servedKey = item => JSON.stringify(item.servedModels && [...new Set(item.servedModels)].sort());
+
 export function compareEvaluation(before, after) {
   if (before?.schemaVersion !== 'aikido-evaluation-result/1'
       || after?.schemaVersion !== before.schemaVersion || before.host !== after.host
@@ -158,6 +160,7 @@ export function compareEvaluation(before, after) {
         || typeof item.model !== 'string' || !item.model.trim() || item.model !== after.cases[index].model
         || typeof item.connection !== 'string' || !item.connection.trim()
         || item.connection !== after.cases[index].connection
+        || servedKey(item) !== servedKey(after.cases[index])
         || !/^[a-f0-9]{64}$/.test(item.caseSha256 ?? '') || typeof item.passed !== 'boolean'
         || typeof after.cases[index].passed !== 'boolean'
         || [item, after.cases[index]].some(value => typeof value.checksPassed !== 'boolean'

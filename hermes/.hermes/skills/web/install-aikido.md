@@ -1,6 +1,6 @@
 # Web Skill Installation in AI-KIDO
 
-> **Version**: 1.6.3 | **Date**: 2026-11-07 | **Status**: Active
+> **Version**: 1.6.4 | **Date**: 2026-11-07 | **Status**: Active
 
 ## Prerequisites
 

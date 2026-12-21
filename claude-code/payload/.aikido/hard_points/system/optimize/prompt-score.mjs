@@ -18,7 +18,9 @@ export function scorePrompt(text) {
       descriptionCharacters: description === null ? null : [...description].length,
       doNotUseClause: description === null ? null : /\bdo not use\b/i.test(description), overlap: 'not-evaluated' },
     clarity: { numberedSteps: /^\s*\d+[.)]\s+/m.test(text), typedOutput: /\bjson\b/i.test(text),
-      schemaLink: /\]\([^)]*(?:schema|contract)[^)]*\)/i.test(text) },
+      schemaLink: /\]\([^)]*(?:schema|contract)[^)]*\)/i.test(text),
+      // Task preparation: the definition makes the agent profile the task, or links the concept, before acting.
+      preparation: /task[- ]preparation|task profile|profil de (?:la )?tâche/i.test(text) },
     scope: { singleRole: 'not-evaluated', coreDuplication: 'not-evaluated' },
     safety: { previewMentioned: /\b(preview|dry.run|aperçu)\b/i.test(text),
       confirmationMentioned: /\b(confirm(?:ation|er)?|approv(?:al|e)|validation humaine)\b/i.test(text),

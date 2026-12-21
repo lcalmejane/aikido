@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "name": "aikido",
-  "version": "1.6.3",
+  "version": "1.6.4",
   "host": "copilot-cowork",
   "description": "AI-KIDO Memory Bank method as grouped Skills.",
   "license": "MIT",
@@ -14,7 +14,7 @@
     {
       "name": "aikido-analyse",
       "path": "skills/aikido-analyse",
-      "files": 19,
+      "files": 18,
       "packed": false,
       "tools": [
         "file-read",
@@ -57,7 +57,7 @@
     {
       "name": "aikido-integration",
       "path": "skills/aikido-integration",
-      "files": 6,
+      "files": 5,
       "packed": false,
       "tools": [
         "file-read",
@@ -100,7 +100,7 @@
     {
       "name": "aikido-orchestrator",
       "path": "skills/aikido-orchestrator",
-      "files": 14,
+      "files": 12,
       "packed": false,
       "tools": [
         "file-read",
@@ -121,7 +121,7 @@
     {
       "name": "aikido-refactoring",
       "path": "skills/aikido-refactoring",
-      "files": 6,
+      "files": 5,
       "packed": false,
       "tools": [
         "file-read",

@@ -58,6 +58,8 @@ without clearing the flag. Packaged bootstrap and update accept the same input;
 none opens MCP connections or reads secrets.
 `--dry-run` leaves both Kimono and RTK state untouched.
 
+It also refreshes the root `tools.md`: discovered modules and how to use them.
+
 For `zoo-code`, the check detects RTK through the packaged host-feature
 inspection and records `rtk: ON` or `rtk: OFF` in the local, Git-ignored
 `.aikido/state/features.json`. Updating this file, with RTK and/or Kimono flags

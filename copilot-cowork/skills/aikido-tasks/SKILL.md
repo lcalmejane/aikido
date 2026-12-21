@@ -6,7 +6,7 @@ metadata:
   category: productivity
   icon: TaskListLtr
   plugin: aikido
-  source: "AI-KIDO 1.6.3 system skill aikido-tasks; commands aikido-show-tasks, aikido-launch-task, aikido-schedule-task, aikido-stop-task, aikido-resume-task, aikido-delete-task, aikido-sync-tasks, aikido-core-agent-config"
+  source: "AI-KIDO 1.6.4 system skill aikido-tasks; commands aikido-show-tasks, aikido-launch-task, aikido-schedule-task, aikido-stop-task, aikido-resume-task, aikido-delete-task, aikido-sync-tasks, aikido-core-agent-config"
 ---
 
 # AI-KIDO Tasks and Workflows

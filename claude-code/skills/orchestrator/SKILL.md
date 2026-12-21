@@ -7,7 +7,7 @@ When the project has `.aikido/lock.json`, prefer its installed `.aikido/hard_poi
 
 # Orchestration - System Skill
 
-> **Version**: 1.6.3 | **Date**: 2026-10-09 | **Status**: Active
+> **Version**: 1.6.4 | **Date**: 2026-10-09 | **Status**: Active
 
 ## Scope
 
@@ -170,7 +170,6 @@ From the repository root, pass a JSON snapshot on stdin:
 
 ```text
 node .aikido/hard_points/system/orchestrator/runtime.mjs --input capabilities.json
-node --test .aikido/hard_points/system/orchestrator/runtime.test.mjs
 ```
 
 Optional `task` supplies `class`, `input_tokens`, `output_tokens`,
@@ -200,7 +199,6 @@ node .aikido/hard_points/system/orchestrator/tracker.mjs result <req> <task> --i
 node .aikido/hard_points/system/orchestrator/tracker.mjs usage  <req> <task> <in> <out> [model]
 node .aikido/hard_points/system/orchestrator/tracker.mjs retry  <req> <task> [--force]
 node .aikido/hard_points/system/orchestrator/tracker.mjs status <req>
-node --test .aikido/hard_points/system/orchestrator/tracker.test.mjs
 ```
 
 Each call prints ONE JSON object (errors: JSON on stderr, exit 1; refused retry:
@@ -307,8 +305,8 @@ or take over only the capability the native one verifiably lacks).
 - [Persona](../../agents/agent-aikido-orchestrator.md)
 - [Skills registry](../../../../skills_list.md)
 - [System skill definition](../Skills.md)
-- [Evaluator](runtime.mjs) / [tests](runtime.test.mjs) / [policy](policy.json) / [JSON contract](contract.schema.json)
-- [Task tracker](tracker.mjs) / [tracker tests](tracker.test.mjs)
+- [Evaluator](runtime.mjs) / [policy](policy.json) / [JSON contract](contract.schema.json)
+- [Task tracker](tracker.mjs)
 - [Managed-agent orchestration reference](https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration)
 
 ## Execution contract

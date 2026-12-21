@@ -1,6 +1,6 @@
 # AI-KIDO - Practical Guide for LLMs
 
-> **Version**: 1.6.3 | **Mode**: LLM | **Usage**: Direct reference for LLM interactions
+> **Version**: 1.6.4 | **Mode**: LLM | **Usage**: Direct reference for LLM interactions
 >
 > This document contains the detail of rules not present in ai-kido.md and essential structures of AI-KIDO for use by LLMs.
 
@@ -146,7 +146,7 @@ use_cases/
 **MANDATORY PROCESSING**:
 
 1. Verify that the LLM_TRACIBILITY=TRUE feature is enabled
-2. Create the file [`/.aikido/spec/logs/prompts.log`](../spec/logs/prompts.log) if it does not exist
+2. Create the file `/.aikido/spec/logs/prompts.log` if it does not exist
 3. Log the user's question at the end of the file
 
 ## AGENTS.MD COMPLIANCE RULES

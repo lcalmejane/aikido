@@ -9,6 +9,7 @@ Loaded on demand from [SKILL.md](../SKILL.md). Run from the Task Store directory
 - `node <task-store-dir>/task.mjs plan import --source <workspace-relative-plan-path> --confirm-create --expected-sha256 <reviewed-source-hash> --expected-workflow-sha256 <reviewed-workflow-hash>`
 - `node <task-store-dir>/task.mjs plan import --plan-id <id> --revision <reviewed-revision> --confirm-instantiate`
 - `node <task-store-dir>/task.mjs task plan create|list|show|update|instantiate ...`
+- `node <task-store-dir>/task.mjs task plan batches --file <plan.json>` tells which tasks can run at the same time (`tasks: [{ key, touches, dependsOn }]`); it writes nothing
 - `node <task-store-dir>/task.mjs task create|list|show|update|link|transition|accept ...`
 - `node <task-store-dir>/task.mjs task schedule <id> --at <ISO-with-offset> --timezone <IANA> --revision <n>`
 - `node <task-store-dir>/task.mjs task schedule-result <id> --file <host-outcome.json> --revision <n>`

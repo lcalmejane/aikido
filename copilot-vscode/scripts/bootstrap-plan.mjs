@@ -2,7 +2,7 @@
 import { basename, resolve } from 'node:path';
 import { applyBootstrap, planBootstrap } from '../lib/bootstrap-plan.mjs';
 import { toolInventoryEnvironment } from '../lib/features.mjs';
-import { syncHosts } from '../lib/sync-hosts.mjs';
+import { parseSyncOnly, syncHosts } from '../lib/sync-hosts.mjs';
 
 function args(argv) {
   const result = { flags: new Set() };
@@ -35,6 +35,7 @@ try {
   if (options.flags.has('--apply') && !options['--confirm']) throw new Error('--confirm <plan-id> is required with --apply');
   if (!options.flags.has('--apply') && options['--confirm']) throw new Error('--confirm is only valid with --apply');
   if (options.flags.has('--sync-hosts') && !options.flags.has('--apply')) throw new Error('--sync-hosts is only valid with --apply');
+  const syncOnly = parseSyncOnly(options['--sync-only']);
   const root = resolve(options['--root'] ?? process.cwd());
   const shared = {
     root,
@@ -49,10 +50,10 @@ try {
   if (options.flags.has('--apply')) {
     const result = applyBootstrap({ ...shared, expectedPlanId: options['--confirm'] });
     if (options.flags.has('--sync-hosts')) {
-      // Wrappers for every other CLI installed on this machine; the installed package host is always included.
+      // Wrappers for the hosts of --sync-only, else for every CLI installed on this machine and the package host.
       result.hostSync = syncHosts({
         root,
-        hosts: undefined,
+        hosts: syncOnly,
         env: shared.env,
       });
     }

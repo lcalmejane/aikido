@@ -313,7 +313,7 @@ function actionSearch(config, options) {
     fetchCatalog(config, ({ catalog, sources }) => {
       result.catalog = catalog
         .filter((s) => matches(options.query, s.name, s.description, s.category))
-        .map((s) => ({ name: s.name, description: s.description, version: s.version, category: s.category, installed: installedNames.has(s.name) }));
+        .map((s) => ({ name: s.name, description: s.description, version: s.version, category: s.category, installed: installedNames.has(s.name), ...(s.install ? { deliveredBy: s.install.tool } : {}) }));
       result.sources = sources.map(({ id, name, layout, trust }) => ({ id, name, layout, trust }));
       const wanted = options.source === 'all' ? sources : options.source ? [sourceById(sources, options.source)] : [];
       result.external = wanted.flatMap((source) => withClone(source.repo, source.ref, config, (clone) => (
@@ -462,6 +462,12 @@ function actionGet(config, options) {
   return fetchCatalog(config, ({ repo, commit, catalog, sources }) => {
     if (sourceId === 'catalog') {
       const entry = catalog.find((s) => s.name === name) ?? fail('not-found', `Skill not found in catalog: ${name}`);
+      // A skill delivered by its own tool is written by that tool for the host; the engine writes nothing.
+      if (entry.install) {
+        const { tool, package: pkg, minVersion, command } = entry.install;
+        if (!SAFE_NAME.test(tool ?? '') || typeof command !== 'string' || !command.startsWith(`${tool} `)) fail('catalog', `${name}: invalid install entry in catalog`);
+        return { status: 'delivered_by_tool', name, version: entry.version, tool, package: pkg, minVersion, command };
+      }
       if (!SAFE_REL.test(entry.path ?? '')) fail('catalog', `${name}: unsafe path in catalog`);
       return install(config, options, { name, origin: 'catalog', sourceDir: join(repo, entry.path), version: entry.version, commit, sourceId: 'catalog', repoUrl: config.group, ref: config.branch });
     }

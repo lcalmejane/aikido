@@ -6,7 +6,7 @@ metadata:
   category: analysis
   icon: Box
   plugin: aikido
-  source: "AI-KIDO 1.6.3 system skill aikido-deps; commands aikido-deps-check"
+  source: "AI-KIDO 1.6.4 system skill aikido-deps; commands aikido-deps-check"
 ---
 
 # AI-KIDO Dependency Check

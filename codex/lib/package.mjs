@@ -6,6 +6,7 @@ import {
   HOSTS, isPrivateTaskStorePath, isPrivateTaskStorePathWithin,
   isPrivateTaskStoreRoot, isSafeRelativePath,
 } from './lock.mjs';
+import { TOOLS_PATH } from './tools.mjs';
 import { appliesToHost, loadCatalog, renderCatalogEntries } from './catalog.mjs';
 import { loadManifest, readTemplate, render, selectTemplates, validateManifest } from './templates.mjs';
 
@@ -69,6 +70,7 @@ function validateLinks(templateRoot, templates, packageManifest, catalog) {
       projectTargets.add(template.target);
     }
   }
+  projectTargets.add(TOOLS_PATH);
   const existsTarget = (path) => projectTargets.has(path) || [...projectTargets].some((target) => target.startsWith(`${path}/`));
   for (const mode of ['STANDARD', 'LIGHT', 'UNSET']) {
     const values = {
@@ -176,6 +178,8 @@ export function validatePackage(packageRoot, { catalog = loadCatalog(), trust = 
     'lib/managed-blocks.mjs',
     'lib/package.mjs',
     'lib/templates.mjs',
+    'lib/tools.mjs',
+    'lib/topology.mjs',
     'lib/update-plan.mjs',
     'scripts/bootstrap-plan.mjs',
     'scripts/build.mjs',

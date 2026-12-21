@@ -76,7 +76,11 @@ report non-Node scripts as deviations without rewriting third-party content.
    skill to install, or cancel.
 2. **Get**: obtain the exact name and source, then request `get --dry-run`.
    If `confirmation_required`, show `fileList` and `scripts`; only after
-   explicit approval repeat with `--confirm-third-party`. Show provenance,
+   explicit approval repeat with `--confirm-third-party`. A catalog entry
+   delivered by its tool returns `delivered_by_tool` and writes nothing:
+   check the tool (`package`, at least `minVersion`), replace `<host>` with
+   the calling host, show the `command`, and run that tool's preview then
+   confirmation only after the user's approval. Show provenance,
    version changes, target, files, backups and any `conflict`. A conflict is
    never overwritten silently: ask whether to update, reinstall, skip or
    cancel; `--force` requires explicit approval. Confirm the final preview
@@ -114,11 +118,14 @@ run `/check-cli --check`, preview missing or stale wrappers, and apply repairs
 or clean managed-wrapper removal only after approval. Preserve customizations
 and report conflicts; never force-replace an unmarked wrapper.
 
+The host synchronization refreshes `tools.md`, where agents find the commands of
+the installed modules.
+
 Synchronize the relevant skill and command registries without duplicates,
 validate changed definitions and report missing or failed checks. Show the
 operation, source, paths, version change, backups, registrations, host-sync
 results, warnings and failures. Do not claim completion for a partial
-operation. Tests: `node --test .aikido/hard_points/system/skill-manage/skill-manage.test.mjs`.
+operation.
 
 ## Execution contract
 

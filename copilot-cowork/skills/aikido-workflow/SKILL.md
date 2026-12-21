@@ -6,7 +6,7 @@ metadata:
   category: automation
   icon: Flow
   plugin: aikido
-  source: "AI-KIDO 1.6.3 system skill aikido-workflow; commands aikido-show-workflow, aikido-create-workflow, workflow-new, workflow-edit, workflow-test, workflow-score, workflow-publish"
+  source: "AI-KIDO 1.6.4 system skill aikido-workflow; commands aikido-show-workflow, aikido-create-workflow, workflow-new, workflow-edit, workflow-test, workflow-score, workflow-publish"
 ---
 
 # AI-KIDO Workflows (`workflow/2`)

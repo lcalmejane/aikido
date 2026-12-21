@@ -6,7 +6,7 @@ metadata:
   category: productivity
   icon: BookOpen
   plugin: aikido
-  source: "AI-KIDO 1.6.3 AGENTS.md entry and command map"
+  source: "AI-KIDO 1.6.4 AGENTS.md entry and command map"
 ---
 
 # AI-KIDO Memory Bank - Entry Skill

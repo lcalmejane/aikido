@@ -43,7 +43,13 @@ project context remains unmeasured.
 
 `prompt-score.mjs <markdown-file>` reports static signals for triggering,
 clarity, safety, cost and automation. Semantic scope, overlaps and behavioral
-correctness are not inferred from these signals.
+correctness are not inferred from these signals. `clarity.preparation` tells
+whether the definition makes the agent prepare before acting
+([task preparation](../../../.aikido/hard_points/concepts/task-preparation.md): passes sized to the
+task, none for a small one, a one-line profile otherwise). When optimizing a
+command, agent or Skill that acts on a project, add that step if it is
+missing and its work is not always small; never add a preparation that costs
+more than the work it prepares.
 
 `distribution/scripts/prompt-inventory.mjs --eval-skeletons <new-directory>`
 creates one draft JSON evaluation per catalog command, agent and system skill,

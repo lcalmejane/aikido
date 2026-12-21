@@ -47,6 +47,14 @@ export function validateHostIds(ids, catalog = loadCatalog()) {
   return ids;
 }
 
+/** `--sync-only a,b` of the plan scripts: the hosts to synchronise, checked before anything is written. */
+export function parseSyncOnly(value) {
+  if (value === undefined) return undefined;
+  const ids = value.split(',').map((id) => id.trim()).filter(Boolean);
+  if (!ids.length) throw new Error('--sync-only needs at least one host id');
+  return validateHostIds(ids);
+}
+
 // Hosts remembered for this workspace (selected explicitly or detected earlier).
 export function readHostState(root) {
   const file = safeStateFile(root);

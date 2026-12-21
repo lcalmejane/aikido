@@ -5,7 +5,7 @@ import {
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { inspectTarget, writeTransaction } from './bootstrap-plan.mjs';
 import {
-  BASELINE_DIR, LOCK_PATH, LOCK_SCHEMA_VERSION, MODES, classify, currentHosts, isSafeRelativePath, validateLock,
+  BASELINE_DIR, LOCK_PATH, LOCK_SCHEMA_VERSION, MODES, PROJECT_OWNED, classify, currentHosts, isSafeRelativePath, validateLock,
 } from './lock.mjs';
 import { loadCatalog, renderCatalogEntries } from './catalog.mjs';
 import { readBaselines } from './check-cli.mjs';
@@ -13,6 +13,7 @@ import { detectFeatures, planFeatureFlags } from './features.mjs';
 import { blockHash, findBlock, removeBlock, upsertBlock } from './managed-blocks.mjs';
 import { validatePackage } from './package.mjs';
 import { loadManifest, readTemplate, render, selectTemplates, validateManifest } from './templates.mjs';
+import { installedSkills, planTools } from './tools.mjs';
 import { changeWarnings, describeVersionChange, sourceWarnings } from './version.mjs';
 
 // Same code-point order as bootstrap-plan.mjs, so an install followed by an update rewrites nothing.
@@ -111,27 +112,18 @@ function workspaceHosts(root, hosts, catalog) {
 }
 
 function installedSkillEntries(root, kind, catalog) {
-  if (kind !== 'commands' && kind !== 'skills') return [];
-  const system = join(root, '.aikido/hard_points/system');
-  const known = new Set(catalog.systemSkills.map((skill) => skill.name));
-  const knownCommands = new Set(catalog.commands.map((command) => command.name));
-  let directories = [];
-  try { directories = readdirSync(system, { withFileTypes: true }).filter((entry) => entry.isDirectory()); } catch { return []; }
-  const rows = [];
-  for (const { name } of directories.sort((a, b) => (a.name < b.name ? -1 : 1))) {
-    if (known.has(name) || name.startsWith('.') || name === 'plan-validation' || name === 'host-sync' || name === 'skill-manage') continue;
-    const base = `.aikido/hard_points/system/${name}`;
-    if (kind === 'skills' && existsSync(join(system, name, 'SKILL.md'))) rows.push(`- [${name}](${base}/SKILL.md) — Installed Skill`);
-    if (kind === 'commands') {
-      let files = [];
-      try { files = readdirSync(join(system, name, 'commands')).filter((file) => file.endsWith('.md')).sort(); } catch {}
-      for (const file of files) {
-        const command = file.slice(0, -3);
-        if (!knownCommands.has(command)) rows.push(`- [${command}](${base}/commands/${file}) — Installed with the ${name} Skill`);
-      }
-    }
+  if (kind === 'skills') {
+    return installedSkills(root, catalog).map(({ name, path, description }) => `- [${name}](${path}) — ${description || 'Installed Skill'}`);
   }
-  return rows;
+  if (kind !== 'commands') return [];
+  const knownCommands = new Set(catalog.commands.map((command) => command.name));
+  return installedSkills(root, catalog).flatMap(({ name, path }) => {
+    const base = `${path.slice(0, -'/SKILL.md'.length)}/commands`;
+    let files = [];
+    try { files = readdirSync(join(root, base)).filter((file) => file.endsWith('.md')).sort(); } catch {}
+    return files.filter((file) => !knownCommands.has(file.slice(0, -3)))
+      .map((file) => `- [${file.slice(0, -3)}](${base}/${file}) — Installed with the ${name} Skill`);
+  });
 }
 
 function candidatesFromPackage(root, packageRoot, pkg, { mode, hosts, catalog, featureFlags, trust }) {
@@ -238,6 +230,10 @@ function processFileCandidate(root, candidate, oldEntryIn, nextFiles, files, ope
   let action = classify({ base: baseHash, local: localHash, next: nextHash, policy: policyForMerge });
   if (action === 'keep-local' && oldEntry && localHash === nextHash && nextHash !== baseHash) action = 'adopt';
   if (keepLocal && action === 'conflict') action = 'keep-local';
+  if (action === 'conflict-collision' && PROJECT_OWNED.has(target)) {
+    files.push({ target, source: candidate.source, kind: origin, origin, policy, action: 'keep-local', baseHash, localHash, nextHash });
+    return;
+  }
   let forced = false;
   if (force && action.startsWith('conflict')) {
     // The package wins: the local content is overwritten (it is saved in the update backup first).
@@ -473,6 +469,9 @@ export function planUpdate({
     files.push(featureState.item);
     if (featureState.operation) operations.push(featureState.operation);
   }
+  const tools = planTools(projectRoot, { env, kimono, catalog });
+  files.push(tools.item);
+  if (tools.operation) operations.push(tools.operation);
 
   const nextBlocks = new Map(lock.managedBlocks.map((entry) => [`${entry.path}#${entry.id}`, entry]));
   for (const block of blocks) {

@@ -6,7 +6,7 @@ metadata:
   category: automation
   icon: ArrowSync
   plugin: aikido
-  source: "AI-KIDO 1.6.3 system skill maj; commands maj-aikido"
+  source: "AI-KIDO 1.6.4 system skill maj; commands maj-aikido"
 ---
 
 > **Packed Skill.** This host limits the files of a Skill, so the files referenced below are packed in `runtime.mjs`. First run `node <this-skill-folder>/runtime.mjs extract <work-dir>` (a writable folder outside this Skill), then resolve every relative path from `<work-dir>`.
@@ -20,7 +20,7 @@ This Skill manages the complete AI-KIDO system update process: it detects the pr
 | Field          | Value                               |
 |----------------|-------------------------------------|
 | **Name**       | maj                                 |
-| **Version**    | 1.6.3                               |
+| **Version**    | 1.6.4                               |
 | **Author**     | AI-KIDO Team                        |
 | **Category**   | update                              |
 | **Tokens**     | ~100                                |

@@ -1,11 +1,20 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { shortDescription } from './tools.mjs';
 
 const CATALOG_PATH = join(dirname(fileURLToPath(import.meta.url)), '..', 'catalog.json');
 
 export function loadCatalog(path = CATALOG_PATH) {
   return JSON.parse(readFileSync(path, 'utf8'));
+}
+
+// The canonical sources sit beside the catalog in the repository and under payload/ in a package.
+function describe(source) {
+  for (const base of ['..', 'payload']) {
+    try { return shortDescription(readFileSync(join(dirname(CATALOG_PATH), base, source), 'utf8')); } catch { /* other layout */ }
+  }
+  return '';
 }
 
 const HOST_LABELS = {
@@ -73,6 +82,7 @@ export function renderCatalogEntries(kind, { hosts = [], catalog = loadCatalog()
     if (!item || typeof item.name !== 'string' || typeof item.source !== 'string') {
       throw new Error(`Invalid ${kind} catalog entry`);
     }
+    const source = kind === 'skills' ? `${item.source}/SKILL.md` : item.source;
     const detail = kind === 'commands'
       ? hosts
         .filter((hostId) => catalog.hosts[hostId]?.enabled && catalog.hosts[hostId].commandDelivery !== 'unverified'
@@ -80,9 +90,8 @@ export function renderCatalogEntries(kind, { hosts = [], catalog = loadCatalog()
         .map((hostId) => `${HOST_LABELS[hostId] ?? hostId}: ${commandInvocation(item.name, hostId, catalog.hosts[hostId].commandDelivery)}`)
         .join('; ') || 'Invocation depends on the selected host adapter'
       : kind === 'agents'
-        ? 'Canonical role prompt, generated as a native agent for each selected host'
-        : 'AI-KIDO system Skill';
-    const source = kind === 'skills' ? `${item.source}/SKILL.md` : item.source;
+        ? describe(source) || 'Canonical role prompt, generated as a native agent for each selected host'
+        : describe(source) || 'AI-KIDO system Skill';
     return `- [${item.name}](${source}) — ${detail}`;
   });
   return rows.length ? rows.join('\n') : '_No entries yet._';

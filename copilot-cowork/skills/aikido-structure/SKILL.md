@@ -6,7 +6,7 @@ metadata:
   category: productivity
   icon: Folder
   plugin: aikido
-  source: "AI-KIDO 1.6.3 system skill structure; commands reindex-projet, clean-index"
+  source: "AI-KIDO 1.6.4 system skill structure; commands reindex-projet, clean-index"
 ---
 
 > **Packed Skill.** This host limits the files of a Skill, so the files referenced below are packed in `runtime.mjs`. First run `node <this-skill-folder>/runtime.mjs extract <work-dir>` (a writable folder outside this Skill), then resolve every relative path from `<work-dir>`.
@@ -20,13 +20,15 @@ It ensures compliance with naming conventions, the tree depth defined in the har
 ## Metadata
 ```yaml
 name: "Structure"
-version: "1.6.3"
+version: "1.6.4"
 author: "AI-KIDO Team"
 category: "System – Structure Management"
 metadata_tokens: 102
 ```
 
 ## Instructions
+### 0. Freshness of the prepared facts
+- [`freshness.mjs`](scripts/freshness.mjs) `[root] [--write]`, no model: rewrites the *Project topology* of `tools.md` when the shape changed, and lists the lines of the settings page whose cited file changed since its checked commit. Run it at the start of a session or after a merge.
 ### 1. Scan the project tree structure
 - Run the tree generation engine: [`generate-project-tree.mjs`](scripts/generate-project-tree.mjs)
 - Analyse the JSON result to detect missing or extraneous directories.

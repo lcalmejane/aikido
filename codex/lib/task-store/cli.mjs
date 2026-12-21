@@ -3,7 +3,7 @@ import { lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { userInfo } from 'node:os';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import {
-  BUILTIN_WORKFLOW_VERSION, builtinWorkflow, diffWorkflows, hashWorkflow, openTaskStore, proposeWorkflowValues, readWorkflowMarkdown,
+  BUILTIN_WORKFLOW_VERSION, builtinWorkflow, diffWorkflows, hashWorkflow, openTaskStore, planSubtaskBatches, proposeWorkflowValues, readWorkflowMarkdown,
   renderWorkflow, simulateWorkflow, syncWorkflowMarkdown, validateWorkflow, workflowGraph,
 } from './index.mjs';
 import {
@@ -409,6 +409,25 @@ function workflowToolResult({ operation, options }, cwd) {
   try { return proposeWorkflowValues(definition, readJsonInput(options['--proposals'], cwd)); } catch (error) { cliError(error.code ?? 'workflow_patch', error.message); }
 }
 
+/** Storeless: which tasks of a plan can run at the same time, from the files each one `touches` and its `dependsOn`. */
+function planBatchesResult(options, cwd) {
+  if (!options['--file']) cliError('usage', 'plan batches requires --file <json: { tasks: [{ key, touches, dependsOn }] }>');
+  const plan = readJsonInput(options['--file'], cwd);
+  const tasks = (Array.isArray(plan) ? plan : plan?.tasks ?? []).map((task) => ({ ...task, id: task?.key ?? task?.id }));
+  if (!tasks.length || tasks.some((task) => typeof task.id !== 'string')) cliError('validation', 'Every task of the plan needs a key');
+  const ids = new Set(tasks.map((task) => task.id));
+  for (const task of tasks) for (const key of task.dependsOn ?? []) if (!ids.has(key)) cliError('validation', `Unknown dependency ${key} for ${task.id}`);
+  const done = new Set(), batches = [], shared = [], unknown = [];
+  while (done.size < tasks.length) {
+    const ready = tasks.filter((task) => !done.has(task.id) && (task.dependsOn ?? []).every((key) => done.has(key)));
+    if (!ready.length) cliError('validation', 'The dependencies of the plan form a cycle');
+    const step = planSubtaskBatches(ready);
+    batches.push(...step.batches); shared.push(...step.shared); unknown.push(...step.unknown);
+    ready.forEach((task) => done.add(task.id));
+  }
+  return { batches, parallel: batches.some((batch) => batch.length > 1), shared, unknown };
+}
+
 function operationResult(store, parsed, cwd) {
   const { area, operation, positional, options } = parsed;
   if (area === 'task' && operation === 'host-command') {
@@ -529,7 +548,7 @@ function operationResult(store, parsed, cwd) {
         workflowId: options['--workflow'], workflowVersion: options['--workflow-version'],
       }) };
     }
-    cliError('usage', 'Plan operations: import --source [--confirm-create --expected-sha256 --expected-workflow-sha256], import --plan-id --revision --confirm-instantiate, create --file, list, show <id>, update <id> --file --revision, instantiate <id>');
+    cliError('usage', 'Plan operations: import --source [--confirm-create --expected-sha256 --expected-workflow-sha256], import --plan-id --revision --confirm-instantiate, create --file, batches --file, list, show <id>, update <id> --file --revision, instantiate <id>');
   }
   if (area === 'task') {
     if (operation === 'create') {
@@ -656,6 +675,9 @@ export function runTaskCLI(argv, { cwd = process.cwd(), env = process.env } = {}
     }
     if (parsed.area === 'workflow' && ['render', 'sync', 'diff', 'test', 'propose'].includes(parsed.operation)) {
       return { exitCode: 0, result: { status: 'ok', ...workflowToolResult(parsed, cwd) } };
+    }
+    if (parsed.area === 'plan' && parsed.operation === 'batches') {
+      return { exitCode: 0, result: { status: 'ok', ...planBatchesResult(parsed.options, cwd) } };
     }
     if (parsed.area === 'task' && parsed.operation === 'host-command') {
       const result = operationResult(null, parsed, cwd);

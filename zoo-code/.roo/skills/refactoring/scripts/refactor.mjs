@@ -17,7 +17,7 @@ const DEFAULT_BATCH_BYTES = 400_000;
 const DEFAULT_SAMPLE = 5;
 const WALK_EXCLUDED = new Set(['.git', 'node_modules', '.hg', '.svn']);
 const REPEAT = new Set(['path', 'include', 'exclude', 'ext']);
-const FLAGS = new Set(['regex', 'dry-run', 'ignore-case', 'word', 'no-git', 'force']);
+const FLAGS = new Set(['regex', 'dry-run', 'ignore-case', 'word', 'no-git', 'force', 'apply']);
 const VALUES = new Set([
   'root', 'find', 'replace', 'flags', 'plan', 'manifest', 'batch', 'index', 'name',
   'sample', 'max-bytes', 'batch-size', 'batch-bytes',
@@ -295,10 +295,13 @@ export function createPlan(root, options = {}) {
   const batches = entries[entries.length - 1].batch;
   const id = `p-${sha256(JSON.stringify([op, entries.map((e) => [e.path, e.sha256])])).slice(0, 10)}`;
   writeJson(join(stateDir(root), 'plans', id, 'plan.json'), { version: 1, id, source, op, batches, files: entries });
-  return {
+  const summary = {
     status: 'ok', command: 'plan', plan: id, source, files: entries.length, matches, batches, skipped,
     sample: entries.slice(0, intOption(options.sample, DEFAULT_SAMPLE, 'sample')).map((e) => `${e.path}:${e.matches}`),
   };
+  if (!options.apply) return summary;
+  const { status, changed, failed, remaining } = applyPlan(root, { plan: id, dryRun: options.dryRun });
+  return { ...summary, status, changed, failed, remaining, ...(options.dryRun ? { dryRun: true } : {}) };
 }
 
 function planDir(root, id) {

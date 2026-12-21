@@ -193,7 +193,7 @@ export function buildBundles({
       if (skill.name === 'search' || skill.name === 'analyse') {
         for (const [destination, dependency] of planValidationModules) shared.set(destination, dependency);
       }
-      for (const file of listFiles(source)) {
+      for (const file of listFiles(source).filter((path) => !path.endsWith('.test.mjs'))) {
         const suffix = file.slice(source.length + 1).split(/[\\/]/).join('/');
         const contents = packageSkillImports(readFileSync(file), suffix, shared);
         if (suffix === 'SKILL.md') {

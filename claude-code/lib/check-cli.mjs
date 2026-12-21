@@ -15,6 +15,7 @@ import { LOCK_PATH, MODES, isSafeRelativePath } from './lock.mjs';
 import { blockHash, findBlock, upsertBlock } from './managed-blocks.mjs';
 import { loadManifest, readTemplate, render, selectTemplates } from './templates.mjs';
 import { writeTransaction } from './bootstrap-plan.mjs';
+import { TOOLS_PATH, planTools } from './tools.mjs';
 
 const SAFE_NAME = /^[a-z0-9][a-z0-9-]*$/;
 const DISTRIBUTION_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -1064,6 +1065,13 @@ export function auditCli({ root = process.cwd(), hostId, env = process.env, repa
     const featureState = planFeatureFlags(workspaceRoot, featureFlags);
     if (featureState.operation && !dryRun) writeTransaction(workspaceRoot, [featureState.operation]);
   }
+  // tools.md follows every repair, and a plain check when the agent brings its tool inventory to a project that has the file.
+  let tools = null;
+  if (host.workspace && (repair || (kimono.flag !== null && existsSync(join(workspaceRoot, TOOLS_PATH))))) {
+    const planned = planTools(workspaceRoot, { env, kimono, catalog });
+    if (planned.operation && !dryRun) writeTransaction(workspaceRoot, [planned.operation]);
+    tools = planned.item;
+  }
   if (!host.workspace) {
     unsupported.push({
       host: host.id,
@@ -1103,6 +1111,7 @@ export function auditCli({ root = process.cwd(), hostId, env = process.env, repa
     featureFlags,
     kimono,
     features,
+    ...(tools ? { tools } : {}),
     nodeRuntime: inspectNodeRuntime(),
     created: group('create'),
     updated: group('update'),

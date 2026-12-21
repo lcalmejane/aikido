@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { realpathSync } from 'node:fs';
 import { toolInventoryEnvironment } from '../lib/features.mjs';
-import { syncHosts } from '../lib/sync-hosts.mjs';
+import { parseSyncOnly, syncHosts } from '../lib/sync-hosts.mjs';
 import {
   applyMigration, applyUninstall, applyUpdate, planMigration, planUninstall, planUpdate, reportRetainedRuntime, restoreUpdateBackup,
 } from '../lib/update-plan.mjs';
@@ -39,6 +39,10 @@ if (process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(f
     if (!['verified', 'local'].includes(trust)) throw new Error('--trust must be verified or local');
     if (options['--trust'] && (options.flags.has('--uninstall') || options['--recover'])) {
       throw new Error('--trust is only valid with a package (install, update or migration)');
+    }
+    const syncOnly = parseSyncOnly(options['--sync-only']);
+    if (syncOnly && (options.flags.has('--uninstall') || options['--recover'])) {
+      throw new Error('--sync-only is only valid with a package (install, update or migration)');
     }
     const root = resolve(options['--root'] ?? process.cwd());
     const keepLocal = options['--keep-local']?.split(',') ?? [];
@@ -93,7 +97,7 @@ if (process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(f
         if (options.flags.has('--apply')) {
           const result = applyMigration({ root, packageRoot, mode, expectedPlanId: options['--confirm'] });
           Object.assign(result, reportRetainedRuntime(root, packageRoot));
-          if (options.flags.has('--sync-hosts')) result.hostSync = syncHosts({ root, env: process.env });
+          if (options.flags.has('--sync-hosts')) result.hostSync = syncHosts({ root, hosts: syncOnly, env: process.env });
           process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
         } else {
           process.stdout.write(`${JSON.stringify(plan, null, 2)}\n`);
@@ -103,7 +107,7 @@ if (process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(f
         const env = toolInventoryEnvironment(process.env, options['--tools-file']);
         const result = applyUpdate({ root, packageRoot, expectedPlanId: options['--confirm'], keepLocal, env, trust, force });
         Object.assign(result, reportRetainedRuntime(root, packageRoot));
-        if (options.flags.has('--sync-hosts')) result.hostSync = syncHosts({ root, env });
+        if (options.flags.has('--sync-hosts')) result.hostSync = syncHosts({ root, hosts: syncOnly, env });
         process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
       } else {
         const plan = planUpdate({

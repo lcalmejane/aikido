@@ -24,13 +24,19 @@ It lets the agent query, filter, and retrieve relevant information from document
 
 ## Metadata
 - **Name**: search
-- **Version**: 1.6.3
+- **Version**: 1.6.4
 - **Author**: AI-KIDO Team
 - **Category**: search / exploration
 - **Metadata tokens** ≈ 100
 
 ## Instructions (level 2)
-1. Receive the search query (keyword, regular expression, or semantic description).
+1. Receive the search query (keyword, regular expression, or semantic description). A search for one known name or
+   place needs no preparation: search it directly. Otherwise use the [task profile](../../concepts/task-preparation.md)
+   when there is one:
+   - **Scope** sets where to search; read the *Project topology* of `tools.md` instead of listing folders.
+   - **Precision exact** (a value, a place, a name): first read the settings and defaults page of the Memory Bank when
+     it exists. When two candidates appear, keep the one the request's words describe and name the other.
+   - **Precision overview**: map, then read only the passages that leave a doubt; add no check.
 2. Apply the [Scope-first Search Rule](scope-first.md) and determine the scope:
    - **Memory Bank**: traverse files under `.aikido/` (index, hard_points, gen, etc.).
    - **Code base**: traverse project source files (e.g. `*.py`, `*.js`, `*.md`).
@@ -113,7 +119,10 @@ before applying changes. Never bake one machine's ON flag into generated prompts
 
 ### Preferred retrieval and fallback
 
-When available, use the **actual discovered names and schemas**:
+When `tools.md` presents the `kimono-search` Skill, use its commands first: one
+shell command answers several questions, without loading the MCP tools.
+
+Otherwise, when available, use the **actual discovered names and schemas**:
 1. Begin one scoped snapshot with `aikido_snapshot`, `operation: begin`, once per
    user prompt. An orchestrator passes its `snapshotId` to every delegated agent
    or swarm worker, which search with it instead of beginning their own. A
