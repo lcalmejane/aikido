@@ -179,6 +179,7 @@ export function validatePackage(packageRoot, { catalog = loadCatalog(), trust = 
     'lib/package.mjs',
     'lib/templates.mjs',
     'lib/tools.mjs',
+    'lib/topology.mjs',
     'lib/update-plan.mjs',
     'scripts/bootstrap-plan.mjs',
     'scripts/build.mjs',

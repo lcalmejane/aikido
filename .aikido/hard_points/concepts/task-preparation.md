@@ -25,8 +25,20 @@ candidates appear, keep the one the request's words describe and name the other.
 ### Stable facts are prepared once
 
 The project's shape (files, languages, folders, packages) is computed by a script into
-`tools.md` (*Project topology*). Its settings and default values are recorded by `/init-aikido`.
-Read them instead of exploring again.
+`tools.md` (*Project topology*). Its settings and default values are recorded by `/init-aikido`
+in one page, each line citing its file, under the commit it was checked at. Read them instead of
+exploring again.
+
+They stay true without a model and without a global recompute:
+
+| When | Who | What |
+|---|---|---|
+| Any time, free | [`freshness.mjs`](../system/structure/scripts/freshness.mjs) | rewrites the topology when the shape changed (`--write`); lists the settings lines whose cited file changed since the checked commit |
+| A value is needed | the agent that reads it | a line listed as stale, or a value missing from the page, is read in its file, then the line is fixed or added |
+| A setting is added or changed | the agent that changes the code | updates its line in the same change |
+| After a large rework | `/check-truth` | re-checks the whole page and moves its checked commit |
+
+A stale value is worse than a missing one: never answer from a line listed as stale.
 
 ### The plan is a starting point, discovery steers
 

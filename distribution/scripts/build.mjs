@@ -770,6 +770,7 @@ export function buildDistribution({
     }
     // Same link rewrite as the 1.6.0 migration, for sync-aikido.mjs (catalog repositories).
     writeUnique('lib/migrate-aikido-dir.mjs', readFileSync(assertSourcePath('.aikido/hard_points/system/maj/scripts/migrate-aikido-dir.mjs', 'file')), 'runtime');
+    writeUnique('lib/topology.mjs', readFileSync(assertSourcePath('.aikido/hard_points/system/structure/scripts/freshness.mjs', 'file')), 'runtime');
     writeUnique('lib/deps-check.mjs', readFileSync(assertSourcePath('.aikido/hard_points/system/aikido-deps/deps-check.mjs', 'file')), 'runtime');
     // One detection implementation, shared with the project (.aikido/.../system/host-sync/).
     writeUnique('lib/host-detect.mjs', readFileSync(assertSourcePath('.aikido/hard_points/system/host-sync/host-detect.mjs', 'file')), 'runtime');

@@ -1,11 +1,13 @@
 // tools.md: what this project can count on beyond the host's native tools. Written by init, update, sync and
 // /check-cli, read by agents before they choose how to work. Three managed blocks: the modules discovered (kept as they
 // are when nothing new is known), the project topology and the Skills installed beside the catalog. Text outside them belongs to the user.
-import { spawnSync } from 'node:child_process';
 import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { detectRtk } from './features.mjs';
 import { findBlock, upsertBlock } from './managed-blocks.mjs';
+import { projectTopology, topologySection } from './topology.mjs';
+
+export { projectTopology };
 
 export const TOOLS_PATH = 'tools.md';
 export const KIMONO_SKILL = 'kimono-search';
@@ -51,63 +53,7 @@ export function declaredServers(root) {
   return [...names].sort();
 }
 
-// Project topology: computed without a model, so that an agent reads the project's shape instead of exploring it.
-// Hidden first-level entries (host and tool settings) and the files AI-KIDO writes are left out: the topology describes the
-// project, and must not change when AI-KIDO or a host writes its own files.
-const OWN = new Set(['tools.md', 'LICENSE', 'TRADEMARK.md', 'AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'agents_list.md', 'commands_list.md', 'skills_list.md']);
-const SKIP_DIRS = new Set(['.git', 'node_modules', '.venv', 'venv', '__pycache__', 'target', 'dist', 'build']);
-const LANGUAGES = {
-  ts: 'TypeScript', tsx: 'TypeScript', mts: 'TypeScript', cts: 'TypeScript', js: 'JavaScript', jsx: 'JavaScript', mjs: 'JavaScript',
-  cjs: 'JavaScript', py: 'Python', rs: 'Rust', go: 'Go', java: 'Java', kt: 'Kotlin', kts: 'Kotlin', cs: 'C#', php: 'PHP', rb: 'Ruby',
-  c: 'C', h: 'C', cpp: 'C++', cc: 'C++', hpp: 'C++', swift: 'Swift', scala: 'Scala', sql: 'SQL', sh: 'Shell', vue: 'Vue',
-  svelte: 'Svelte', cob: 'COBOL', cbl: 'COBOL', abap: 'ABAP', md: 'Markdown',
-};
-const MANIFESTS = {
-  'package.json': 'npm', 'Cargo.toml': 'Cargo', 'pyproject.toml': 'Python', 'setup.py': 'Python', 'go.mod': 'Go',
-  'pom.xml': 'Maven', 'build.gradle': 'Gradle', 'build.gradle.kts': 'Gradle', 'composer.json': 'Composer', 'Gemfile': 'Ruby',
-};
-
-function listFiles(root) {
-  const git = spawnSync('git', ['-C', root, 'ls-files', '--cached', '--others', '--exclude-standard', '-z'], { encoding: 'utf8', maxBuffer: 1 << 30 });
-  if (git.status === 0) return git.stdout.split('\0').filter(Boolean);
-  const files = [];
-  const walk = (dir, prefix) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      if (entry.isSymbolicLink()) continue;
-      if (entry.isDirectory()) { if (!SKIP_DIRS.has(entry.name)) walk(join(dir, entry.name), `${prefix}${entry.name}/`); }
-      else if (entry.isFile()) files.push(`${prefix}${entry.name}`);
-    }
-  };
-  walk(root, '');
-  return files;
-}
-
-/** Shape of the project: files, languages, first-level folders and declared packages. Rounded so it changes only with the shape. */
-export function projectTopology(root) {
-  const files = listFiles(resolve(root)).filter((path) => { const first = path.split('/')[0]; return !first.startsWith('.') && !OWN.has(first); });
-  const round = (n) => (n < 100 ? n : Number(n.toPrecision(2)));
-  const languages = {}, folders = {}, packages = [];
-  for (const path of files) {
-    const parts = path.split('/'), name = parts.at(-1), language = LANGUAGES[name.includes('.') ? name.split('.').pop().toLowerCase() : ''];
-    if (language) languages[language] = (languages[language] ?? 0) + 1;
-    if (parts.length > 1) folders[parts[0]] = (folders[parts[0]] ?? 0) + 1;
-    if (MANIFESTS[name] && !parts.includes('node_modules')) packages.push(`${MANIFESTS[name]} \`${parts.slice(0, -1).join('/') || '.'}\``);
-  }
-  const share = Object.entries(languages).sort((a, b) => b[1] - a[1]).map(([name, n]) => [name, Math.round((100 * n) / files.length)]).filter(([, p]) => p >= 1);
-  return {
-    files: round(files.length), size: files.length < 200 ? 'small' : files.length < 2000 ? 'medium' : 'large',
-    languages: share, folders: Object.entries(folders).sort((a, b) => b[1] - a[1]).map(([name, n]) => [name, round(n)]), packages: packages.sort(),
-  };
-}
-
-const topologySection = ({ files, size, languages, folders, packages }) => `## Project topology
-
-Computed by AI-KIDO without a model. Read it to set the scope of a task instead of exploring the folders.
-
-- **Size**: ${size}, about ${files} files (without the files of AI-KIDO and of the hosts)
-- **Languages**: ${languages.map(([name, p]) => `${name} ${p} %`).join(', ') || 'none recognized'}
-- **First-level folders**: ${folders.map(([name, n]) => `\`${name}/\` (${n})`).join(', ') || 'none'}
-- **Packages**: ${packages.join(', ') || 'none declared'}`;
+// Project topology: one implementation, shared with the project's freshness script (system/structure/scripts/).
 
 const firstSentence = (text) => /^.*?[.!?](?=\s|$)/.exec(text)?.[0] ?? text;
 

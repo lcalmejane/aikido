@@ -15,6 +15,8 @@ Observe, plan, carry out, adapt, by passes that never cost more than they save
 
 The plan is a starting point: leave it when what you discover justifies a gain, as long as the work converges.
 When it no longer converges, take the next pass once.
+A setting read from the Memory Bank is trusted unless `node .aikido/hard_points/system/structure/scripts/freshness.mjs`
+lists its line as stale: then read its file and fix the line. Adding or changing a setting updates its line in the same change.
 
 **Choose the route**, from the request alone: count its **independent parts** (folders, modules,
 features, documents that do not write the same files), then take the first line that fits. Do not explore first to decide.
