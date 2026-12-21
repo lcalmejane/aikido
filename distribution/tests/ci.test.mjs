@@ -132,6 +132,8 @@ test('CI release preparation uses explicit arguments and verifies the resulting 
   assert.deepEqual(calls.map(call => call.args), [
     ['distribution/scripts/prepare-release.mjs', '--out', output, '--revision', 'a'.repeat(40), '--version', '1.6.0-ci.42'],
     ['distribution/scripts/prepare-release.mjs', '--verify', output],
+    ['distribution/scripts/prepare-release.mjs', '--claude-directory', join(resolve(process.env.RUNNER_TEMP), 'aikido-claude-directory'),
+      '--revision', 'a'.repeat(40), '--version', '1.6.0-ci.42'],
   ]);
   assert.ok(calls.every(call => call.program === process.execPath && call.options.shell === false));
   delete process.env.RUNNER_TEMP;

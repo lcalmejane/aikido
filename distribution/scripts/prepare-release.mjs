@@ -9,7 +9,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDistribution } from './build.mjs';
 import { assertVersions } from './version-sync.mjs';
-import { validatePackage } from '../lib/package.mjs';
+import { DIRECTORY_PLUGIN, validatePackage } from '../lib/package.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const SOURCE_PATHS = ['.aikido/hard_points', 'LICENSE', 'TRADEMARK.md', 'distribution'];
@@ -133,6 +133,40 @@ export function prepareRelease({ outDir, sourceRevision, version, checkSource = 
   return manifest;
 }
 
+// Limits of the Claude plugin directory: beyond them a reviewer holds the version or the portal refuses it.
+export const DIRECTORY_LIMITS = { files: 512, bytes: 256 * 1024 };
+
+export function verifyClaudeDirectory(directory) {
+  const root = resolve(directory);
+  validatePackage(root);
+  const pkg = JSON.parse(readFileSync(join(root, 'package-manifest.json'), 'utf8'));
+  const errors = [];
+  if (pkg.pluginName !== DIRECTORY_PLUGIN) errors.push(`plugin name must be ${DIRECTORY_PLUGIN}`);
+  const files = digestTree(root);
+  if (files.length > DIRECTORY_LIMITS.files) errors.push(`${files.length} files, over ${DIRECTORY_LIMITS.files}`);
+  for (const { path, size } of files) {
+    if (!path.endsWith('.png') && size >= DIRECTORY_LIMITS.bytes) errors.push(`${path}: ${size} bytes, over 256 KiB`);
+    if (/(^|\/)(\.DS_Store|Thumbs\.db|desktop\.ini|\.gitattributes|\.npmrc)$/.test(path)) errors.push(`forbidden file: ${path}`);
+    if (path.endsWith('.md') && /\/aikido:[a-z]|aikido@aikido/.test(readFileSync(join(root, path), 'utf8'))) {
+      errors.push(`command named after the marketplace plugin: ${path}`);
+    }
+  }
+  if (errors.length) throw new Error(`Claude directory plugin refused:\n${errors.join('\n')}`);
+  return { plugin: pkg.pluginName, version: pkg.version, commit: pkg.sourceRevision, files: files.length };
+}
+
+// The plugin alone, for the `claude-directory` branch that the Claude directory follows. It never joins `dist`.
+export function prepareClaudeDirectory({ outDir, sourceRevision, version, checkSource = true }) {
+  if (!/^[0-9a-f]{40}$/.test(sourceRevision ?? '')) throw new Error('A release requires a full lowercase 40-character source SHA');
+  if (!VERSION.test(version ?? '')) throw new Error('A release requires a semantic version x.y.z[-prerelease]');
+  if (checkSource) {
+    assertVersions();
+    assertReleaseSource(sourceRevision);
+  }
+  buildDistribution({ outDir, sourceRevision, version, pluginName: DIRECTORY_PLUGIN });
+  return verifyClaudeDirectory(outDir);
+}
+
 export function verifyRelease(releaseDir) {
   const root = resolve(releaseDir);
   const manifest = JSON.parse(readFileSync(join(root, 'release-manifest.json'), 'utf8'));
@@ -160,8 +194,8 @@ function parseArgs(argv) {
   const parsed = {};
   for (let i = 0; i < argv.length; i += 1) {
     const key = argv[i];
-    if (!['--out', '--revision', '--version', '--verify'].includes(key) || !argv[i + 1]) {
-      throw new Error('Usage: prepare-release.mjs --out <dir> --revision <sha> --version <x.y.z> | --verify <dir>');
+    if (!['--out', '--revision', '--version', '--verify', '--claude-directory'].includes(key) || !argv[i + 1]) {
+      throw new Error('Usage: prepare-release.mjs --out <dir> --revision <sha> --version <x.y.z> | --claude-directory <dir> --revision <sha> --version <x.y.z> | --verify <dir>');
     }
     if (Object.hasOwn(parsed, key)) throw new Error(`Duplicate argument: ${key}`);
     parsed[key] = argv[i + 1];
@@ -175,6 +209,8 @@ if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[
     const options = parseArgs(process.argv.slice(2));
     const result = options['--verify']
       ? verifyRelease(options['--verify'])
+      : options['--claude-directory']
+      ? prepareClaudeDirectory({ outDir: options['--claude-directory'], sourceRevision: options['--revision'], version: options['--version'] })
       : (() => {
         if (!options['--out']) throw new Error('--out is required');
         const out = resolve(options['--out']);

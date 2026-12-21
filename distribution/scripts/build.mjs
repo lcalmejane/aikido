@@ -14,6 +14,7 @@ import {
   CONTRACT_SOURCE, CONTRACT_TARGET, contractTarget, localizeContract,
 } from '../lib/skill-contract.mjs';
 import { NODE_BASELINE } from '../lib/node-runtime.mjs';
+import { DIRECTORY_PLUGIN } from '../lib/package.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const COMMAND_DELIVERY = new Set([
@@ -540,7 +541,7 @@ export function rebaseMarkdownLinks(text, sourcePath, targetPath, sourceRoot) {
   });
 }
 
-function claudePluginCommand(command, sourceText) {
+function claudePluginCommand(command, sourceText, pluginName) {
   const isUpdater = command.name === 'maj-aikido';
   const projectSource = command.source;
   const pluginSource = `\${CLAUDE_PLUGIN_ROOT}/payload/${command.source}`;
@@ -555,16 +556,17 @@ function claudePluginCommand(command, sourceText) {
       + `manually. Then continue with the project-pinned command.\n\n`
     : '';
   return `---\nname: ${command.name}\ndescription: "${commandDescription(sourceText, command.name)}"\n---\n\n`
-    + `# /aikido:${command.name}\n\n`
+    + `# /${pluginName}:${command.name}\n\n`
     + `Check whether the current project has an AI-KIDO installation and read its \`.aikido/lock.json\` first. `
     + `${sourceRule}\n\n`
     + bootstrapRule
     + `Follow that command's instructions exactly. A plugin install does not initialize or update the project by itself.`;
 }
 
-function claudePluginManifest(version) {
+function claudePluginManifest(version, pluginName) {
   return `${JSON.stringify({
-    name: 'aikido',
+    name: pluginName,
+    ...(pluginName === DIRECTORY_PLUGIN ? { displayName: 'AI-KIDO Method' } : {}),
     version,
     description: 'AI-KIDO — AI Memory Bank Construction Method by Meta harness',
     author: { name: 'AI-KIDO Team', url: 'https://github.com/lcalmejane/aikido' },
@@ -622,6 +624,24 @@ function claudePluginSkill(skill, contents) {
   return `---\nname: ${skill.name}\ndescription: "AI-KIDO ${skill.name} system skill."\n---\n\n${guidance}${contents}`;
 }
 
+// The directory plugin ships each system Skill as its SKILL.md only: its other files are already
+// in the payload, where links and script paths point. A link to a file that only an initialized project has
+// becomes plain text.
+function directorySkill(skill, contents, inPayload) {
+  const base = '../../payload';
+  return contents
+    .replace(/\[([^\]]*)\]\(([^)\s]+)\)/g, (match, label, link) => {
+      if (/^(?:[a-z][a-z0-9+.-]*:|#|\/)/i.test(link)) return match;
+      const [path, fragment] = link.split(/(?=#)/);
+      const target = posix.normalize(posix.join(skill.source, path)).replace(/\/$/, '');
+      return inPayload(target) ? `[${label}](${base}/${target}${fragment ?? ''})` : label;
+    })
+    .replaceAll('<skill-dir>', `\${CLAUDE_PLUGIN_ROOT}/payload/${skill.source}`)
+    .replaceAll('`_shared/', `\`\${CLAUDE_PLUGIN_ROOT}/payload/${SYSTEM_SOURCE}/`)
+    .replace('Never write into the plugin cache.\n', 'Never write into the plugin cache. '
+      + `Without a project installation, relative paths and script names below are in \`\${CLAUDE_PLUGIN_ROOT}/payload/${skill.source}/\`.\n`);
+}
+
 function coworkWrapper(contents) {
   const frontmatter = contents.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n/);
   if (!frontmatter) throw new Error('Cowork wrappers require YAML frontmatter');
@@ -659,7 +679,11 @@ export function buildDistribution({
   catalog = loadCatalog(),
   sourceRevision = 'uncommitted',
   version = catalog.version,
+  // `aikido-method` builds the Claude directory plugin alone, at the root of outDir (`aikido` is another publisher's name there).
+  pluginName = 'aikido',
 }) {
+  const directory = pluginName === DIRECTORY_PLUGIN;
+  if (!directory && pluginName !== 'aikido') throw new Error(`Unknown plugin name: ${pluginName}`);
   const errors = validateCatalog(catalog);
   if (errors.length) throw new Error(`Invalid distribution catalog:\n${errors.join('\n')}`);
   if (sourceRevision !== 'uncommitted' && !/^[0-9a-f]{40}$/.test(sourceRevision ?? '')) {
@@ -681,11 +705,12 @@ export function buildDistribution({
 
   const reports = [];
   for (const [hostId, host] of Object.entries(catalog.hosts).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+    if (directory && hostId !== 'claude-code') continue;
     if (!host.enabled) {
       reports.push({ host: hostId, status: host.qualification, generated: false, reason: host.reason });
       continue;
     }
-    const packageRoot = join(outputRoot, hostId);
+    const packageRoot = directory ? outputRoot : join(outputRoot, hostId);
     mkdirSync(packageRoot, { recursive: true });
     const outputFiles = [];
     const projectFiles = [];
@@ -785,11 +810,13 @@ export function buildDistribution({
       + `result is advisory and does not prove that the operation fails. Use documented equivalent `
       + `fallbacks only when they preserve the requested result.\n`, 'runtime');
     if (host.agentFormat === 'claude-plugin') {
-      writeUnique('.claude-plugin/plugin.json', claudePluginManifest(version), 'plugin-manifest');
-      writeUnique('.claude-plugin/marketplace.json', claudeMarketplaceManifest(), 'marketplace-manifest');
+      writeUnique('.claude-plugin/plugin.json', claudePluginManifest(version, pluginName), 'plugin-manifest');
+      if (!directory) writeUnique('.claude-plugin/marketplace.json', claudeMarketplaceManifest(), 'marketplace-manifest');
       writeUnique('README.md', hostId === 'claude-cowork'
         ? readFileSync(assertSourcePath('distribution/adapters/claude-cowork/README.md', 'file'))
-        : claudePluginReadme(version), 'plugin-readme');
+        : directory
+          ? readFileSync(assertSourcePath('distribution/adapters/claude-code/directory-README.md', 'file'))
+          : claudePluginReadme(version), 'plugin-readme');
       writeUnique('LICENSE', readFileSync(assertSourcePath('LICENSE', 'file')), 'legal');
       writeUnique('TRADEMARK.md', readFileSync(assertSourcePath('TRADEMARK.md', 'file')), 'legal');
       writeUnique('assets/aikido.png', readFileSync(assertSourcePath('distribution/adapters/claude-code/aikido.png', 'file')), 'plugin-asset');
@@ -846,7 +873,7 @@ export function buildDistribution({
         target = `${host.commandTarget}/${command.name}${host.commandSuffix}`;
         const sourceText = readFileSync(assertSourcePath(command.source, 'file'), 'utf8');
         contents = host.agentFormat === 'claude-plugin'
-          ? claudePluginCommand(command, sourceText)
+          ? claudePluginCommand(command, sourceText, pluginName)
           : nativeCommandWrapper(command, sourceText);
       } else if (host.commandDelivery === 'native-prompt' || host.commandDelivery === 'native-plugin-prompt') {
         target = `${host.commandTarget}/${command.name}${host.commandSuffix}`;
@@ -886,6 +913,7 @@ export function buildDistribution({
         }
         for (const file of listFiles(source).filter(isShipped)) {
           const suffix = relative(source, file).split(sep).join('/');
+          if (directory && suffix !== 'SKILL.md') continue;
           const target = `${host.systemSkillTarget}/${skill.name}/${suffix}`;
           const contents = packageSkillImports(readFileSync(file), suffix, shared);
           let skillContents = ['claude-code', 'copilot-vscode', 'copilot-github', 'codex', 'kiro-cli', 'antigravity', 'claude-cowork', 'zoo-code', 'devin', 'cursor', 'opencode', 'atx', 'pi', 'hermes'].includes(hostId) && suffix === 'SKILL.md'
@@ -900,7 +928,7 @@ export function buildDistribution({
             );
           }
           if (suffix === 'SKILL.md') {
-            if (!host.projectSystemSkillFiles) {
+            if (!host.projectSystemSkillFiles && !directory) {
               skillContents = localizeContract(skillContents.toString('utf8'), '../orchestrator/contract.schema.json',
                 contractTarget(listFiles(source).map((path) => relative(source, path).split(sep).join('/'))));
             }
@@ -908,6 +936,10 @@ export function buildDistribution({
           if (host.agentFormat === 'claude-plugin' && suffix === 'SKILL.md') {
             skillContents = claudePluginSkill(skill, skillContents.toString('utf8'));
             if (hostId === 'claude-cowork') skillContents = coworkWrapper(skillContents);
+            if (directory) {
+              skillContents = directorySkill(skill, skillContents, (path) => payload.some((entry) => (
+                entry.path === path || entry.path.startsWith(`${path}/`))));
+            }
           }
           writeUnique(
             target,
@@ -918,6 +950,7 @@ export function buildDistribution({
             'three-way',
           );
         }
+        if (directory) continue;
         if (!host.projectSystemSkillFiles && !existsSync(join(source, 'contract.schema.json'))) {
           shared.set(CONTRACT_TARGET, CONTRACT_SOURCE);
         }
@@ -961,6 +994,7 @@ export function buildDistribution({
     const packageManifest = {
       schemaVersion: 1,
       host: hostId,
+      ...(directory ? { pluginName } : {}),
       qualification: host.qualification,
       version,
       runtimeContract: 1,
@@ -986,7 +1020,7 @@ export function buildDistribution({
     });
   }
   const report = { schemaVersion: 1, sourceRevision, hosts: reports };
-  writeOutput(outputRoot, 'build-report.json', `${JSON.stringify(report, null, 2)}\n`, []);
+  if (!directory) writeOutput(outputRoot, 'build-report.json', `${JSON.stringify(report, null, 2)}\n`, []);
   return report;
 }
 
@@ -1019,6 +1053,7 @@ if (isCli()) {
       outDir: resolve(options['--out']),
       sourceRevision: options['--revision'] ?? 'uncommitted',
       ...(options['--version'] ? { version: options['--version'] } : {}),
+      ...(options['--plugin'] ? { pluginName: options['--plugin'] } : {}),
     });
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
   } catch (error) {

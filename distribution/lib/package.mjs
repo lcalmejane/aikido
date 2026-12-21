@@ -10,6 +10,8 @@ import { TOOLS_PATH } from './tools.mjs';
 import { appliesToHost, loadCatalog, renderCatalogEntries } from './catalog.mjs';
 import { loadManifest, readTemplate, render, selectTemplates, validateManifest } from './templates.mjs';
 
+// Name of the plugin in the Claude plugin directory; marketplaces keep `aikido`.
+export const DIRECTORY_PLUGIN = 'aikido-method';
 const DISTRIBUTION_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SHA256 = /^[0-9a-f]{64}$/;
 const COMMIT = /^[0-9a-f]{40}$/;
@@ -200,11 +202,13 @@ export function validatePackage(packageRoot, { catalog = loadCatalog(), trust = 
       if (!ledger.has(path)) error(`package runtime is missing: ${path}`);
     }
   }
+  const directoryPlugin = pkg.pluginName === DIRECTORY_PLUGIN && pkg.host === 'claude-code';
+  if (pkg.pluginName !== undefined && !directoryPlugin) error(`unknown plugin name: ${pkg.pluginName}`);
   if (pkg.host === 'claude-code' || pkg.host === 'claude-cowork') {
     const label = pkg.host === 'claude-cowork' ? 'Claude Cowork' : 'Claude Code';
     for (const path of [
       '.claude-plugin/plugin.json',
-      '.claude-plugin/marketplace.json',
+      ...(directoryPlugin ? [] : ['.claude-plugin/marketplace.json']),
       'README.md',
       'LICENSE',
       'TRADEMARK.md',
@@ -214,7 +218,7 @@ export function validatePackage(packageRoot, { catalog = loadCatalog(), trust = 
     }
     try {
       const plugin = readJson(packageFile(root, '.claude-plugin/plugin.json'), `${label} plugin manifest`);
-      if (plugin.name !== 'aikido' || plugin.version !== pkg.version || plugin.license !== 'MIT') {
+      if (plugin.name !== (directoryPlugin ? DIRECTORY_PLUGIN : 'aikido') || plugin.version !== pkg.version || plugin.license !== 'MIT') {
         error(`${label} plugin name, version and license must match the package manifest`);
       }
       if (plugin.icon !== './assets/aikido.png') {
@@ -223,7 +227,7 @@ export function validatePackage(packageRoot, { catalog = loadCatalog(), trust = 
     } catch (exception) {
       error(exception.message);
     }
-    try {
+    if (!directoryPlugin) try {
       const marketplace = readJson(
         packageFile(root, '.claude-plugin/marketplace.json'),
         `${label} marketplace manifest`,

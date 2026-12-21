@@ -47,36 +47,52 @@ function prepare(publish) {
   if (!publish && !/^\d+$/.test(process.env.GITHUB_RUN_NUMBER ?? '')) throw new Error('GITHUB_RUN_NUMBER is required');
   execute(process.execPath, ['distribution/scripts/prepare-release.mjs', '--out', out, '--revision', revision, '--version', releaseVersion]);
   execute(process.execPath, ['distribution/scripts/prepare-release.mjs', '--verify', out]);
+  execute(process.execPath, ['distribution/scripts/prepare-release.mjs', '--claude-directory', temp('aikido-claude-directory'),
+    '--revision', revision, '--version', releaseVersion]);
+}
+const identity = tree => ['-c', 'user.name=github-actions[bot]',
+  '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com', '-C', tree];
+// Replaces the whole content of a generated branch with a prepared tree, in one local commit.
+function commitBranch(branch, source, message) {
+  const tree = temp(`${branch}-worktree`);
+  if (existsSync(tree)) throw new Error('Refusing an existing distribution worktree');
+  const entries = readdirSync(source);
+  if (entries.includes('.git')) throw new Error('Generated distribution must not contain Git state');
+  if (remoteExists('--heads', branch)) {
+    execute('git', ['fetch', '--no-tags', 'origin', branch]);
+    execute('git', ['worktree', 'add', '-B', branch, tree, `origin/${branch}`]);
+  } else execute('git', ['worktree', 'add', '--orphan', '-b', branch, tree]);
+  execute('git', ['-C', tree, 'rm', '-rq', '--ignore-unmatch', '.']);
+  for (const entry of entries) {
+    cpSync(join(source, entry), join(tree, entry), { recursive: true, force: false, errorOnExist: true });
+  }
+  execute('git', [...identity(tree), 'add', '-A']);
+  execute('git', [...identity(tree), 'commit', '-m',
+    `${message}\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`]);
+  return tree;
 }
 function publish() {
   const releaseVersion = version();
   const tag = `aikido-dist-v${releaseVersion}`;
   if (remoteExists('--tags', `refs/tags/${tag}`)) throw new Error('Published releases are immutable');
-  const tree = temp('dist-worktree');
-  if (existsSync(tree)) throw new Error('Refusing an existing distribution worktree');
   const source = temp('aikido-dist');
   execute(process.execPath, ['distribution/scripts/prepare-release.mjs', '--verify', source]);
   const manifest = JSON.parse(readFileSync(join(source, 'release-manifest.json'), 'utf8'));
-  if (manifest.version !== releaseVersion || manifest.source.commit !== process.env.GITHUB_SHA) {
+  const directory = temp('aikido-claude-directory');
+  const plugin = JSON.parse(readFileSync(join(directory, 'package-manifest.json'), 'utf8'));
+  if (manifest.version !== releaseVersion || manifest.source.commit !== process.env.GITHUB_SHA
+    || plugin.version !== releaseVersion || plugin.sourceRevision !== process.env.GITHUB_SHA) {
     throw new Error('Prepared release does not match the requested version and source revision');
   }
-  const entries = readdirSync(source);
-  if (entries.includes('.git')) throw new Error('Generated distribution must not contain Git state');
-  if (remoteExists('--heads', 'dist')) {
-    execute('git', ['fetch', '--no-tags', 'origin', 'dist']);
-    execute('git', ['worktree', 'add', '-B', 'dist', tree, 'origin/dist']);
-  } else execute('git', ['worktree', 'add', '--orphan', '-b', 'dist', tree]);
-  execute('git', ['-C', tree, 'rm', '-rq', '--ignore-unmatch', '.']);
-  for (const entry of entries) {
-    cpSync(join(source, entry), join(tree, entry), { recursive: true, force: false, errorOnExist: true });
+  const tree = commitBranch('dist', source, `dist: aikido ${releaseVersion} from ${process.env.GITHUB_SHA}`);
+  const branches = ['dist'];
+  // The Claude directory follows this branch: a prerelease must not reach its users.
+  if (!/-/.test(releaseVersion)) {
+    commitBranch('claude-directory', directory, `claude-directory: ${plugin.pluginName} ${releaseVersion} from ${process.env.GITHUB_SHA}`);
+    branches.push('claude-directory');
   }
-  const identity = ['-c', 'user.name=github-actions[bot]',
-    '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com', '-C', tree];
-  execute('git', [...identity, 'add', '-A']);
-  execute('git', [...identity, 'commit', '-m',
-    `dist: aikido ${releaseVersion} from ${process.env.GITHUB_SHA}\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`]);
-  execute('git', [...identity, 'tag', '-a', tag, '-m', `AI-KIDO distribution ${releaseVersion} from ${process.env.GITHUB_SHA}`]);
-  execute('git', [...identity, 'push', '--atomic', 'origin', 'dist', `refs/tags/${tag}`]);
+  execute('git', [...identity(tree), 'tag', '-a', tag, '-m', `AI-KIDO distribution ${releaseVersion} from ${process.env.GITHUB_SHA}`]);
+  execute('git', [...identity(tree), 'push', '--atomic', 'origin', ...branches, `refs/tags/${tag}`]);
   const commit = execFileSync('git', ['-C', tree, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `Published ${tag} at ${commit}\n`);
 }
