@@ -6,23 +6,28 @@
   "version": "1.6.4",
   "runtimeContract": 1,
   "hostSync": 1,
-  "sourceRevision": "e73524ca239065b1530c0c764d75059d1a55ec23",
+  "sourceRevision": "404dcde334edcd78627df20b2d002e2d6aac39e8",
   "source": {
     "type": "git",
     "ref": "github:lcalmejane/aikido",
-    "commit": "e73524ca239065b1530c0c764d75059d1a55ec23"
+    "commit": "404dcde334edcd78627df20b2d002e2d6aac39e8"
   },
   "commandDelivery": "native-command",
   "files": [
     {
+      "path": ".claude-plugin/icon.png",
+      "role": "plugin-asset",
+      "sha256": "1e69bd8581acde4bfc98e6b32587bd079fc1a196af5681db3deffaa02377264c"
+    },
+    {
       "path": ".claude-plugin/plugin.json",
       "role": "plugin-manifest",
-      "sha256": "11487b5ff45dbd53b0e0c9dc93e8f55e53e4d6f58b2780883fc7a629af1b336a"
+      "sha256": "093f3f1acbd9d84750cfc26d7b65499aa572e0f0c111b974bb8554b0a3a2a714"
     },
     {
       "path": "LICENSE",
       "role": "legal",
-      "sha256": "56f56a19b92d41f97f55f79f14afa8bb14af443063c96c693c255efdde70b784"
+      "sha256": "afb3162833b7320412eb28a80dff03a9cbe59ad9c250e5e706cb2fe947b5df1d"
     },
     {
       "path": "README.md",
@@ -37,7 +42,7 @@
     {
       "path": "TRADEMARK.md",
       "role": "legal",
-      "sha256": "6406f4949c554826232aaa9c2f5f986722611aae497b093af172de7bc17afa4b"
+      "sha256": "b23bf198b1566d8b34a55c6b1ce88368f78e6dbbe4023541c807fbb7b0ba843c"
     },
     {
       "path": "agents/agent-aikido-balancer.md",
@@ -118,11 +123,6 @@
       "path": "agents/agent-aikido-validator.md",
       "role": "agent",
       "sha256": "5e2e0a16cd94d3a7892d80d424437c01bb6c91280264083c16ea530545ed554a"
-    },
-    {
-      "path": "assets/aikido.png",
-      "role": "plugin-asset",
-      "sha256": "1e69bd8581acde4bfc98e6b32587bd079fc1a196af5681db3deffaa02377264c"
     },
     {
       "path": "catalog.json",
@@ -407,7 +407,7 @@
     {
       "path": "lib/package.mjs",
       "role": "runtime",
-      "sha256": "5ca895428ff5dd083aa4d5ab0491f022cde67e32972199c97cb61f5d030db10a"
+      "sha256": "14829fd49e6029b2946009cbf307db6387f7ddaa784f0350fe158c2211dbd653"
     },
     {
       "path": "lib/paths.mjs",
@@ -1697,12 +1697,12 @@
     {
       "path": "payload/LICENSE",
       "role": "payload",
-      "sha256": "56f56a19b92d41f97f55f79f14afa8bb14af443063c96c693c255efdde70b784"
+      "sha256": "afb3162833b7320412eb28a80dff03a9cbe59ad9c250e5e706cb2fe947b5df1d"
     },
     {
       "path": "payload/TRADEMARK.md",
       "role": "payload",
-      "sha256": "6406f4949c554826232aaa9c2f5f986722611aae497b093af172de7bc17afa4b"
+      "sha256": "b23bf198b1566d8b34a55c6b1ce88368f78e6dbbe4023541c807fbb7b0ba843c"
     },
     {
       "path": "scripts/bootstrap-plan.mjs",
@@ -1712,12 +1712,12 @@
     {
       "path": "scripts/build.mjs",
       "role": "runtime",
-      "sha256": "ef9bc3bf121c0aec9221d3131959f1669e1281cab44ab7a99d1649b16210c268"
+      "sha256": "8994ec48f7ae5c86eaa83d6eefe77e7cbb94648aa5d0a4fab537c6c49fa8c187"
     },
     {
       "path": "scripts/bundle-skills.mjs",
       "role": "runtime",
-      "sha256": "7ff4e61a848f0c74e5883fef2b31888d8e44bac8da6fd2503fd16dc3194f9956"
+      "sha256": "cff0820ee4885204d81462768a68fbd3826d47eb85b767840a58cca14d733472"
     },
     {
       "path": "scripts/check-aikido-consumer.mjs",
@@ -3813,7 +3813,7 @@
       "source": "LICENSE",
       "target": "LICENSE",
       "packagePath": "payload/LICENSE",
-      "sha256": "56f56a19b92d41f97f55f79f14afa8bb14af443063c96c693c255efdde70b784",
+      "sha256": "afb3162833b7320412eb28a80dff03a9cbe59ad9c250e5e706cb2fe947b5df1d",
       "origin": "payload",
       "policy": "three-way"
     },
@@ -3821,7 +3821,7 @@
       "source": "TRADEMARK.md",
       "target": "TRADEMARK.md",
       "packagePath": "payload/TRADEMARK.md",
-      "sha256": "6406f4949c554826232aaa9c2f5f986722611aae497b093af172de7bc17afa4b",
+      "sha256": "b23bf198b1566d8b34a55c6b1ce88368f78e6dbbe4023541c807fbb7b0ba843c",
       "origin": "payload",
       "policy": "three-way"
     }
