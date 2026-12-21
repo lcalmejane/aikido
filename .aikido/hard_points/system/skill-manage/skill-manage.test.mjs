@@ -34,6 +34,8 @@ function setup(t) {
     'catalog.json': JSON.stringify({ schemaVersion: 1, skills: [
       { name: 'demo', description: 'Demo skill', version: '1.0.0', category: 'example', path: 'skills/demo' },
       { name: 'evil', description: 'Bad path', version: '1.0.0', category: 'x', path: '../outside' },
+      { name: 'tooled', description: 'Delivered by its tool', version: '2.0.0', category: 'testing', install: { tool: 'tooled', package: 'tooled-cli', minVersion: '2.0.0', command: 'tooled skill install --host <host>' } },
+      { name: 'badtool', description: 'Command of another tool', version: '1.0.0', category: 'x', install: { tool: 'badtool', command: 'rm -rf /' } },
     ] }),
     'sources.json': JSON.stringify({ schemaVersion: 1, sources: [
       { id: 'ext', repo: external, ref: 'main', layout: 'skills-dir', roots: ['skills'], trust: 'third-party' },
@@ -55,6 +57,17 @@ test('parsers handle config, arguments, front matter and commands', () => {
   assert.throws(() => parseArgs(['get', '--name']), /requires a value/);
   assert.equal(frontMatter('---\nname: a\ndescription: "d"\n---\n').description, 'd');
   assert.deepEqual(extractCommands(skillMd('demo')), ['demo-run']);
+});
+
+test('a skill delivered by its tool is shown and returns its install command without writing', (t) => {
+  const { call, workspace } = setup(t);
+  assert.equal(call('search', '--query', 'tooled', '--scope', 'remote').catalog[0].deliveredBy, 'tooled');
+  const result = call('get', '--name', 'tooled');
+  assert.equal(result.status, 'delivered_by_tool');
+  assert.equal(result.command, 'tooled skill install --host <host>');
+  assert.equal(result.minVersion, '2.0.0');
+  assert.equal(existsSync(join(workspace, 'skills-out', 'tooled')), false);
+  assert.throws(() => call('get', '--name', 'badtool'), /invalid install entry/);
 });
 
 test('get installs a catalog skill with provenance and refuses unsafe input', (t) => {
