@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import {
-  chmodSync, closeSync, constants, existsSync, fsyncSync, lstatSync, mkdirSync, openSync,
+  chmodSync, closeSync, constants, existsSync, fsyncSync, linkSync, lstatSync, mkdirSync, openSync,
   readFileSync, readdirSync, realpathSync, renameSync, unlinkSync, writeFileSync,
 } from 'node:fs';
 import { homedir, userInfo } from 'node:os';
@@ -71,6 +71,12 @@ function processIdentity(pid) {
     throw error;
   }
 }
+
+function processIsGone(pid) {
+  try { process.kill(pid, 0); return false; } catch (error) { return error.code === 'ESRCH'; }
+}
+
+function pause(ms) { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); }
 
 function canonicalize(value) {
   if (Array.isArray(value)) return value.map(canonicalize);
@@ -244,6 +250,13 @@ function safeReadJson(path, label) {
   } catch (error) {
     fail('corrupt_store', `Cannot read ${label}: ${error.message}`);
   }
+}
+
+/** Projections are rebuilt at each opening: rewriting the unchanged ones would keep the lock for nothing. */
+function writeIfChanged(path, contents) {
+  assertNoSymlinkComponents(path);
+  if (existsSync(path) && lstatSync(path).isFile() && readFileSync(path, 'utf8') === contents) return;
+  writeAtomic(path, contents);
 }
 
 function writeAtomic(path, contents) {
@@ -708,7 +721,7 @@ export class TaskStore {
   constructor({
     workspacePath, actor, storeRoot, clock = () => new Date(), idGenerator = randomUUID,
     hookRegistry = [], authorizedCommands = [], lockStaleCheck, projectTaskScope = false,
-    access = { role: 'owner' },
+    access = { role: 'owner' }, lockWaitMs = 0, readOnly = false,
   } = {}) {
     if (typeof workspacePath !== 'string' || !isAbsolute(workspacePath)) fail('validation', 'workspacePath must be absolute');
     try {
@@ -763,9 +776,13 @@ export class TaskStore {
     makePrivateDirectory(this.paths.archive);
     makePrivateDirectory(this.paths.purgePreviews);
     this.closed = false;
-    this.acquireLock(lockStaleCheck);
+    // A reader takes no lock: journal lines are only appended or replaced in one rename. A store never opened has nothing to read yet.
+    this.readOnly = readOnly === true && existsSync(this.paths.metadata)
+      && BUILTIN_WORKFLOWS.every((workflow) => existsSync(join(this.paths.workflows, workflow.id)));
+    if (!this.readOnly) this.acquireLock(lockStaleCheck, lockWaitMs);
     try {
-      this.initializeMetadata();
+      if (!this.readOnly) this.initializeMetadata();
+      else this.checkMetadata();
       this.tasks = new Map();
       this.plans = new Map();
       this.attempts = new Map();
@@ -775,51 +792,102 @@ export class TaskStore {
       this.hookIntents = new Map();
       this.tombstones = new Map();
       this.replay();
-      this.installBuiltinWorkflows();
+      if (!this.readOnly) this.installBuiltinWorkflows();
       this.loadPurgePreviews();
-      this.reconcile();
+      if (!this.readOnly) this.reconcile();
     } catch (error) {
       this.releaseLock();
       throw error;
     }
   }
 
-  acquireLock(lockStaleCheck) {
+  /** Takes the writer lock, waiting up to `waitMs` while a live process holds it. */
+  acquireLock(lockStaleCheck, waitMs = 0) {
     assertNoSymlinkComponents(this.paths.lock);
-    const identity = processIdentity(process.pid);
-    try {
-      const fd = openSync(this.paths.lock, 'wx', 0o600);
+    const token = this.idGenerator();
+    const began = Date.now();
+    let held;
+    while (!this.createLock(token)) {
+      let raw;
       try {
-        this.lockToken = this.idGenerator();
-        writeFileSync(fd, JSON.stringify({ pid: process.pid, openedAt: new Date().toISOString(),
-          token: this.lockToken, processIdentity: identity }));
-        fsyncSync(fd);
-      } finally { closeSync(fd); }
-      return;
-    } catch (error) {
-      if (error.code !== 'EEXIST') throw error;
-    }
-    let lock;
-    try {
-      lock = safeReadJson(this.paths.lock, 'writer lock');
-    } catch (error) {
-      fail('writer_locked', `Task store writer lock cannot be verified: ${error.message}`);
-    }
-    let stale = false;
-    if (typeof lockStaleCheck === 'function') stale = Boolean(lockStaleCheck(lock));
-    else if (Number.isInteger(lock.pid)) {
-      try { process.kill(lock.pid, 0); } catch (error) { stale = error.code === 'ESRCH'; }
-      if (!stale && typeof lock.processIdentity === 'string') {
-        const identity = processIdentity(lock.pid);
-        stale = identity !== null && identity !== lock.processIdentity;
-      } else if (!stale && lock.pid === process.pid) {
-        // Legacy locks survive container restarts, where the server is PID 1 again.
-        stale = Date.parse(lock.openedAt) < Date.now() - process.uptime() * 1000 - 1000;
+        if (!lstatSync(this.paths.lock).isFile()) fail('corrupt_store', 'writer lock is not a regular file');
+        raw = readFileSync(this.paths.lock, 'utf8');
+      } catch (error) {
+        if (error.code === 'ENOENT') continue;
+        throw error;
       }
+      try { held = JSON.parse(raw); } catch { held = undefined; } // being written, or left half written
+      if (held && Date.now() - began <= Math.max(waitMs, 1000) && this.lockIsStale(held, lockStaleCheck)) {
+        this.removeStaleLock(raw);
+        lockStaleCheck = undefined;
+        continue;
+      }
+      if (Date.now() - began >= waitMs) {
+        fail('writer_locked', held
+          ? `Task store is being written by process ${held.pid} since ${held.openedAt}${waitMs ? `; waited ${Math.round(waitMs / 1000)} s` : ''}. Run the command again; if that process is stuck, stop it.`
+          : `Task store writer lock cannot be read: ${this.paths.lock}. Run the command again; if it stays, check that no task command runs, then remove it.`,
+        { lock: this.paths.lock, ...(held ? { pid: held.pid, openedAt: held.openedAt } : {}) });
+      }
+      pause(10 + Math.random() * 30);
     }
-    if (!stale) fail('writer_locked', 'Task store already has an active writer');
-    unlinkSync(this.paths.lock);
-    this.acquireLock(() => false);
+    this.lockToken = token;
+  }
+
+  /** Creates the lock with its content in one step, so that nobody reads it half written; false when it is held. */
+  createLock(token) {
+    const content = JSON.stringify({ pid: process.pid, openedAt: new Date().toISOString(), token, processIdentity: processIdentity(process.pid) });
+    const temp = `${this.paths.lock}.${process.pid}.${randomUUID()}.tmp`;
+    writeFileSync(temp, content, { flag: 'wx', mode: 0o600 });
+    try {
+      linkSync(temp, this.paths.lock);
+      return true;
+    } catch (error) {
+      if (error.code === 'EEXIST') return false;
+      if (!['EPERM', 'ENOTSUP', 'EOPNOTSUPP', 'ENOSYS', 'EMLINK'].includes(error.code)) throw error;
+      try { writeFileSync(this.paths.lock, content, { flag: 'wx', mode: 0o600 }); return true; } catch (failure) {
+        if (failure.code === 'EEXIST') return false;
+        throw failure;
+      }
+    } finally { unlinkSync(temp); }
+  }
+
+  lockIsStale(lock, lockStaleCheck) {
+    if (typeof lockStaleCheck === 'function') return Boolean(lockStaleCheck(lock));
+    if (!Number.isInteger(lock.pid)) return false;
+    if (processIsGone(lock.pid)) return true;
+    if (typeof lock.processIdentity === 'string') {
+      const identity = processIdentity(lock.pid);
+      return identity !== null && identity !== lock.processIdentity;
+    }
+    // Legacy locks survive container restarts, where the server is PID 1 again.
+    return lock.pid === process.pid && Date.parse(lock.openedAt) < Date.now() - process.uptime() * 1000 - 1000;
+  }
+
+  /**
+   * Removes the abandoned lock whose content is `raw`, never the one a faster process has put in its place: a single
+   * process may remove a given lock, the one that creates its takeover file. If it died there, the next number takes over.
+   */
+  removeStaleLock(raw) {
+    const base = `${this.paths.lock}.${createHash('sha256').update(raw).digest('hex').slice(0, 16)}.takeover`;
+    for (let turn = 0; ; turn += 1) {
+      const mine = `${base}.${turn}`;
+      try {
+        writeFileSync(mine, String(process.pid), { flag: 'wx', mode: 0o600 });
+      } catch (error) {
+        if (error.code !== 'EEXIST') throw error;
+        let owner;
+        try { owner = Number(readFileSync(mine, 'utf8')); } catch { return; }
+        if (Number.isInteger(owner) && owner > 0 && processIsGone(owner)) continue;
+        pause(10);
+        return;
+      }
+      try {
+        if (existsSync(this.paths.lock) && readFileSync(this.paths.lock, 'utf8') === raw) unlinkSync(this.paths.lock);
+      } finally {
+        for (let left = turn; left >= 0; left -= 1) try { unlinkSync(`${base}.${left}`); } catch { /* already removed */ }
+      }
+      return;
+    }
   }
 
   releaseLock() {
@@ -841,12 +909,17 @@ export class TaskStore {
         createdAt: normalizeClock(this.clock),
       }, null, 2)}\n`);
     }
+    this.checkMetadata();
+  }
+
+  checkMetadata() {
     const metadata = safeReadJson(this.paths.metadata, 'store metadata');
     if (metadata.schemaVersion !== TASK_STORE_SCHEMA) fail('schema_mismatch', `Unsupported task store schema: ${metadata.schemaVersion}`);
     if (metadata.workspaceId !== this.workspaceId) fail('scope_mismatch', 'Task store belongs to a different realpath workspace');
   }
 
   appendEvent(event) {
+    this.assertWritable();
     if (this.eventIds.has(event.eventId)) fail('duplicate_event', `Event ID already exists: ${event.eventId}`);
     makePrivateDirectory(dirname(this.paths.journal));
     assertNoSymlinkComponents(this.paths.journal);
@@ -862,6 +935,10 @@ export class TaskStore {
     this.events.push(event);
     this.eventIds.add(event.eventId);
     this.applyEvent(event);
+  }
+
+  assertWritable() {
+    if (this.readOnly) fail('read_only', 'Task store was opened for reading');
   }
 
   makeEvent(operation, data, { eventId, externalEventId, causationId, rootEventId, receivedAt, hookDepth } = {}) {
@@ -885,7 +962,9 @@ export class TaskStore {
   replay() {
     if (!existsSync(this.paths.journal)) return;
     assertNoSymlinkComponents(this.paths.journal);
-    const raw = readFileSync(this.paths.journal);
+    let raw = readFileSync(this.paths.journal);
+    // A reader may meet the line a writer is adding: it reads up to the last whole one.
+    if (this.readOnly) raw = raw.subarray(0, raw.lastIndexOf(0x0a) + 1);
     if (raw.length && raw[raw.length - 1] !== 0x0a) {
       fail('truncated_journal', 'Task journal ends with an incomplete line; run doctor/reconcile after preserving the file');
     }
@@ -968,6 +1047,7 @@ export class TaskStore {
       if (hashWorkflow(stored.definition) !== sha256) fail('corrupt_store', 'Workflow snapshot hash mismatch');
       return { id: workflow.id, version: workflow.version, sha256, definition: clone(stored.definition) };
     }
+    this.assertWritable();
     makePrivateDirectory(dirname(path));
     writeAtomic(path, `${JSON.stringify({
       schemaVersion: WORKFLOW_SCHEMA,
@@ -2770,7 +2850,7 @@ export class TaskStore {
 
   writeTaskProjection(task) {
     const path = this.taskProjectionPath(task);
-    writeAtomic(path, `${JSON.stringify(task, null, 2)}\n`);
+    writeIfChanged(path, `${JSON.stringify(task, null, 2)}\n`);
     for (const base of [this.paths.boards, this.paths.archive]) this.removeObsoleteTaskProjections(base, task.id, path);
   }
 
@@ -2788,7 +2868,7 @@ export class TaskStore {
   }
 
   writePlanProjection(plan) {
-    writeAtomic(join(this.paths.plans, `${safeId(plan.id, 'plan id')}.json`), `${JSON.stringify(plan, null, 2)}\n`);
+    writeIfChanged(join(this.paths.plans, `${safeId(plan.id, 'plan id')}.json`), `${JSON.stringify(plan, null, 2)}\n`);
   }
 
   reconcile() {

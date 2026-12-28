@@ -220,6 +220,10 @@ export type TaskStoreOptions = {
   idGenerator?: () => string;
   authorizedCommands?: string[];
   lockStaleCheck?: (lock: unknown) => boolean;
+  /** Longest wait for the writer lock while a live process holds it; 0 (default) fails at once with `writer_locked`. */
+  lockWaitMs?: number;
+  /** Reads the journal without the writer lock; every write then fails with `read_only`. */
+  readOnly?: boolean;
 };
 export class TaskStoreError extends Error {
   code: string;

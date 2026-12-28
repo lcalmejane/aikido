@@ -12,6 +12,10 @@ provided by the caller. By default, data is stored outside the checkout at
 `aikido/tasks/<workspace-id>` in the OS user-data directory. The store rejects
 paths inside the workspace, symlink components, and writes without its
 exclusive lock. The journal is authoritative; projections are reconstructible.
+Commands that only read take no lock (`readOnly`). The CLI waits up to 30 seconds for
+its turn, then fails with `writer_locked` and the process that holds the store; the
+API waits `lockWaitMs` (0 by default). The lock of a dead process is taken over by
+one waiter.
 
 Host adapters MUST derive the actor, workspace/session scope, host identity and
 capability evidence from their authenticated host connection. The library
@@ -69,7 +73,8 @@ Memory Bank, Kimono, RAG, shared exports and model/tool output.
   explicit transition requiring acceptance and verified criteria. Criteria are
   non-empty text; removing one also removes its recorded verification.
 - Review mode is explicit: the card label, else the review default of its
-  pinned workflow, else `review:human`. `review:human` is accepted only by the
+  pinned workflow (`review:human` with an approval step), else `review:automated`.
+  `review:human` is accepted only by the
   user. `review:automated` is accepted from a scored agent review (accepted
   verdict, at least 6/10) that covers every `acceptanceCriteria` entry and runs the
   deterministic checks they name; one failed check rejects. Without a scored
@@ -77,7 +82,7 @@ Memory Bank, Kimono, RAG, shared exports and model/tool output.
   `done`, without waiting for a person. Full Auto workflows default to
   `review:automated`; their "with approval" variant keeps `review:human`.
   Agents keep card progress (`ready`, `running`, `review`, `waiting`) in step
-  with the work without asking; see the Skill's *Card progress* section.
+  with the work without asking; see the Skill's *Local path* section.
 - A `review:human` rejection requires explicit reviewer acknowledgement before
   resuming. A `review:automated` rejection starts a new attempt within the
   retry policy (Swarm `max_retries_per_task`, never for non-retryable codes) or
@@ -144,7 +149,8 @@ idempotent; reuse with different content fails. The host owns the actual
 schedule API call and its async callbacks.
 
 `dispatchDue()` is a read-only preview. `dispatchDue({dryRun:false})` fails
-with `dispatcher_unavailable`. Only the host can execute a task.
+with `dispatcher_unavailable`: the store runs nothing itself. Locally, the agents of
+the current CLI do the work, driven by `task next|start|deliver|finish`.
 
 Host lifecycle callbacks use `recordPoolEvent` with
 `schemaVersion: "task-event/1"`, `eventId`, `taskId`, optional `attemptId`,
@@ -190,6 +196,11 @@ aikido task workflow validate --file <workflow.json>
 aikido task workflow list|show <id>
 aikido task plan create|list|show|update|instantiate ...
 aikido task create|list|show|update|link|transition|accept ...
+aikido task next [--backlog <id>]    # cards that can start together, and what the others wait for
+aikido task start|brief <id>         # the brief of the card's agent
+aikido task verify <id> --criterion <id> --evidence <text>
+aikido task deliver <id> --file <{ summary, proofs }> | --summary <text>
+aikido task finish <id> --score <0-10> --reason <verdict> | --person-said <words>
 aikido task list|plan list [--full]  # minified JSON, compact summaries by default; --full for whole items
 aikido task host-command prepare-create --file <private-submission.json> --service-file <authenticated-descriptor.json>
 aikido task host-command prepare-schedule --file <private-submission.json> --service-file <authenticated-descriptor.json> --task-file <actual-host-result.json> [--task-id <id>]

@@ -42,15 +42,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Plugin `aikido-method` for the Claude plugin directory, where the name `aikido` belongs to another publisher. The release publishes it alone on the `claude-directory` branch; the `aikido` plugin and its marketplace do not change.
+- `aikido task next|start|brief|verify|deliver|finish`: the local life of a card, worked on by the agents of the current CLI, without an execution host.
+- Task Preparation: which context an agent receives, from what the session exposes (Kimono snapshot and pack, inherited or fresh agent, prompt cache, output filter, test bench), and the order of a lead agent's brief.
 
 ### Changed
 
 - Task Store: each card gets its own lead agent, in the local file store too; independent cards start together, and the coordinator integrates and moves the cards.
+- A card without an explicit choice gets an automated, scored review; only `review:human` or an approval step waits for a person.
+- A workflow saved in the project is usable at once by local cards.
+- Reading commands of the Task Store take no writer lock, and unchanged projections are not rewritten.
+- `tools.md` leads to the context policy, with the lines that match the modules found.
 - The licence names DEDALE-SOFTWARE SAS as copyright holder, and the contact address is contact@dedale-software.com.
 
 ### Fixed
 
 - Task Store Skill: the steps given for the `implementation` workflow are those it has (`verify` → `complete`).
+- Task Store commands that cross wait for their turn (up to 30 s); an abandoned lock is taken over by a single process, and a lock is no longer reported as "Task not found".
 
 ## [1.6.4] - 2026-12-21
 

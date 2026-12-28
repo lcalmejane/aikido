@@ -9,17 +9,24 @@ import {
 import {
   createPrivatePlan, instantiatePrivatePlan, isPrivatePlanImport, preparePrivatePlan,
 } from './private-plan-import.mjs';
+import { cardBrief, deliverCard, finishCard, nextCards, startCard } from './lifecycle.mjs';
+import { fromLibrary } from './workflow-library.mjs';
 
 const VALUE_OPTIONS = new Set([
   '--workspace', '--store', '--file', '--state', '--workflow', '--workflow-version',
   '--revision', '--to', '--reason', '--at', '--timezone', '--before', '--backlog',
   '--confirm-token', '--accepted', '--service-file', '--task-file', '--task-id', '--source',
   '--plan-id', '--expected-sha256', '--expected-workflow-sha256', '--against', '--prefer', '--lang', '--proposals',
+  '--criterion', '--evidence', '--summary', '--score', '--person-said',
 ]);
 const FLAG_OPTIONS = new Set([
   '--dry-run', '--execute', '--due', '--confirm-missed', '--acknowledge-rejection',
   '--confirm-create', '--confirm-instantiate', '--full',
 ]);
+
+// Several agents run commands on the same store: each waits for its turn, and reading waits for nobody.
+const LOCK_WAIT_MS = 30_000;
+const READS = { task: ['next', 'brief', 'list', 'show'], plan: ['list', 'show'], workflow: ['list', 'show'] };
 
 const TASK_SUMMARY_FIELDS = [
   'id', 'title', 'state', 'executionStatus', 'revision', 'updatedAt', 'workflowId', 'backlogId', 'parentId', 'archivedAt',
@@ -183,6 +190,13 @@ function advanceAutomaticStep(store, task, fromStepId, toStepId) {
     cliError('workflow_transition', `Automatic workflow cannot transition ${fromStepId} -> ${toStepId}`);
   }
   return store.advanceWorkflow(task.id, { toStepId }, { expectedRevision: task.revision });
+}
+
+/** A workflow saved in the project's library is usable at once: pinned in the store on first use. */
+function pinWorkflow(store, id, version) {
+  if (typeof id !== 'string' || store.getWorkflow(id, version)) return;
+  const definition = fromLibrary(store.workspacePath, id, version);
+  if (definition) store.registerWorkflow(definition);
 }
 
 function advanceAutomaticReady(store, task) {
@@ -506,7 +520,9 @@ function operationResult(store, parsed, cwd) {
     }
     if (operation === 'create') {
       if (!options['--file']) cliError('usage', 'plan create requires --file <json>');
-      const plan = store.createPlan(readJsonInput(options['--file'], cwd), {
+      const input = readJsonInput(options['--file'], cwd);
+      pinWorkflow(store, options['--workflow'] ?? input?.workflowId, options['--workflow-version'] ?? input?.workflowVersion);
+      const plan = store.createPlan(input, {
         workflowId: options['--workflow'], workflowVersion: options['--workflow-version'],
       });
       return { status: 'ok', plan };
@@ -553,7 +569,35 @@ function operationResult(store, parsed, cwd) {
   if (area === 'task') {
     if (operation === 'create') {
       if (!options['--file']) cliError('usage', 'task create requires --file <json>');
-      return { status: 'ok', task: advanceAutomaticReady(store, store.createTask(readJsonInput(options['--file'], cwd))) };
+      const input = readJsonInput(options['--file'], cwd);
+      pinWorkflow(store, input?.workflowId, input?.workflowVersion);
+      return { status: 'ok', task: advanceAutomaticReady(store, store.createTask(input)) };
+    }
+    if (operation === 'next') {
+      return { status: 'ok', ...Object.fromEntries(Object.entries(nextCards(store, { backlogId: options['--backlog'] })).filter(([, cards]) => cards.length)) };
+    }
+    if (operation === 'brief') return { status: 'ok', brief: cardBrief(store, store.requireTask(requireId(positional))) };
+    if (operation === 'start') {
+      const { task, brief } = startCard(store, requireId(positional));
+      return { status: 'ok', state: task.state, brief };
+    }
+    if (operation === 'verify') {
+      if (!options['--criterion'] || !options['--evidence']) cliError('usage', 'task verify requires --criterion <id> --evidence <text>');
+      const id = requireId(positional);
+      return { status: 'ok', task: store.recordVerification(id, options['--criterion'], options['--evidence'],
+        { expectedRevision: options.revision ?? store.requireTask(id).revision }) };
+    }
+    if (operation === 'deliver') {
+      const input = options['--file'] ? readJsonInput(options['--file'], cwd) : {};
+      const { task, missing, review } = deliverCard(store, requireId(positional), { summary: options['--summary'] ?? input.summary, proofs: input.proofs });
+      return { status: 'ok', id: task.id, state: task.state, ...(missing.length ? { missing } : {}), review };
+    }
+    if (operation === 'finish') {
+      const id = requireId(positional);
+      const outcome = finishCard(store, id, { score: options['--score'] === undefined ? undefined : Number(options['--score']),
+        reason: options['--reason'], personSaid: options['--person-said'] });
+      const { task, ...rest } = outcome;
+      return { status: 'ok', id, state: task.state, ...rest, ...(outcome.accepted ? { launchable: nextCards(store, { backlogId: task.backlogId }).together } : {}) };
     }
     if (operation === 'list') {
       const tasks = store.listTasks({
@@ -647,7 +691,7 @@ function operationResult(store, parsed, cwd) {
     if (operation === 'cancel') return { status: 'ok', task: store.cancelTask(requireId(positional), {
       expectedRevision: requireRevision(options), reason: options['--reason'],
     }) };
-    cliError('usage', 'Task operations: create, list, show, update, transition, accept, schedule, schedule-result, run, pause, resume, cancel, archive, restore, purge-preview, purge, unschedule');
+    cliError('usage', 'Task operations: next, start, brief, verify, deliver, finish, create, list, show, update, transition, accept, schedule, schedule-result, run, pause, resume, cancel, archive, restore, purge-preview, purge, unschedule');
   }
   cliError('usage', 'Unknown task-store command');
 }
@@ -687,6 +731,8 @@ export function runTaskCLI(argv, { cwd = process.cwd(), env = process.env } = {}
     store = openTaskStore({
       workspacePath,
       actor: cliActor(),
+      lockWaitMs: LOCK_WAIT_MS,
+      readOnly: READS[parsed.area]?.includes(parsed.operation) === true,
       ...(parsed.options['--store'] ? { storeRoot: resolve(cwd, parsed.options['--store']) } : {}),
     });
     const result = operationResult(store, parsed, cwd);
@@ -694,7 +740,7 @@ export function runTaskCLI(argv, { cwd = process.cwd(), env = process.env } = {}
   } catch (error) {
     return {
       exitCode: error.code === 'usage' ? 2 : 1,
-      result: { status: 'error', code: error.code ?? 'task_store_error', message: error.message },
+      result: { status: 'error', code: error.code ?? 'task_store_error', message: error.message, ...(error.details === undefined ? {} : { details: error.details }) },
     };
   } finally {
     store?.close();

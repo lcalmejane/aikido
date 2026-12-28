@@ -91,6 +91,9 @@ scope and remaining budget. Peers do not receive broad write access simply to
 discuss a finding. A new agent must receive these rules through its canonical
 policy link or a compact handoff; do not make it reload the whole Memory Bank.
 
+What the brief contains, in which order, and whether the worker inherits the conversation:
+[Context is bought once](../../concepts/task-preparation.md#context-is-bought-once).
+
 ## Worker responsibility and communication
 
 Before work, check its own capabilities and assigned scope. If communication

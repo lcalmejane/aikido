@@ -150,3 +150,16 @@ test('the project topology is computed without a model, without the files AI-KID
   assert.match(tools(), /## Project topology[\s\S]*\*\*Size\*\*: small, about 5 files[\s\S]*`packages\/` \(3\)/);
   assert.equal(plan().action, 'unchanged');
 });
+
+test('tools.md leads to the context policy, with what each module found changes in a brief', () => {
+  const policy = '.aikido/hard_points/concepts/task-preparation.md#context-is-bought-once';
+  assert.match(readFileSync(policy.split('#')[0], 'utf8'), /^### Context is bought once$/m);
+  plan();
+  assert.ok(tools().includes(policy));
+  assert.doesNotMatch(tools(), /snapshotId|replay only/);
+  put('.mcp.json', JSON.stringify({ mcpServers: { kimono: {}, tameshigiri: {} } }));
+  plan();
+  assert.match(tools(), /`mcp__kimono__aikido_snapshot`, its `snapshotId` in every brief/);
+  assert.match(tools(), /replay only what the change touches/);
+  assert.equal(plan().action, 'unchanged');
+});

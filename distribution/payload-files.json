@@ -234,6 +234,7 @@
     ".aikido/hard_points/system/task-store/hosted-cli.mjs",
     ".aikido/hard_points/system/task-store/index.d.ts",
     ".aikido/hard_points/system/task-store/index.mjs",
+    ".aikido/hard_points/system/task-store/lifecycle.mjs",
     ".aikido/hard_points/system/task-store/module-link.mjs",
     ".aikido/hard_points/system/task-store/move.mjs",
     ".aikido/hard_points/system/task-store/parallel-plan.mjs",
