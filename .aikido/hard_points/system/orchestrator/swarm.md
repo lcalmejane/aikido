@@ -41,7 +41,8 @@ One-shot workers do not acquire follow-up support by being assigned an ID.
 | Retain | Same task/project, useful current context, follow-up allowed by host | Fresh worker plus bounded handoff |
 | Clean & reuse | Idle worker, verified reset API and completed reset, host permits reuse | Fresh worker; never fake a reset |
 
-Choose Swarm only when context isolation, independent work or early exchange
+Task Store cards always get [one lead agent each](../task-store/SKILL.md#one-lead-agent-per-card).
+Otherwise choose Swarm only when context isolation, independent work or early exchange
 reduces duplicate effort or resolves a concrete dependency enough to justify
 launch/message overhead. State the reason and stop conditions. Do not invent
 latency, token savings, transport availability or model-selection rights.

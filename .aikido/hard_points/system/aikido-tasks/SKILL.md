@@ -39,6 +39,8 @@ locally without `--local`. Every answer names its `route`.
 | Retry a launch safely | `task launch ... --command-id <key>` (same key, same card) |
 | Get a remote task's result on this workstation | `task result show <id>`, then `task result pull <id>` (preview) and `task result pull <id> --digest <digest>` (writes, no commit); offline: `task result pull --file <bundle.json>` |
 
+Work on cards with [one lead agent per card](../task-store/SKILL.md#one-lead-agent-per-card), local cards included.
+
 Keep prompts in private files outside the checkout. Launching requires an explicit
 user request. Before any change (`launch`, `schedule`, `stop`, `resume`, `delete`, `sync`, `series save|run|delete`, `result pull --digest`),
 show a preview (`task show <id>`, `task list`) and get the user's confirmation.

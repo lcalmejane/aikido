@@ -53,9 +53,29 @@ Mechanics that `done` enforces:
   package API `recordVerification(id, criterionId, evidence, {expectedRevision})`
   (the CLI has no verify command yet).
 - Keep the workflow step in step with the state: for `implementation`,
-  `design` → `implement` (running) → `verify` (review) → `approval` →
-  `accepted` (after acceptance) through `advanceWorkflow`; `done` requires a
-  terminal step. The CLI advances steps only for `automatic`.
+  `design` → `implement` (running) → `verify` (review) → `complete` (after
+  acceptance) through `advanceWorkflow`; `implementation-with-approval` has
+  `approval` before `complete`. `done` requires a terminal step. The CLI advances steps only for `automatic`.
+
+## One lead agent per card
+
+Applies to every store, the local file store included. Whoever starts cards is
+the coordinator; it does not work through several cards one after the other itself.
+
+1. Give each card its own lead agent, which owns the card from design to proof.
+   It may delegate parts when the host allows nested agents; otherwise it does
+   the work alone.
+2. Launch together all cards whose dependencies are met. Before launching, give
+   each lead agent the files it owns; two cards that must write the same part of
+   a file run in sequence. Serialize what the machine holds only once (local
+   model, port, device).
+3. The brief carries the card id, prompt, `acceptanceCriteria`, owned files,
+   forbidden actions and the expected report: changes, proof per criterion,
+   what is unverified.
+4. The coordinator alone moves cards, integrates, runs the common checks and
+   commits. It may lead one card itself while the others run.
+5. When the host cannot launch agents, do the cards in sequence and say so. In
+   LIGHT mode keep one worker unless the user asks for more.
 
 ## Commands
 

@@ -45,7 +45,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Task Store: each card gets its own lead agent, in the local file store too; independent cards start together, and the coordinator integrates and moves the cards.
 - The licence names DEDALE-SOFTWARE SAS as copyright holder, and the contact address is contact@dedale-software.com.
+
+### Fixed
+
+- Task Store Skill: the steps given for the `implementation` workflow are those it has (`verify` → `complete`).
 
 ## [1.6.4] - 2026-12-21
 
