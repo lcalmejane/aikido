@@ -51,6 +51,35 @@ test('cards go from next to done without a person, one command per step', () => 
   assert.equal(run('finish', 'c', '--score', '7', '--reason', 'ok').state, 'done');
 });
 
+test('a card stored with the former dependsOn field waits for the cards it names', () => {
+  const { storeRoot, run, open, create } = harness('former');
+  create({ id: 'a', title: 'A' });
+  create({ id: 'b', title: 'B' });
+  create({ id: 'c', title: 'C', predecessors: { items: [{ taskId: 'a' }, { taskId: 'b' }] } });
+  create({ id: 'd', title: 'D', touches: ['src/d'], predecessors: { items: [{ taskId: 'a' }] } });
+  const journal = readdirSync(storeRoot, { recursive: true }).map(path => join(storeRoot, path)).find(path => path.endsWith('.jsonl'));
+  const former = event => {
+    if (event.data.task?.predecessors?.items.length) {
+      event.data.task.dependsOn = event.data.task.predecessors.items.map(item => item.taskId);
+      delete event.data.task.predecessors;
+    }
+    return JSON.stringify(event);
+  };
+  writeFileSync(journal, `${readFileSync(journal, 'utf8').trim().split('\n').map(line => former(JSON.parse(line))).join('\n')}\n`);
+  run('start', 'a'); run('start', 'b');
+  const next = run('next');
+  assert.deepEqual([next.together, next.after, next.unknown], [undefined, undefined, undefined]);
+  assert.deepEqual(next.blocked.map(({ id, by }) => [id, by]).sort(), [['c', ['a', 'b']], ['d', ['a']]]);
+  assert.equal(run('start', 'c').code, 'dependency_blocked');
+  for (const id of ['a', 'b']) { run('deliver', id); run('finish', id, '--score', '8', '--reason', 'ok'); }
+  assert.deepEqual([run('next').unknown.map(card => card.id), run('next').together.map(card => card.id)], [['c'], ['d']]);
+  // A link removed since then stays removed.
+  const store = open();
+  store.unlinkPredecessor('c', 'a', { expectedRevision: store.getTask('c').revision });
+  store.close();
+  assert.deepEqual(run('show', 'c').task.predecessors.items.map(item => item.taskId), ['b']);
+});
+
 test('a card reviewed by a person is never closed by a score, and does not hold the others', () => {
   const { run, create } = harness('human');
   create({ id: 'h', title: 'H', labels: ['review:human'], touches: ['a'] });

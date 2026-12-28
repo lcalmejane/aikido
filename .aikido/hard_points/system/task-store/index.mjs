@@ -364,6 +364,12 @@ function workflowDefaults(id, version) {
   return BUILTIN_WORKFLOWS.find((workflow) => workflow.id === id && (!version || workflow.version === version));
 }
 
+/** Card of the journal; `dependsOn` of a card stored before `predecessors` becomes its predecessors, so that it still holds it. */
+function storedCard(task) {
+  const { dependsOn, ...card } = clone(task);
+  if (Array.isArray(dependsOn)) card.predecessors ??= { join: 'all', items: dependsOn.map((taskId) => ({ taskId })) };
+  return card;
+}
 const predecessorIds = (task) => (task.predecessors?.items ?? []).map((item) => item.taskId);
 // task-plan/1 keeps `dependsOn` as plan keys; instantiated cards receive them as predecessors with origin `plan`.
 const planGraphNode = (item) => ({ id: item.key, parentId: item.parentKey ?? null,
@@ -1006,12 +1012,12 @@ export class TaskStore {
       || operation === 'task.paused' || operation === 'task.resumed' || operation === 'task.cancelled'
       || operation === 'task.verified' || operation === 'task.dispatch-prepared' || operation === 'task.step-transitioned'
       || operation === 'task.schedule-outcome' || operation === 'task.workflow-moved') {
-      this.tasks.set(data.task.id, clone(data.task));
+      this.tasks.set(data.task.id, storedCard(data.task));
       for (const attempt of data.attempts ?? []) this.attempts.set(attempt.id, clone(attempt));
       if (data.attempt) this.attempts.set(data.attempt.id, clone(data.attempt));
     } else if (operation === 'plan.created' || operation === 'plan.updated' || operation === 'plan.instantiated') {
       this.plans.set(data.plan.id, clone(data.plan));
-      for (const task of data.tasks ?? []) this.tasks.set(task.id, clone(task));
+      for (const task of data.tasks ?? []) this.tasks.set(task.id, storedCard(task));
     } else if (operation === 'hook.intent') {
       this.hookIntents.set(data.intent.id, clone(data.intent));
     } else if (operation === 'hook.intent-applied') {

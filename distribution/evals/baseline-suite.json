@@ -3,6 +3,7 @@
   "evaluations": [
     "baseline/agent-agent-aikido-balancer.json",
     "baseline/agent-agent-aikido-bank-populate.json",
+    "baseline/agent-agent-aikido-card-lead.json",
     "baseline/agent-agent-aikido-doc-header.json",
     "baseline/agent-agent-aikido-explore-all.json",
     "baseline/agent-agent-aikido-explore-bank.json",

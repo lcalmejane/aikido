@@ -3,6 +3,7 @@
   "files": [
     ".aikido/hard_points/agents/agent-aikido-balancer.md",
     ".aikido/hard_points/agents/agent-aikido-bank-populate.md",
+    ".aikido/hard_points/agents/agent-aikido-card-lead.md",
     ".aikido/hard_points/agents/agent-aikido-doc-header.md",
     ".aikido/hard_points/agents/agent-aikido-explore-all.md",
     ".aikido/hard_points/agents/agent-aikido-explore-bank.md",
@@ -185,6 +186,7 @@
     ".aikido/hard_points/system/orchestrator/ai-hub.md",
     ".aikido/hard_points/system/orchestrator/ai-hub.schema.json",
     ".aikido/hard_points/system/orchestrator/contract.schema.json",
+    ".aikido/hard_points/system/orchestrator/conversation.mjs",
     ".aikido/hard_points/system/orchestrator/exchange.mjs",
     ".aikido/hard_points/system/orchestrator/hub-profile.mjs",
     ".aikido/hard_points/system/orchestrator/policy.json",

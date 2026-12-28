@@ -41,6 +41,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `agent-aikido-card-lead`: leads one Task Store card with four tools and a short brief, and looks in the conversation for a missing rule.
+- `conversation.mjs` (orchestrator skill): finds what the person said in the transcript of the running Claude Code session. `pack` proposes the lines to join to a brief within a token budget, `search` and `show` serve the worker. By words, and by meaning when the engine and the multilingual model of the Kimono extension are installed.
 - Plugin `aikido-method` for the Claude plugin directory, where the name `aikido` belongs to another publisher. The release publishes it alone on the `claude-directory` branch; the `aikido` plugin and its marketplace do not change.
 - `aikido task next|start|brief|verify|deliver|finish`: the local life of a card, worked on by the agents of the current CLI, without an execution host.
 - Task Preparation: which context an agent receives, from what the session exposes (Kimono snapshot and pack, inherited or fresh agent, prompt cache, output filter, test bench), and the order of a lead agent's brief.
@@ -56,6 +58,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `task next` offered cards that were stored before `predecessors` existed although their dependencies were not met: the former `dependsOn` of a stored card is now read as its predecessors.
 - Task Store Skill: the steps given for the `implementation` workflow are those it has (`verify` → `complete`).
 - Task Store commands that cross wait for their turn (up to 30 s); an abandoned lock is taken over by a single process, and a lock is no longer reported as "Task not found".
 

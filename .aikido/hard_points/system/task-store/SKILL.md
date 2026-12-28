@@ -15,7 +15,9 @@ decides a human acceptance.
 ## Local path: the store organises, the agents of this CLI work
 
 With the file store, no execution host is needed and nothing waits for a person,
-unless a card says `review:human`. The coordinator loops until `next` is empty:
+unless a card says `review:human`. When a Core Agent also runs on the machine, add
+`--local` to every `task` and `workflow` command: without it, `task create` creates
+the card on the Core Agent. The coordinator loops until `next` is empty:
 
 1. `task plan create --file` then `instantiate`, or `task create --file`: each
    card has a `prompt`, `acceptanceCriteria` and the `touches` it may write. No
@@ -54,7 +56,8 @@ Criteria are stable identifiers (`[A-Za-z0-9._-]`, e.g. `v0.1`), worded in the
 Applies to every store. Whoever starts cards is the coordinator; it does not work
 through several cards one after the other itself.
 
-1. Launch one lead agent per card with the agent tool of the current CLI. It owns
+1. Launch one lead agent per card with the agent tool of the current CLI
+   ([which type](../../concepts/task-preparation.md#context-is-bought-once)). It owns
    the card from design to proof and delegates parts only when the host allows
    nested agents.
 2. Launch in one go all cards of `together`. Serialize what the machine holds only

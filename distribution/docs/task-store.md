@@ -30,8 +30,8 @@ Memory Bank, Kimono, RAG, shared exports and model/tool output.
   only for effective changes. Pass the current integer revision to mutations.
 - `parentId` and `predecessors` form a validated DAG. Required children and
   holding predecessors must be met before a parent can become `done`.
-- Conditional predecessors (PIL-40) replace `dependsOn` on cards, without a
-  second reading of the old field (`dependsOn` input is refused):
+- Conditional predecessors (PIL-40) replace `dependsOn` on cards. `dependsOn`
+  input is refused; that of an older stored card is read as its predecessors:
   `predecessors: { join: 'all' | 'any', items: [{ taskId, until, delay, kind,
   origin, reason }] }`. `until` is `accepted`, `integrated` (an `integrated`
   or `unchanged` outcome recorded by `recordIntegration`), `finished` (done,

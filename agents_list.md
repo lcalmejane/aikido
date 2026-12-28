@@ -11,6 +11,7 @@
 | ⚖️ **agent-aikido-truth-evaluator** | [agent-aikido-truth-evaluator.md](.aikido/hard_points/agents/agent-aikido-truth-evaluator.md) | Determines authoritative sources with last-check optimization |
 | 🎯 **agent-aikido-raci-delegator** | [agent-aikido-raci-delegator.md](.aikido/hard_points/agents/agent-aikido-raci-delegator.md) | Classifies and routes documents by RACI |
 | 🛠️ **agent-aikido-refactoring** | [agent-aikido-refactoring.md](.aikido/hard_points/agents/agent-aikido-refactoring.md) | Token-efficient deterministic refactoring: route choice, wide batches, short reports |
+| 🎴 **agent-aikido-card-lead** | [agent-aikido-card-lead.md](.aikido/hard_points/agents/agent-aikido-card-lead.md) | Leads one Task Store card with few tools and a short brief |
 | 📝 **agent-aikido-doc-header** | [agent-aikido-doc-header.md](.aikido/hard_points/agents/agent-aikido-doc-header.md) | Standardized AI-KIDO document header management |
 | 🗂️ **agent-aikido-projet-index** | [agent-aikido-projet-index.md](.aikido/hard_points/agents/agent-aikido-projet-index.md) | Project tree manager with 24H cache |
 | 🤖 **agent-aikido-bank-populate** | [agent-aikido-bank-populate.md](.aikido/hard_points/agents/agent-aikido-bank-populate.md) | Automatic Memory Bank population from code/context |
@@ -88,6 +89,10 @@
 - Mass edits by wide batches with plan, hash check, backup and rollback
 - Sub-agents per batch only for judgement work; short ok/failure reports
 - Uses RTK, Kimono, explore agents and Swarm only when verified at runtime
+
+### agent-aikido-card-lead
+- One card or one delegated part, from design to proof, in the files it alone writes
+- Finds a missing rule in the conversation itself instead of inheriting all of it
 
 ### agent-aikido-doc-header
 - Create/validate/update headers with versioning
