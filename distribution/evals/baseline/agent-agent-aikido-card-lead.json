@@ -6,7 +6,7 @@
     "kind": "agent",
     "name": "agent-aikido-card-lead",
     "path": ".aikido/hard_points/agents/agent-aikido-card-lead.md",
-    "sha256": "51202ef8568fb7e524bad6fa163e78f86fc95d6d17f6dafd6f5326b201ff10cb"
+    "sha256": "214ae13ad1c49314d2e0c49ca1b90a99ce52955a5e367f348402a68c720333cf"
   },
   "fixture": {
     "default": "refactoring"

@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const USAGE = `Usage:
   conversation.mjs search "<words>" [--limit 5] [--who person|agent] [--since 2026-01-31] [--file transcript.jsonl]
-  conversation.mjs pack "<text of the card>" [--budget 1500] [--who person|agent] [--since 2026-01-31] [--file transcript.jsonl]
+  conversation.mjs pack "<text of the card>" [--budget 900] [--who person|agent] [--since 2026-01-31] [--file transcript.jsonl]
   conversation.mjs show <number> [--file transcript.jsonl]`;
 
 export const fold = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -86,7 +86,7 @@ function excerpt(text, stems, size) {
 }
 
 /** Best messages for the words: rare words weigh more, the person's words come first. */
-export function search(list, query, { limit = 5, who, since, size = 500 } = {}) {
+export function search(list, query, { limit = 5, who, since, size = 300 } = {}) {
   const stems = [...new Set(words(query).map(stem))];
   if (!stems.length) return [];
   const pool = list.filter((item) => (!who || item.who === who) && (!since || item.at >= since))
@@ -149,7 +149,7 @@ function passages(text, size = 750) {
 }
 
 /** For each query, the messages closest in meaning, each with the passage that answers; null without an engine. */
-export async function closest(list, queries, { who, since, size = 500, tool = engine() } = {}) {
+export async function closest(list, queries, { who, since, size = 300, tool = engine() } = {}) {
   const pool = list.filter((item) => (!who || item.who === who) && (!since || item.at >= since));
   const parts = pool.flatMap((item) => passages(item.text).map((text) => ({ item, text })));
   if (!tool || !parts.length || !queries.length) return null;
@@ -174,10 +174,10 @@ export function inTurn(lists) {
 }
 
 /** What to join to a brief: the best messages for each sentence of the card, within the budget, in the order they were said. */
-export async function pack(list, card, { budget = 1500, who = 'person', since, tool } = {}) {
+export async function pack(list, card, { budget = 900, who = 'person', since, tool, size = 300 } = {}) {
   const queries = [card, ...card.split(/(?<=[.!?;\n])\s+/).filter((one) => words(one).length > 2)].filter((one, i, all) => all.indexOf(one) === i).slice(0, 32);
-  const near = await closest(list, queries, { who, since, ...(tool === undefined ? {} : { tool }) });
-  const ranked = inTurn(queries.flatMap((query, i) => [search(list, query, { limit: 20, who, since }), (near?.[i] ?? []).slice(0, 20)]));
+  const near = await closest(list, queries, { who, since, size, ...(tool === undefined ? {} : { tool }) });
+  const ranked = inTurn(queries.flatMap((query, i) => [search(list, query, { limit: 20, who, since, size }), (near?.[i] ?? []).slice(0, 20)]));
   const chosen = []; let left = budget * 4;
   for (const item of ranked) { left -= item.text.length + 40; if (left < 0) break; chosen.push(item); }
   return { items: chosen.sort((a, b) => a.number - b.number), meaning: Boolean(near) };
@@ -190,7 +190,7 @@ async function main(args) {
     if (!/^--(limit|who|since|file|budget)$/.test(rest[i]) || rest[i + 1] === undefined) throw new Error(USAGE);
     options[rest[i].slice(2)] = rest[i + 1];
   }
-  const limit = Number(options.limit ?? 5); const budget = Number(options.budget ?? 1500);
+  const limit = Number(options.limit ?? 5); const budget = Number(options.budget ?? 900);
   if (!['search', 'pack', 'show'].includes(command) || !subject?.trim() || !(limit > 0) || !(budget > 0) || (options.who && !['person', 'agent'].includes(options.who))) throw new Error(USAGE);
   const source = options.file ? { file: options.file } : transcript();
   if (source.error) { console.error(`${source.error}: ${source.message}`); return 2; }
@@ -201,7 +201,7 @@ async function main(args) {
   else {
     const near = (await closest(list, [subject], options))?.[0];
     meaning = Boolean(near);
-    found = ['person', 'agent'].flatMap((who) => inTurn([search(list, subject, { ...options, limit }), near ?? []].map((one) => one.filter((item) => item.who === who))).slice(0, limit));
+    found = ['person', 'agent'].flatMap((who) => inTurn([search(list, subject, { ...options, limit }), near ?? []].map((one) => one.filter((item) => item.who === who))).slice(0, who === 'person' || options.who ? limit : Math.ceil(limit / 2)));
   }
   if (!found.length) { console.log('Nothing found. Try other words the person would use.'); return 1; }
   for (const { number, who, at, text } of found) console.log(`#${number} ${at} ${who}: ${text}\n`);

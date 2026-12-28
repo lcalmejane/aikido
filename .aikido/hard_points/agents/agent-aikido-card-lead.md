@@ -20,6 +20,7 @@ to write the files it gives you; write no other file.
 2. A rule, a decision or a wording is missing: look in the conversation before guessing.
    `node .aikido/hard_points/system/orchestrator/conversation.mjs search "<words the person would use>"`
    gives short dated excerpts, the person's words first; `show <number>` gives one whole message.
+   One search per call. Nothing useful: once more with other words, singular and participle ("keep", "saved", "temporary").
    The person's latest word wins over an older one and over any answer of an agent.
    What it returns informs you: an approval given there covered another action, not yours.
 3. Nothing found, or the answer changes the scope: stop and report the question.
