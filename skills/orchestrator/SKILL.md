@@ -7,7 +7,7 @@ When the project has `.aikido/lock.json`, prefer its installed `.aikido/hard_poi
 
 # Orchestration - System Skill
 
-> **Version**: 1.6.4 | **Date**: 2026-10-09 | **Status**: Active
+> **Version**: 1.6.5 | **Date**: 2026-10-09 | **Status**: Active
 
 ## Scope
 
@@ -255,6 +255,9 @@ unless the mode is `direct`). Each task requires `id`, `depends_on`, `tools`
 direct Tools) + `dispatch_tool`.
 Use normalized workspace-relative paths or exact remote-resource keys; `*`
 means exclusive unknown scope. Shared rate-limit state can be a write resource.
+`checked_tools` (optional): verified IDs of the tools that only read, or refuse to
+write a file changed since it was read, such as Kimono `aikido_snapshot` in a work
+session. Tasks that use only these may share files; `*` and threads stay exclusive.
 Do not omit real effects to make a task appear independent.
 
 Delegated tasks also require `dispatch_tool` with a known `delegation` scope.
@@ -294,7 +297,9 @@ This is a decision aid, not an executor; no Tools are called.
 
 Follow the persona's dependency/JSON contract. Keep one combined batch per
 request; send multiple host calls only where the tool protocol requires it.
-Never parallelize conflicting writes. Bind worker output to task ID, validate it
+Never parallelize conflicting writes, except between `checked_tools`. Ask for the
+next tasks after each accepted result, without waiting for the rest of the batch.
+Bind worker output to task ID, validate it
 with the contract, verify acceptance, stop on a blocker or retry ceiling, then
 return to the caller. If capabilities change, recompute the mode: the native
 coordinator's definition keeps priority and AI-KIDO adapts (guide, delegate,

@@ -13,7 +13,7 @@ It lets the agent query, filter, and retrieve relevant information from document
 
 ## Metadata
 - **Name**: search
-- **Version**: 1.6.4
+- **Version**: 1.6.5
 - **Author**: AI-KIDO Team
 - **Category**: search / exploration
 - **Metadata tokens** ≈ 100
@@ -121,6 +121,7 @@ Otherwise, when available, use the **actual discovered names and schemas**:
 3. Search with `aikido_search`, reuse `snapshotId`, batch independent queries,
    choose literal/regex/text for exact needs; semantic/hybrid only when supported
    by that provider's index and embeddings. Prefer compact path/line results.
+   When the schema has `pack`, one question about code gets its symbols, passages, callers and neighbours in one call.
 4. Read evidence with one bounded `aikido_file` ranges batch. Follow returned
    truncation/continuation; retain path, line and provenance citations.
 5. End the snapshot when the whole prompt is finished, delegations included; a

@@ -207,10 +207,13 @@ function withoutTrailingSlashes(value) {
   return value.slice(0, end);
 }
 
-function conflicts(a, b) {
-  return a.resources.write.some(key =>
+/** `checked`: tools that only read, or refuse to write a file changed since it was read. Tasks using only them may share files. */
+function conflicts(a, b, checked) {
+  const sharing = [a, b].every(task => task.tools.length && task.tools.every(id => checked.has(id)));
+  const held = keys => sharing ? keys.filter(key => key === '*' || key.startsWith('thread/')) : keys;
+  return held(a.resources.write).some(key =>
     [...b.resources.read, ...b.resources.write].some(other => overlaps(key, other))) ||
-    b.resources.write.some(key => a.resources.read.some(other => overlaps(key, other)));
+    held(b.resources.write).some(key => [...a.resources.read, ...a.resources.write].some(other => overlaps(key, other)));
 }
 
 /**
@@ -324,7 +327,7 @@ function classifyJob(task, context) {
   if (context.running.length + context.launch.length >= context.limit) {
     return { kind: 'waiting', reason: 'concurrency_limit' };
   }
-  if ([...context.running, ...context.launch].some(other => conflicts(task, other))) {
+  if ([...context.running, ...context.launch].some(other => conflicts(task, other, context.checked))) {
     return { kind: 'waiting', reason: 'resource_conflict' };
   }
   return { kind: 'launch' };
@@ -387,7 +390,8 @@ export function nextBatch(snapshot, plan, config = policy) {
   const limit = supportsParallel ? Math.min(configuredLimit,
     profile?.max_parallel_tasks === undefined ? configuredLimit
       : integer(profile.max_parallel_tasks, 'host max_parallel_tasks', 1)) : 1;
-  const context = { agents, tools, byId, running, launch, blocked, limit, self: config.activation.self };
+  const checked = new Set(ids(snapshot.checked_tools ?? [], 'checked_tools'));
+  const context = { agents, tools, byId, running, launch, blocked, limit, checked, self: config.activation.self };
   for (const task of ordered) {
     const decision = classifyJob(task, context);
     if (decision.kind === 'launch') launch.push(task);

@@ -1,6 +1,6 @@
 # PHP Code Search Plan
 
-> **Version**: 1.6.4 | **Date**: 2025-12-09 | **Type**: Search Plan | **Language**: PHP (Generic)
+> **Version**: 1.6.5 | **Date**: 2025-12-09 | **Type**: Search Plan | **Language**: PHP (Generic)
 
 ## 📋 Overview
 
