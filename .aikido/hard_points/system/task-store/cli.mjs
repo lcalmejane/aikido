@@ -3,7 +3,7 @@ import { lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { userInfo } from 'node:os';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import {
-  BUILTIN_WORKFLOW_VERSION, builtinWorkflow, diffWorkflows, hashWorkflow, openTaskStore, planSubtaskBatches, proposeWorkflowValues, readWorkflowMarkdown,
+  BUILTIN_WORKFLOW_VERSION, builtinWorkflow, diffWorkflows, hashWorkflow, openTaskStore, planTaskStarts, proposeWorkflowValues, readWorkflowMarkdown,
   renderWorkflow, simulateWorkflow, syncWorkflowMarkdown, validateWorkflow, workflowGraph,
 } from './index.mjs';
 import {
@@ -21,7 +21,7 @@ const VALUE_OPTIONS = new Set([
 ]);
 const FLAG_OPTIONS = new Set([
   '--dry-run', '--execute', '--due', '--confirm-missed', '--acknowledge-rejection',
-  '--confirm-create', '--confirm-instantiate', '--full',
+  '--confirm-create', '--confirm-instantiate', '--full', '--checked-writes',
 ]);
 
 // Several agents run commands on the same store: each waits for its turn, and reading waits for nobody.
@@ -423,7 +423,7 @@ function workflowToolResult({ operation, options }, cwd) {
   try { return proposeWorkflowValues(definition, readJsonInput(options['--proposals'], cwd)); } catch (error) { cliError(error.code ?? 'workflow_patch', error.message); }
 }
 
-/** Storeless: which tasks of a plan can run at the same time, from the files each one `touches` and its `dependsOn`. */
+/** Storeless: when each task of a plan can start, from the files it `touches` and its `dependsOn`. */
 function planBatchesResult(options, cwd) {
   if (!options['--file']) cliError('usage', 'plan batches requires --file <json: { tasks: [{ key, touches, dependsOn }] }>');
   const plan = readJsonInput(options['--file'], cwd);
@@ -431,15 +431,8 @@ function planBatchesResult(options, cwd) {
   if (!tasks.length || tasks.some((task) => typeof task.id !== 'string')) cliError('validation', 'Every task of the plan needs a key');
   const ids = new Set(tasks.map((task) => task.id));
   for (const task of tasks) for (const key of task.dependsOn ?? []) if (!ids.has(key)) cliError('validation', `Unknown dependency ${key} for ${task.id}`);
-  const done = new Set(), batches = [], shared = [], unknown = [];
-  while (done.size < tasks.length) {
-    const ready = tasks.filter((task) => !done.has(task.id) && (task.dependsOn ?? []).every((key) => done.has(key)));
-    if (!ready.length) cliError('validation', 'The dependencies of the plan form a cycle');
-    const step = planSubtaskBatches(ready);
-    batches.push(...step.batches); shared.push(...step.shared); unknown.push(...step.unknown);
-    ready.forEach((task) => done.add(task.id));
-  }
-  return { batches, parallel: batches.some((batch) => batch.length > 1), shared, unknown };
+  const { starts, parallel, shared, unknown } = planTaskStarts(tasks, { checkedWrites: Boolean(options['--checked-writes']) });
+  return { starts, parallel, shared, unknown };
 }
 
 function operationResult(store, parsed, cwd) {
@@ -574,7 +567,7 @@ function operationResult(store, parsed, cwd) {
       return { status: 'ok', task: advanceAutomaticReady(store, store.createTask(input)) };
     }
     if (operation === 'next') {
-      return { status: 'ok', ...Object.fromEntries(Object.entries(nextCards(store, { backlogId: options['--backlog'] })).filter(([, cards]) => cards.length)) };
+      return { status: 'ok', ...Object.fromEntries(Object.entries(nextCards(store, { backlogId: options['--backlog'], checkedWrites: Boolean(options['--checked-writes']) })).filter(([, cards]) => cards.length)) };
     }
     if (operation === 'brief') return { status: 'ok', brief: cardBrief(store, store.requireTask(requireId(positional))) };
     if (operation === 'start') {
@@ -597,7 +590,7 @@ function operationResult(store, parsed, cwd) {
       const outcome = finishCard(store, id, { score: options['--score'] === undefined ? undefined : Number(options['--score']),
         reason: options['--reason'], personSaid: options['--person-said'] });
       const { task, ...rest } = outcome;
-      return { status: 'ok', id, state: task.state, ...rest, ...(outcome.accepted ? { launchable: nextCards(store, { backlogId: task.backlogId }).together } : {}) };
+      return { status: 'ok', id, state: task.state, ...rest, ...(outcome.accepted ? { launchable: nextCards(store, { backlogId: task.backlogId, checkedWrites: Boolean(options['--checked-writes']) }).together } : {}) };
     }
     if (operation === 'list') {
       const tasks = store.listTasks({

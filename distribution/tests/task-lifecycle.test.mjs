@@ -33,8 +33,12 @@ test('cards go from next to done without a person, one command per step', () => 
   const ids = list => (list ?? []).map(card => card.id);
   const next = run('next');
   assert.deepEqual([ids(next.together), ids(next.after), ids(next.unknown), next.blocked[0].by], [['a', 'c'], ['b'], ['e'], ['a']]);
+  assert.deepEqual(next.after[0].waitsFor, ['a']);
+  const checked = run('next', '--checked-writes');
+  assert.deepEqual([ids(checked.together), checked.after, checked.unknown, checked.blocked[0].by], [['a', 'b', 'c', 'e'], undefined, undefined, ['a']]);
   assert.deepEqual(run('start', 'a').brief, { id: 'a', title: 'A', prompt: 'a.1 : done', acceptanceCriteria: ['a.1'], touches: ['src/a'], review: 'automated' });
-  assert.deepEqual(ids(run('next').after), ['b'], 'a card sharing files with a running one waits');
+  assert.deepEqual(run('next').after, [{ id: 'b', title: 'B', waitsFor: ['a'] }], 'a card sharing files with a running one waits');
+  assert.deepEqual(ids(run('next', '--checked-writes').together), ['b', 'c', 'e']);
   assert.equal(run('start', 'd').code, 'dependency_blocked');
   assert.equal(run('finish', 'a', '--score', '9', '--reason', 'x').code, 'not_delivered');
   assert.deepEqual(run('deliver', 'a', '--summary', 'A works').missing, ['a.1']);

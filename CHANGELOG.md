@@ -46,6 +46,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Plugin `aikido-method` for the Claude plugin directory, where the name `aikido` belongs to another publisher. The release publishes it alone on the `claude-directory` branch; the `aikido` plugin and its marketplace do not change.
 - `aikido task next|start|brief|verify|deliver|finish`: the local life of a card, worked on by the agents of the current CLI, without an execution host.
 - Task Preparation: which context an agent receives, from what the session exposes (Kimono snapshot and pack, inherited or fresh agent, prompt cache, output filter, test bench), and the order of a lead agent's brief.
+- `--checked-writes` on `task plan batches`, `task next` and `task finish`: cards on the same files start together when their agents write through one Kimono work session, which refuses a file changed since it was read.
+- Orchestrator runtime: `checked_tools` in the host snapshot, the tools that only read or refuse to overwrite a changed file. Tasks that use only these may share files.
 
 ### Changed
 
@@ -55,6 +57,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Reading commands of the Task Store take no writer lock, and unchanged projections are not rewritten.
 - `tools.md` leads to the context policy, with the lines that match the modules found.
 - The licence names DEDALE-SOFTWARE SAS as copyright holder, and the contact address is contact@dedale-software.com.
+- A task starts as soon as the files and tasks it waits for are free, instead of waiting for its whole batch. `task plan batches` answers `starts`, each task with what it waits for (`after`), in place of `batches`; the cards of `task next` that wait name the others in `waitsFor`.
+- Task Store library: `planTaskStarts` replaces `planSubtaskBatches`.
 
 ### Fixed
 

@@ -1,7 +1,7 @@
 // PIL-33 (workflow-chain/1, enchainements § 1) and PIL-44 (sub-task batches from touch estimates, orchestrator only).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateChain, simulateChain, planChainOutputs, planSubtaskBatches, touchesOverlap } from '../lib/task-store/index.mjs';
+import { validateChain, simulateChain, planChainOutputs, planTaskStarts, touchesOverlap } from '../lib/task-store/index.mjs';
 
 const chain = (links, extra = {}) => ({ schemaVersion: 'workflow-chain/1', id: 'produit', version: '1.0.0', links, ...extra });
 const spec = { workflow: 'specification', state: 'fin', outcome: 'success' };
@@ -94,21 +94,30 @@ test('an agent output widens neither right nor target', () => {
   assert.equal(planChainOutputs(product, end({ context: redirected })).actions[0].workflow, 'realisation');
 });
 
-test('PIL-44: distinct estimated files run in parallel, shared zones get one owner, unknowns stay apart', () => {
+test('PIL-44: distinct estimated files start together, shared zones get one owner, unknowns run alone', () => {
   assert.equal(touchesOverlap('src/a.ts', 'src/a.ts'), true);
   assert.equal(touchesOverlap('src/ui', 'src/ui/board.ts'), true);
   assert.equal(touchesOverlap('src/**/*.css', 'src/ui/x.css'), true);
   assert.equal(touchesOverlap('src/api.ts', 'src/ui.ts'), false);
-  const plan = planSubtaskBatches([
+  const starts = plan => plan.starts.map(({ id, after }) => [id, ...after]);
+  const parts = [
     { id: 'api', touches: ['src/api.ts'] },
     { id: 'ui', touches: ['src/ui/board.ts', 'src/shared.ts'] },
     { id: 'theme', touches: ['src/ui'] },
     { id: 'doc', touches: ['README.md', 'src/shared.ts'] },
     { id: 'mystery' },
-  ]);
-  assert.deepEqual(plan.batches, [['api', 'ui'], ['theme', 'doc'], ['mystery']]);
+  ];
+  const plan = planTaskStarts(parts);
+  assert.deepEqual(starts(plan), [['api'], ['ui'], ['theme', 'ui'], ['doc', 'ui'], ['mystery', 'api', 'theme', 'doc']]);
   assert.deepEqual(plan.shared.find(zone => zone.path === 'src/shared.ts'), { path: 'src/shared.ts', subtasks: ['ui', 'doc'], owner: 'ui' });
   assert.deepEqual(plan.unknown, ['mystery']);
   assert.equal(plan.parallel, true);
-  assert.equal(planSubtaskBatches([{ id: 'a', touches: ['x'] }, { id: 'b', touches: ['x'] }]).parallel, false);
+  assert.equal(planTaskStarts([{ id: 'a', touches: ['x'] }, { id: 'b', touches: ['x'] }]).parallel, false);
+  // As many as possible start first: the one in the middle waits for both its neighbours.
+  assert.deepEqual(starts(planTaskStarts([{ id: 'a', touches: ['x'] }, { id: 'b', touches: ['x', 'y'] }, { id: 'c', touches: ['y'] }])), [['a'], ['c'], ['b', 'a', 'c']]);
+  // Writes checked against what was read: files and unknown estimates hold nothing back, prerequisites still do.
+  const checked = planTaskStarts([...parts, { id: 'last', touches: ['z'], dependsOn: ['ui'] }], { checkedWrites: true });
+  assert.deepEqual(starts(checked), [['api'], ['ui'], ['theme'], ['doc'], ['mystery'], ['last', 'ui']]);
+  assert.deepEqual(checked.shared.map(zone => zone.path), ['src/ui', 'src/shared.ts']);
+  assert.throws(() => planTaskStarts([{ id: 'a', dependsOn: ['b'] }, { id: 'b', dependsOn: ['a'] }]), { code: 'validation' });
 });

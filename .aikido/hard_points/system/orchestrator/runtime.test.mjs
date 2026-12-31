@@ -347,6 +347,23 @@ test('running tasks retain locks and consume the concurrency limit', () => {
   assert.deepEqual(result.running, ['a']);
   assert.equal(result.waiting[0].reason, 'concurrency_limit');
 });
+test('tasks that use only checked tools may share files; a shell, an exclusive scope and a thread still hold them', () => {
+  const agents = [{ id: 'worker', scope: 'specialist', tools_complete: true, tools: ['read', 'write', 'shell'].map(id => ({ id, authorized: true })) }];
+  const capabilities = { ...multiagent(), agents, checked_tools: ['read', 'write'] };
+  const writer = (id, patch = {}) => job(id, { tools: ['read', 'write'], resources: { read: [], write: ['repo/a'] }, ...patch });
+  assert.deepEqual(batch([writer('a'), writer('b')], capabilities).launch, ['a', 'b']);
+  assert.deepEqual(batch([writer('a', { state: 'running' }), writer('b')], capabilities).launch, ['b']);
+  const { checked_tools, ...undeclared } = capabilities;
+  for (const [jobs, host] of [
+    [[writer('a'), writer('b')], undeclared],
+    [[writer('a'), writer('b', { tools: ['write', 'shell'] })], capabilities],
+    [[writer('a'), writer('b', { tools: [] })], capabilities],
+    [[writer('a'), writer('b', { resources: { read: [], write: ['*'] } })], capabilities],
+    [[writer('a', { resources: { read: [], write: ['*'] } }), writer('b')], capabilities],
+    [['a', 'b'].map(id => writer(id, { agent: undefined, dispatch_tool: undefined, transport: { kind: 'thread', dispatch_tool: 'context.delegate', agent: 'worker', thread_id: 't1' } })), capabilities],
+  ]) assert.equal(batch(jobs, host).waiting[0]?.reason, 'resource_conflict');
+  assert.throws(() => batch([writer('a')], { ...capabilities, checked_tools: ['read', 'read'] }), /checked_tools/);
+});
 test('host without parallel dispatch chooses sequential batches', () => {
   const capabilities = { ...multiagent(), supports_parallel: false };
   const result = batch([job('a'), job('b')], capabilities);

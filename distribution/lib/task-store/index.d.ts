@@ -379,7 +379,7 @@ export function planChainOutputs(chain: WorkflowChain, end: { card: { id: string
 export function simulateChain(chain: unknown, options?: { start?: string; maxPaths?: number }): { valid: boolean; errors: string[];
   warnings?: string[]; paths: { trail: string[]; end: string }[]; truncated?: boolean; unused?: string[] };
 export function touchesOverlap(left: string, right: string): boolean;
-export function planSubtaskBatches(subtasks: { id: string; touches?: string[] }[]): { batches: string[][];
+export function planTaskStarts(tasks: { id: string; touches?: string[]; dependsOn?: string[] }[], options?: { checkedWrites?: boolean }): { starts: { id: string; after: string[] }[];
   shared: { path: string; subtasks: string[]; owner: string }[]; unknown: string[]; conflicts: { between: string[]; paths: string[] }[]; parallel: boolean };
 export type SyncRef = { version: string; sha256: string };
 export type SyncItem = SyncRef & { id: string; updatedAt: string | null; updatedBy: string | null };

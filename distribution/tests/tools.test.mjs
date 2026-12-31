@@ -114,18 +114,21 @@ test('lists describe each agent and Skill so that the right one can be chosen', 
   }
 });
 
-test('plan batches: independent parts together, shared files and dependencies one after the other, nothing written', async () => {
-  const run = async (value) => {
+test('plan batches: each part starts as soon as what it waits for is finished, nothing written', async () => {
+  const run = async (value, ...flags) => {
     put('plan.json', JSON.stringify(value));
-    return runTaskCLI(['plan', 'batches', '--file', 'plan.json'], { cwd: root });
+    return runTaskCLI(['plan', 'batches', '--file', 'plan.json', ...flags], { cwd: root });
   };
-  const { exitCode, result } = await run({ tasks: [
+  const plan = { tasks: [
     { key: 'api', touches: ['src/api/**'] }, { key: 'ui', touches: ['ui/**'] },
     { key: 'routes', touches: ['src/api/routes.ts'] }, { key: 'docs', touches: ['docs/**'], dependsOn: ['api', 'ui'] },
-  ] });
+  ] };
+  const { exitCode, result } = await run(plan);
   assert.equal(exitCode, 0, JSON.stringify(result));
-  assert.deepEqual(result.batches, [['api', 'ui'], ['routes'], ['docs']]);
+  const starts = answer => Object.fromEntries(answer.starts.map(({ id, after }) => [id, after]));
+  assert.deepEqual(starts(result), { api: [], ui: [], routes: ['api'], docs: ['api', 'ui'] }, 'docs does not wait for routes');
   assert.equal(result.parallel, true);
+  assert.deepEqual(starts((await run(plan, '--checked-writes')).result), { api: [], ui: [], routes: [], docs: ['api', 'ui'] });
   assert.equal((await run({ tasks: [{ key: 'a', dependsOn: ['b'] }, { key: 'b', dependsOn: ['a'] }] })).exitCode === 0, false);
 });
 

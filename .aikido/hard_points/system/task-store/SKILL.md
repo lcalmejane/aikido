@@ -23,8 +23,8 @@ the card on the Core Agent. The coordinator loops until `next` is empty:
    card has a `prompt`, `acceptanceCriteria` and the `touches` it may write. No
    workflow named: `automatic`. A new one is saved with `workflow save`, which
    validates it, and is usable at once.
-2. `task next`: `together` can start now, `after` waits for files in use,
-   `unknown` has no `touches` (add them or run it alone), `rejected` starts again.
+2. `task next`: `together` can start now, `after` waits for the files of the cards
+   in its `waitsFor`, `unknown` has no `touches` (add them or run it alone), `rejected` starts again.
 3. `task start <id>` for each card of `together`: its `brief` is what the lead
    agent needs. Launch the lead agents together.
 4. `task deliver <id> --file <{ summary, proofs: { <criterion>: <evidence> } }>`
@@ -34,9 +34,21 @@ the card on the Core Agent. The coordinator loops until `next` is empty:
    and `launchable` lists what follows; below, start it again: the next brief
    carries the reason.
 
+Do steps 4, 5 and 3 as soon as **one** agent reports, without waiting for the
+others: a card starts when what it waits for is finished, not when a group is.
+
 The user's request to do the work covers these steps: do not ask again for each
 card. Blocked work: `task transition <id> --to waiting --reason <why>`. End the
 turn with the state of the cards.
+
+**Agents on the same files.** When they share a Kimono work session
+(`aikido_snapshot begin` with `session` and the `workRoot` of a worktree, its id
+in every brief), add `--checked-writes` to `task next` and `task finish`: files no
+longer hold a card back, only dependencies do. It holds only if every agent writes
+with `operation: write` and gives a `base` for each file: `null` for a new one; a
+refused write returns the current one, then read the file again before writing.
+Without that session, or for work that writes through a shell, leave it out: files
+in common wait again. Kimono absent: report it `OFF` with its reason.
 
 Review mode of a card: `review:human` when labelled so or when its workflow has an
 approval step; else `review:automated`.
@@ -60,8 +72,8 @@ through several cards one after the other itself.
    ([which type](../../concepts/task-preparation.md#context-is-bought-once)). It owns
    the card from design to proof and delegates parts only when the host allows
    nested agents.
-2. Launch in one go all cards of `together`. Serialize what the machine holds only
-   once (local model, port, device).
+2. Launch in one go all cards of `together`, then each following card as soon as it
+   is free. Serialize what the machine holds only once (local model, port, device).
 3. Send the `brief`, the forbidden actions and the expected report (changes, proof
    per criterion, what is unverified). What else to send, and how to keep it
    cacheable: [task preparation](../../concepts/task-preparation.md).

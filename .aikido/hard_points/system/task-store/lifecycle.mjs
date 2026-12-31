@@ -1,6 +1,6 @@
 // Local life of a card, for the coding CLI that does the work: what can start now, start, deliver with proofs, finish on a
 // scored review. Each command can be run again after an interruption; each one keeps card state and workflow step together.
-import { planSubtaskBatches, touchesOverlap } from './parallel-plan.mjs';
+import { planTaskStarts, touchesOverlap } from './parallel-plan.mjs';
 import { workflowGraph } from './workflow.mjs';
 
 export const PASSING_SCORE = 6;
@@ -55,11 +55,12 @@ export function cardBrief(store, task) {
 }
 
 /**
- * Cards that can start now. `together` are launched at the same time; `after` can start too but share files with one of
- * them or with a running card; `unknown` have no `touches`, so nothing says they can run beside the others;
- * `rejected` go back to work with `task start`.
+ * Cards that can start now. `together` are launched at the same time; `after` share files with the cards of their
+ * `waitsFor`, running or launched before them, and start as soon as those are finished; `unknown` have no `touches`, so
+ * nothing says they can run beside the others; `rejected` go back to work with `task start`. With `checkedWrites`
+ * (see `planTaskStarts`) files hold no card back.
  */
-export function nextCards(store, { backlogId } = {}) {
+export function nextCards(store, { backlogId, checkedWrites = false } = {}) {
   const cards = store.listTasks({ backlogId }).filter(task => !task.archivedAt);
   const running = cards.filter(task => task.state === 'running');
   const now = Date.now();
@@ -68,14 +69,18 @@ export function nextCards(store, { backlogId } = {}) {
   const free = open.filter(task => !blocked.some(item => item.id === task.id))
     .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0) || (a.order ?? 0) - (b.order ?? 0));
   const line = task => ({ id: task.id, title: task.title });
-  const known = free.filter(task => task.touches?.length);
-  const busy = task => running.some(card => (card.touches ?? []).some(a => task.touches.some(b => touchesOverlap(a, b))));
-  const plan = planSubtaskBatches(known.filter(task => !busy(task)).map(({ id, touches }) => ({ id, touches })));
-  const together = new Set(plan.batches[0] ?? []);
+  const known = free.filter(task => checkedWrites || task.touches?.length);
+  // Running cards that hold the files of a card; the cards they hold are planned last, so that they delay no other.
+  const holders = new Map(known.map(task => [task.id, checkedWrites ? [] : running.filter(card =>
+    (card.touches ?? []).some(a => task.touches.some(b => touchesOverlap(a, b)))).map(card => card.id)]));
+  const held = task => holders.get(task.id).length > 0;
+  const plan = planTaskStarts([...known.filter(task => !held(task)), ...known.filter(held)].map(({ id, touches }) => ({ id, touches })), { checkedWrites });
+  const waits = new Map(plan.starts.map(({ id, after }) => [id, [...holders.get(id), ...after]]));
+  const starting = task => !waits.get(task.id).length;
   const human = cards.filter(task => task.state === 'review' && reviewMode(store, task) === 'human' && !task.acceptance?.accepted);
   const rejected = cards.filter(task => task.state === 'waiting' && task.waitingReason?.type === 'approval' && reviewMode(store, task) === 'automated');
-  return { together: known.filter(task => together.has(task.id)).map(line), after: known.filter(task => !together.has(task.id)).map(line),
-    unknown: free.filter(task => !task.touches?.length).map(line), running: running.map(line), blocked, rejected: rejected.map(line),
+  return { together: known.filter(starting).map(line), after: known.filter(task => !starting(task)).map(task => ({ ...line(task), waitsFor: waits.get(task.id) })),
+    unknown: free.filter(task => !known.includes(task)).map(line), running: running.map(line), blocked, rejected: rejected.map(line),
     toReview: cards.filter(task => task.state === 'review' && !human.includes(task)).map(line), waitingForPerson: human.map(line) };
 }
 
