@@ -41,12 +41,13 @@ The user's request to do the work covers these steps: do not ask again for each
 card. Blocked work: `task transition <id> --to waiting --reason <why>`. End the
 turn with the state of the cards.
 
-**Agents on the same files.** When they share a Kimono work session
-(`aikido_snapshot begin` with `session` and the `workRoot` of a worktree, its id
-in every brief), add `--checked-writes` to `task next` and `task finish`: files no
-longer hold a card back, only dependencies do. It holds only if every agent writes
-with `operation: write` and gives a `base` for each file: `null` for a new one; a
-refused write returns the current one, then read the file again before writing.
+**Agents on the same files.** When `aikido_root` lists `checked-writes` and they
+share a Kimono work session (`aikido_snapshot begin` with `session` and the
+`workRoot` of a worktree, its id in every brief), add `--checked-writes` to
+`task next` and `task finish`: files no longer hold a card back, only dependencies
+do. It holds only if every agent writes with `operation: write` and sends as `base`
+the `sha256` its read returned (`null` for a new file); after a refused write, read
+the file again before writing.
 Without that session, or for work that writes through a shell, leave it out: files
 in common wait again. Kimono absent: report it `OFF` with its reason.
 
