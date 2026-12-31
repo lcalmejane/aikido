@@ -1,7 +1,7 @@
 # Mapping AI-KIDO Memory Bank ↔ CLAUDE.md Standard
 
 @AGENTS.md
-@.aikido/hard_points/aikido.md
+@.aikido/hard_points/ai-kido.md
 @.aikido/index.md
 @.aikido/gen/learned.md
 
