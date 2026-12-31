@@ -1,12 +1,12 @@
 ---
 name: aikido-atx
 description: "Use when running an AWS Transform custom (atx) transformation under AI-KIDO control, or exporting an AI-KIDO command or Skill as an atx transformation definition. Do NOT use for refactoring the local tools can do, or running atx without an approved plan."
-license: MIT (c) 2025-2026 aikido.fr, see LICENSE.txt
+license: MIT (c) 2025-2026 DEDALE-SOFTWARE SAS, see LICENSE.txt
 metadata:
   category: analysis
   icon: Box
   plugin: aikido
-  source: "AI-KIDO 1.6.4 system skill aikido-atx"
+  source: "AI-KIDO 1.6.5 system skill aikido-atx"
 ---
 
 # AI-KIDO for AWS Transform custom (atx)

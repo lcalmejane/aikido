@@ -21,7 +21,8 @@ Apply the [aikido-workflow skill](.aikido/hard_points/system/aikido-workflow/SKI
    is present and the knowledge base otherwise:
    `aikido task workflow save --file <draft-json>`. Check the route with
    `aikido task host status`.
-4. Before saving, show a preview (diagram and `test` report) and ask the user to confirm. Show the resulting `id`, version and SHA-256 snapshot. A published version
+4. Before saving, show a preview (diagram and `test` report) and ask the user to confirm.
+   A workflow made during local work is saved once `validate` and `test` pass, without confirmation. Show the resulting `id`, version and SHA-256 snapshot. A published version
    is immutable; changes require a new version.
 5. Do not execute workflow hooks unless a host has registered and authorized
    the referenced module. Hook commands are bounded typed requests, not direct
@@ -30,6 +31,6 @@ Apply the [aikido-workflow skill](.aikido/hard_points/system/aikido-workflow/SKI
 
 ## Execution contract
 
-1. Preview every write and apply it only after the user's confirmation (with the plan ID when a script gives one).
+1. Outside local work, preview every write and apply it only after the user's confirmation.
 2. If a required tool, runtime, file or permission is missing, stop before writing and report `blocked`.
 3. Answer in short Markdown citing the files used; for an agent caller, return one JSON `task-result/1` object ([contract](../references/contract.schema.json)).

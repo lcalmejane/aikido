@@ -1,12 +1,12 @@
 ---
 name: aikido-integration
 description: "Use when integrating task branches (task/<task>/<attempt>, one worktree each) into a project branch: list them, predict conflicts and the best order, rebase, integrate, write without commit, discard, restack the others after an integration, and resolve conflicts through explicit choices. Do NOT use for pushing, for branches that are not task branches, or to resolve a conflict without showing the choice."
-license: MIT (c) 2025-2026 aikido.fr, see LICENSE.txt
+license: MIT (c) 2025-2026 DEDALE-SOFTWARE SAS, see LICENSE.txt
 metadata:
   category: productivity
   icon: BranchFork
   plugin: aikido
-  source: "AI-KIDO 1.6.4 system skill integration; commands aikido-integrate"
+  source: "AI-KIDO 1.6.5 system skill integration; commands aikido-integrate"
 ---
 
 # Integration - System Skill

@@ -26,8 +26,8 @@ Start with `aikido task host status` to see which modules are present.
 
 Each command detects Tatami Core Agent on every run. A card is handled where it
 lives: Core Agent cards are piloted on the Core Agent, local cards stay local.
-Without a Core Agent everything keeps working locally, except launching work,
-which needs an execution host. `--local` forces local operation. A Core Agent that
+Without a Core Agent the agents of the current CLI do the work, driven by the local
+store; only `launch`, `schedule` and the commands marked Core Agent need a host. `--local` forces local operation. A Core Agent that
 is configured but stopped or refused is reported as `host_unavailable`: never work
 locally without `--local`. Every answer names its `route`.
 
@@ -37,7 +37,8 @@ locally without `--local`. Every answer names its `route`.
 |---|---|
 | List, inspect, history | `task list`, `task show <id>`, `task events <id>` |
 | Create or edit | `task create --file <json>`, `task update <id> --file <json>` |
-| Launch now | `task launch --prompt-file <file> [--title <t>] [--workflow <id>] [--agent <path>] [--target <id>]` |
+| Work locally from start to end | `task next`, `task start <id>`, `task deliver <id>`, `task finish <id>`: [local path](../task-store/SKILL.md#local-path-the-store-organises-the-agents-of-this-cli-work) |
+| Launch on the Core Agent | `task launch --prompt-file <file> [--title <t>] [--workflow <id>] [--agent <path>] [--target <id>]` |
 | Move a local card to the Core Agent and launch it | `task launch <id>` |
 | Schedule | `task schedule <id> --at <iso> [--timezone <tz>]`, `task unschedule <id>` |
 | Stop, pause, resume, cancel | `task stop <id>`, `task pause <id>`, `task resume <id>`, `task cancel <id>` |
@@ -52,8 +53,11 @@ locally without `--local`. Every answer names its `route`.
 | Retry a launch safely | `task launch ... --command-id <key>` (same key, same card) |
 | Get a remote task's result on this workstation | `task result show <id>`, then `task result pull <id>` (preview) and `task result pull <id> --digest <digest>` (writes, no commit); offline: `task result pull --file <bundle.json>` |
 
-Keep prompts in private files outside the checkout. Launching requires an explicit
-user request. Before any change (`launch`, `schedule`, `stop`, `resume`, `delete`, `sync`, `series save|run|delete`, `result pull --digest`),
+Work on cards with [one lead agent per card](../task-store/SKILL.md#one-lead-agent-per-card), local cards included.
+
+Keep prompts in private files outside the checkout. A card is created
+when the user asks for cards; once asked, the local path runs without further
+confirmation. On a host, before any change (`launch`, `schedule`, `stop`, `resume`, `delete`, `sync`, `series save|run|delete`, `result pull --digest`),
 show a preview (`task show <id>`, `task list`) and get the user's confirmation.
 If the `aikido` CLI and the installed `task.mjs` (Node 24+) are both unavailable, stop and report it; do not edit card files by hand.
 
@@ -78,6 +82,6 @@ server's copy). Nothing else leaves the workstation; results come back only thro
 
 ## Execution contract
 
-1. Preview every write and apply it only after the user's confirmation (with the plan ID when a script gives one).
+1. Outside the local path, preview every write and apply it only after the user's confirmation.
 2. If a required tool, runtime, file or permission is missing, stop before writing and report `blocked`.
 3. Answer in short Markdown citing the files used; for an agent caller, return one JSON `task-result/1` object ([contract](references/contract.schema.json)).

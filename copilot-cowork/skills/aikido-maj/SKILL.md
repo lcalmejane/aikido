@@ -1,12 +1,12 @@
 ---
 name: aikido-maj
 description: "Use when updating an installed AI-KIDO project to a newer version: detect the project, pick the update plan, review it, then migrate with backup. Do NOT use for first installation (/init-aikido) or for merging one document (agent-aikido-fusion)."
-license: MIT (c) 2025-2026 aikido.fr, see LICENSE.txt
+license: MIT (c) 2025-2026 DEDALE-SOFTWARE SAS, see LICENSE.txt
 metadata:
   category: automation
   icon: ArrowSync
   plugin: aikido
-  source: "AI-KIDO 1.6.4 system skill maj; commands maj-aikido"
+  source: "AI-KIDO 1.6.5 system skill maj; commands maj-aikido"
 ---
 
 > **Packed Skill.** This host limits the files of a Skill, so the files referenced below are packed in `runtime.mjs`. First run `node <this-skill-folder>/runtime.mjs extract <work-dir>` (a writable folder outside this Skill), then resolve every relative path from `<work-dir>`.
@@ -20,7 +20,7 @@ This Skill manages the complete AI-KIDO system update process: it detects the pr
 | Field          | Value                               |
 |----------------|-------------------------------------|
 | **Name**       | maj                                 |
-| **Version**    | 1.6.4                               |
+| **Version**    | 1.6.5                               |
 | **Author**     | AI-KIDO Team                        |
 | **Category**   | update                              |
 | **Tokens**     | ~100                                |

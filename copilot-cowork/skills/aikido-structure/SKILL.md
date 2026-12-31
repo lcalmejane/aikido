@@ -1,12 +1,12 @@
 ---
 name: aikido-structure
 description: "Use when generating, checking or cleaning the project tree index (index V3.1, incremental update, orphan cleanup, broken links). Do NOT use for editing document content or for Memory Bank balancing (agent-aikido-balancer)."
-license: MIT (c) 2025-2026 aikido.fr, see LICENSE.txt
+license: MIT (c) 2025-2026 DEDALE-SOFTWARE SAS, see LICENSE.txt
 metadata:
   category: productivity
   icon: Folder
   plugin: aikido
-  source: "AI-KIDO 1.6.4 system skill structure; commands reindex-projet, clean-index"
+  source: "AI-KIDO 1.6.5 system skill structure; commands reindex-projet, clean-index"
 ---
 
 > **Packed Skill.** This host limits the files of a Skill, so the files referenced below are packed in `runtime.mjs`. First run `node <this-skill-folder>/runtime.mjs extract <work-dir>` (a writable folder outside this Skill), then resolve every relative path from `<work-dir>`.
@@ -20,7 +20,7 @@ It ensures compliance with naming conventions, the tree depth defined in the har
 ## Metadata
 ```yaml
 name: "Structure"
-version: "1.6.4"
+version: "1.6.5"
 author: "AI-KIDO Team"
 category: "System – Structure Management"
 metadata_tokens: 102

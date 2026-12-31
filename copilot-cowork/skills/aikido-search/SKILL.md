@@ -1,12 +1,12 @@
 ---
 name: aikido-search
 description: "Use when searching the Memory Bank or project code: set the scope first, apply the Kimono capability gate, then native search as verification or fallback. Do NOT use for Web pages (web skill) or for reading one known file."
-license: MIT (c) 2025-2026 aikido.fr, see LICENSE.txt
+license: MIT (c) 2025-2026 DEDALE-SOFTWARE SAS, see LICENSE.txt
 metadata:
   category: research
   icon: Search
   plugin: aikido
-  source: "AI-KIDO 1.6.4 system skill search; commands create-search-plan, validate-search-plan"
+  source: "AI-KIDO 1.6.5 system skill search; commands create-search-plan, validate-search-plan"
 ---
 
 # Search – AI-KIDO Internal Skill
@@ -17,7 +17,7 @@ It lets the agent query, filter, and retrieve relevant information from document
 
 ## Metadata
 - **Name**: search
-- **Version**: 1.6.4
+- **Version**: 1.6.5
 - **Author**: AI-KIDO Team
 - **Category**: search / exploration
 - **Metadata tokens** ≈ 100
@@ -125,6 +125,7 @@ Otherwise, when available, use the **actual discovered names and schemas**:
 3. Search with `aikido_search`, reuse `snapshotId`, batch independent queries,
    choose literal/regex/text for exact needs; semantic/hybrid only when supported
    by that provider's index and embeddings. Prefer compact path/line results.
+   When the schema has `pack`, one question about code gets its symbols, passages, callers and neighbours in one call.
 4. Read evidence with one bounded `aikido_file` ranges batch. Follow returned
    truncation/continuation; retain path, line and provenance citations.
 5. End the snapshot when the whole prompt is finished, delegations included; a

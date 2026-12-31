@@ -1,6 +1,6 @@
 // Touch estimate for orchestrated sub-tasks (Pilotage PIL-44). Orchestrator level only, a recommendation: never injected
-// into agent prompts. Sub-tasks with distinct estimated files run in parallel; overlapping ones run one after the other,
-// or their shared zone goes to a single agent. Unknown estimates are kept apart (conservative), never guessed.
+// into agent prompts. Tasks with distinct estimated files run side by side; overlapping ones wait for each other, or their
+// shared zone goes to a single agent. Unknown estimates are kept apart (conservative), never guessed.
 const norm = value => String(value).replace(/\\/g, '/').replace(/^\.\//, '').replace(/\/+$/, '');
 const toRegex = glob => new RegExp(`^${norm(glob).split('**').map(part => part.split('*').map(text =>
   text.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]*')).join('.*')}$`);
@@ -16,39 +16,57 @@ export function touchesOverlap(left, right) {
 }
 
 /**
- * subtasks: [{ id, touches: string[] }] (estimates, e.g. from hybrid search) → { batches, shared, unknown, conflicts }.
- * `batches` run one after the other, sub-tasks inside a batch in parallel; `shared` lists each overlapping zone with the
- * single agent recommended to own it. Input order is kept (first listed = owner and earlier batch).
+ * tasks: [{ id, touches, dependsOn }] (touches: estimates, e.g. from hybrid search) → { starts, shared, unknown, conflicts, parallel }.
+ * `starts` gives, in launch order, each task and the ones it waits for (`after`): it starts as soon as those are finished,
+ * whatever the others are doing. A task waits for its prerequisites, and for the tasks launched before it that reach the same
+ * files; one without `touches` runs alone. `shared` lists each overlapping zone with the single agent recommended to own it.
+ * `checkedWrites`: every agent writes with a tool that refuses a file changed since it was read (Kimono work session). Files
+ * in common then hold nothing back, and `shared` only tells where a write may have to be done again.
  */
-export function planSubtaskBatches(subtasks) {
-  const known = [], unknown = [];
-  for (const task of subtasks ?? []) {
-    if (!task || typeof task.id !== 'string') continue;
-    const touches = Array.isArray(task.touches) ? task.touches.filter(item => typeof item === 'string' && item.trim()) : [];
-    (touches.length ? known : unknown).push({ id: task.id, touches });
+export function planTaskStarts(tasks, { checkedWrites = false } = {}) {
+  const list = (tasks ?? []).filter(task => task && typeof task.id === 'string').map(task => ({ id: task.id,
+    touches: Array.isArray(task.touches) ? task.touches.filter(item => typeof item === 'string' && item.trim()) : [],
+    dependsOn: Array.isArray(task.dependsOn) ? task.dependsOn : [] }));
+  const byId = new Map(list.map(task => [task.id, task]));
+  const pathsOf = (x, y) => [...new Set(x.touches.flatMap(a => y.touches.filter(b => touchesOverlap(a, b)).map(b => (a.length <= b.length ? a : b))))];
+  const overlaps = new Map();
+  const common = (x, y) => {
+    const key = JSON.stringify([x.id, y.id].sort());
+    if (!overlaps.has(key)) overlaps.set(key, pathsOf(x, y));
+    return overlaps.get(key);
+  };
+  const apart = (x, y) => !checkedWrites && (!x.touches.length || !y.touches.length || common(x, y).length > 0);
+
+  // Launch order: what is ready goes first, each task beside the ones it does not clash with; tasks without touches come last.
+  const order = [], placed = new Set();
+  while (order.length < list.length) {
+    const ready = list.filter(task => !placed.has(task.id) && task.dependsOn.every(id => placed.has(id) || !byId.has(id)))
+      .sort((a, b) => Number(!a.touches.length) - Number(!b.touches.length));
+    if (!ready.length) throw Object.assign(new Error('The dependencies of the plan form a cycle'), { code: 'validation' });
+    const beside = [];
+    for (const task of ready) if (!beside.some(other => apart(other, task))) beside.push(task);
+    for (const task of beside) { order.push(task); placed.add(task.id); }
   }
-  const conflicts = [];
-  for (let i = 0; i < known.length; i += 1) for (let j = i + 1; j < known.length; j += 1) {
-    const paths = known[i].touches.flatMap(a => known[j].touches.filter(b => touchesOverlap(a, b)).map(b => (a.length <= b.length ? a : b)));
-    if (paths.length) conflicts.push({ between: [known[i].id, known[j].id], paths: [...new Set(paths)] });
-  }
-  const clash = (x, y) => conflicts.some(c => c.between.includes(x) && c.between.includes(y));
-  const batches = [];
-  for (const task of known) {
-    const batch = batches.find(group => group.every(id => !clash(id, task.id)));
-    if (batch) batch.push(task.id); else batches.push([task.id]);
-  }
-  const zones = new Map();
-  for (const conflict of conflicts) for (const path of conflict.paths) {
-    const zone = zones.get(path) ?? new Set();
-    conflict.between.forEach(id => zone.add(id));
-    zones.set(path, zone);
-  }
-  const order = new Map(known.map((task, index) => [task.id, index]));
-  const shared = [...zones].map(([path, ids]) => {
-    const list = [...ids].sort((a, b) => order.get(a) - order.get(b));
-    return { path, subtasks: list, owner: list[0] };
+
+  const before = new Map(), required = new Map(), starts = [], conflicts = [];
+  order.forEach((task, index) => {
+    const needs = task.dependsOn.filter(id => byId.has(id));
+    required.set(task.id, new Set(needs.flatMap(id => [id, ...required.get(id)])));
+    const earlier = order.slice(0, index);
+    const waits = earlier.filter(other => needs.includes(other.id) || apart(other, task)).map(other => other.id);
+    before.set(task.id, new Set(waits.flatMap(id => [id, ...before.get(id)])));
+    starts.push({ id: task.id, after: waits.filter(id => !waits.some(other => before.get(other).has(id))) });
+    for (const other of earlier) {
+      const paths = required.get(task.id).has(other.id) ? [] : common(other, task);
+      if (paths.length) conflicts.push({ between: [other.id, task.id], paths });
+    }
   });
-  if (unknown.length) batches.push(...unknown.map(task => [task.id]));
-  return { batches, shared, unknown: unknown.map(task => task.id), conflicts, parallel: batches.some(batch => batch.length > 1) };
+  const zones = new Map();
+  for (const { between, paths } of conflicts) for (const path of paths) zones.set(path, new Set([...zones.get(path) ?? [], ...between]));
+  const shared = [...zones].map(([path, ids]) => {
+    const subtasks = order.filter(task => ids.has(task.id)).map(task => task.id);
+    return { path, subtasks, owner: subtasks[0] };
+  });
+  return { starts, shared, unknown: list.filter(task => !task.touches.length).map(task => task.id), conflicts,
+    parallel: order.some((task, index) => before.get(task.id).size < index) };
 }

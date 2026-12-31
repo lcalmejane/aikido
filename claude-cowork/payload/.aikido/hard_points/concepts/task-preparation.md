@@ -40,6 +40,33 @@ They stay true without a model and without a global recompute:
 
 A stale value is worse than a missing one: never answer from a line listed as stale.
 
+### Context is bought once
+
+Every token an agent receives is read again at each of its turns. Before delegating or starting a card, look at
+what the session **exposes** and take the matching line; a line whose tool is absent is skipped, never searched for.
+
+| Exposed | Use | Otherwise |
+|---|---|---|
+| Kimono (search and file tools) | begin one snapshot, put its `snapshotId` in every brief. One question that needs symbols, passages and callers: `pack: true` when the schema has it; several questions: one `queries` batch, then one `ranges` read | paths and line ranges found once by the coordinator, copied into the briefs |
+| Kimono semantic index ready | look for a role or a behaviour by meaning; a known name stays a literal search | literal search with the words the code would use |
+| Agents that inherit the conversation (fork) | when the part needs most of what was already read or decided, or ends in about ten turns: the inherited start is read from the cache, then again at every turn | a fresh agent with a brief |
+| Agent types with few tools | long part with a short brief: [`agent-aikido-card-lead`](../agents/agent-aikido-card-lead.md). A general agent pays at its start for the description of every exposed tool, uncached | the general agent, with the brief |
+| Readable transcript of the conversation | `node .aikido/hard_points/system/orchestrator/conversation.mjs pack "<text of the card>"` proposes what the person said about it, by words and by meaning, within a budget: keep in the brief only the lines that decide the work. The worker looks up the rest with `search "<words>"` | copy the few decisive sentences into the brief |
+| Agents that can be continued | the follow-up of the **same** part goes to the same agent, with only what changed ([reuse](../system/orchestrator/swarm.md#reuse-lifecycle)) | a fresh agent with the brief, the previous report and the difference |
+| Prompt cache of the host or provider | keep the start of the requests identical: same model, same tools, common part first; add at the end instead of rewriting | same order, it costs nothing; promise no saving |
+| Output filter (context-mode, RTK) | long output goes through it; keep the answer, search the rest later | filter in the command itself |
+| TAM or another test bench | replay what the change touches; compare with the kept results, never replay an unchanged baseline | the tests of the changed files, the whole suite once at integration |
+| Presence or progress channel | send state changes there, not in the conversation | one short report at the end |
+
+**Brief of a lead agent**, in this order, so that the briefs of one batch share the longest possible start:
+
+1. Common part, word for word the same in all: goal, rules and forbidden actions, `snapshotId`, `tools.md` lines, report format.
+2. Own part: card id, prompt, `acceptanceCriteria`, files it alone writes, starting points as `path:start-end` with the reason
+   to read them, what is already ruled out.
+
+Give paths and ranges, not file contents, except a few lines that decide the work. Never paste a transcript or a whole
+page of the Memory Bank. The report is a few lines: changes, proof per criterion, what is unverified.
+
 ### The plan is a starting point, discovery steers
 
 Predict and prepare just enough to start well, then let discovery lead. The plan is a hypothesis:

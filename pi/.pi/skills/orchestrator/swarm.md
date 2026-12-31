@@ -1,6 +1,6 @@
 # Swarm, peer communication and worker reuse
 
-> **Version**: 1.6.4 | **Date**: 2026-11-07 | **Status**: Active
+> **Version**: 1.6.5 | **Date**: 2026-11-07 | **Status**: Active
 
 Shared policy for all AI-KIDO agents, including created/compiled agents.
 Companion to the [orchestrator](../../../.aikido/hard_points/agents/agent-aikido-orchestrator.md),
@@ -41,7 +41,8 @@ One-shot workers do not acquire follow-up support by being assigned an ID.
 | Retain | Same task/project, useful current context, follow-up allowed by host | Fresh worker plus bounded handoff |
 | Clean & reuse | Idle worker, verified reset API and completed reset, host permits reuse | Fresh worker; never fake a reset |
 
-Choose Swarm only when context isolation, independent work or early exchange
+Task Store cards always get [one lead agent each](../../../.aikido/hard_points/system/task-store/SKILL.md#one-lead-agent-per-card).
+Otherwise choose Swarm only when context isolation, independent work or early exchange
 reduces duplicate effort or resolves a concrete dependency enough to justify
 launch/message overhead. State the reason and stop conditions. Do not invent
 latency, token savings, transport availability or model-selection rights.
@@ -89,6 +90,9 @@ Include the source revision, acceptance checks, resource ownership, message
 scope and remaining budget. Peers do not receive broad write access simply to
 discuss a finding. A new agent must receive these rules through its canonical
 policy link or a compact handoff; do not make it reload the whole Memory Bank.
+
+What the brief contains, in which order, and whether the worker inherits the conversation:
+[Context is bought once](../../../.aikido/hard_points/concepts/task-preparation.md#context-is-bought-once).
 
 ## Worker responsibility and communication
 

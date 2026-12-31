@@ -10,6 +10,10 @@ import { TOOLS_PATH } from './tools.mjs';
 import { appliesToHost, loadCatalog, renderCatalogEntries } from './catalog.mjs';
 import { loadManifest, readTemplate, render, selectTemplates, validateManifest } from './templates.mjs';
 
+// Name of the plugin in the Claude plugin directory; marketplaces keep `aikido`.
+export const DIRECTORY_PLUGIN = 'aikido-method';
+// The Claude directory reads the listing icon at this path only.
+export const DIRECTORY_ICON = '.claude-plugin/icon.png';
 const DISTRIBUTION_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SHA256 = /^[0-9a-f]{64}$/;
 const COMMIT = /^[0-9a-f]{40}$/;
@@ -200,30 +204,33 @@ export function validatePackage(packageRoot, { catalog = loadCatalog(), trust = 
       if (!ledger.has(path)) error(`package runtime is missing: ${path}`);
     }
   }
+  const directoryPlugin = pkg.pluginName === DIRECTORY_PLUGIN && pkg.host === 'claude-code';
+  const iconPath = directoryPlugin ? DIRECTORY_ICON : 'assets/aikido.png';
+  if (pkg.pluginName !== undefined && !directoryPlugin) error(`unknown plugin name: ${pkg.pluginName}`);
   if (pkg.host === 'claude-code' || pkg.host === 'claude-cowork') {
     const label = pkg.host === 'claude-cowork' ? 'Claude Cowork' : 'Claude Code';
     for (const path of [
       '.claude-plugin/plugin.json',
-      '.claude-plugin/marketplace.json',
+      ...(directoryPlugin ? [] : ['.claude-plugin/marketplace.json']),
       'README.md',
       'LICENSE',
       'TRADEMARK.md',
-      'assets/aikido.png',
+      iconPath,
     ]) {
       if (!ledger.has(path)) error(`${label} plugin file is missing: ${path}`);
     }
     try {
       const plugin = readJson(packageFile(root, '.claude-plugin/plugin.json'), `${label} plugin manifest`);
-      if (plugin.name !== 'aikido' || plugin.version !== pkg.version || plugin.license !== 'MIT') {
+      if (plugin.name !== (directoryPlugin ? DIRECTORY_PLUGIN : 'aikido') || plugin.version !== pkg.version || plugin.license !== 'MIT') {
         error(`${label} plugin name, version and license must match the package manifest`);
       }
-      if (plugin.icon !== './assets/aikido.png') {
+      if (plugin.icon !== `./${iconPath}`) {
         error(`${label} plugin icon must point to the bundled PNG`);
       }
     } catch (exception) {
       error(exception.message);
     }
-    try {
+    if (!directoryPlugin) try {
       const marketplace = readJson(
         packageFile(root, '.claude-plugin/marketplace.json'),
         `${label} marketplace manifest`,
@@ -240,7 +247,7 @@ export function validatePackage(packageRoot, { catalog = loadCatalog(), trust = 
     try {
       const readme = readFileSync(packageFile(root, 'README.md'), 'utf8');
       if (readme.trim().split(/\s+/).length < 40) error(`${label} plugin README must contain at least 40 words`);
-      const icon = readFileSync(packageFile(root, 'assets/aikido.png'));
+      const icon = readFileSync(packageFile(root, iconPath));
       if (icon.length > 2 * 1024 * 1024 || !icon.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) {
         error(`${label} plugin icon must be a PNG under 2 MB`);
       } else if (icon.readUInt32BE(16) < 512 || icon.readUInt32BE(16) > 2048

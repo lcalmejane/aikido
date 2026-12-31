@@ -111,6 +111,13 @@ export function publish(workspace, definition, directory = writeDirectory(worksp
 
 export function hasLibraryVersion(workspace, id, version) { return !!locate(workspace, id)?.versions.includes(version); }
 
+/** Definition kept in the project's library (latest version by default), or undefined. */
+export function fromLibrary(workspace, id, version) {
+  if (typeof id !== 'string' || !SAFE_ID.test(id)) return undefined;
+  const found = locate(workspace, id), wanted = version ?? found?.versions.at(-1);
+  return found?.versions.includes(wanted) ? read(workspace, found.directory, id, wanted) : undefined;
+}
+
 export function deleteFromLibrary(workspace, id) {
   if (!SAFE_ID.test(String(id)) || BUILTIN_WORKFLOW_IDS.includes(id)) fail('workflow_reserved', 'This workflow cannot be deleted');
   const found = locate(workspace, id);

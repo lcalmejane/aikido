@@ -16,6 +16,7 @@ permissions:
       exclude:
         - "agent-aikido-balancer"
         - "agent-aikido-bank-populate"
+        - "agent-aikido-card-lead"
         - "agent-aikido-doc-header"
         - "agent-aikido-explore-all"
         - "agent-aikido-explore-bank"

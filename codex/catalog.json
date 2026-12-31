@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "1.6.4",
+  "version": "1.6.5",
   "commands": [
     { "name": "aikido-core-agent-config", "source": ".aikido/hard_points/commands/aikido-core-agent-config.md" },
     { "name": "aikido-create-workflow", "source": ".aikido/hard_points/commands/aikido-create-workflow.md" },
@@ -67,6 +67,7 @@
   "agents": [
     { "name": "agent-aikido-balancer", "source": ".aikido/hard_points/agents/agent-aikido-balancer.md" },
     { "name": "agent-aikido-bank-populate", "source": ".aikido/hard_points/agents/agent-aikido-bank-populate.md" },
+    { "name": "agent-aikido-card-lead", "source": ".aikido/hard_points/agents/agent-aikido-card-lead.md" },
     { "name": "agent-aikido-doc-header", "source": ".aikido/hard_points/agents/agent-aikido-doc-header.md" },
     { "name": "agent-aikido-explore-all", "source": ".aikido/hard_points/agents/agent-aikido-explore-all.md" },
     { "name": "agent-aikido-explore-bank", "source": ".aikido/hard_points/agents/agent-aikido-explore-bank.md" },

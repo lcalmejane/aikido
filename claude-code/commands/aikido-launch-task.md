@@ -1,6 +1,6 @@
 ---
 name: aikido-launch-task
-description: "Launch an explicitly requested private task through a verified authenticated host action. Do NOT use for creating a plan, scheduling for later or resuming a waiting task."
+description: "Launch an explicitly requested private task with the agents of the current CLI, or on the Core Agent when present. Do NOT use for creating a plan, scheduling for later or resuming a waiting task."
 ---
 
 # /aikido:aikido-launch-task

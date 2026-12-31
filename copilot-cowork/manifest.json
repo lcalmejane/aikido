@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "name": "aikido",
-  "version": "1.6.4",
+  "version": "1.6.5",
   "host": "copilot-cowork",
   "description": "AI-KIDO Memory Bank method as grouped Skills.",
   "license": "MIT",
@@ -100,7 +100,7 @@
     {
       "name": "aikido-orchestrator",
       "path": "skills/aikido-orchestrator",
-      "files": 12,
+      "files": 13,
       "packed": false,
       "tools": [
         "file-read",

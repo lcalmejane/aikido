@@ -1,12 +1,12 @@
 ---
 name: aikido-deps
 description: "Use when checking whether the dependencies, images, extensions and tools of any project or workspace are current, or when a pinned version may no longer exist. Do NOT use for applying upgrades without approval or sending private package names online."
-license: MIT (c) 2025-2026 aikido.fr, see LICENSE.txt
+license: MIT (c) 2025-2026 DEDALE-SOFTWARE SAS, see LICENSE.txt
 metadata:
   category: analysis
   icon: Box
   plugin: aikido
-  source: "AI-KIDO 1.6.4 system skill aikido-deps; commands aikido-deps-check"
+  source: "AI-KIDO 1.6.5 system skill aikido-deps; commands aikido-deps-check"
 ---
 
 # AI-KIDO Dependency Check

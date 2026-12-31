@@ -143,6 +143,16 @@ const otherSection = (servers) => `### Other modules declared by the project
 
 ${servers.map((name) => `- \`${name}\` (MCP): its tools are named after it; read their descriptions before doing the same work by hand.`).join('\n')}`;
 
+const CONTEXT_POLICY = '.aikido/hard_points/concepts/task-preparation.md#context-is-bought-once';
+
+/** What the modules found change in a delegation; the rule itself stays in the hard point. */
+const contextSection = (found, skill) => `### Before delegating or starting a card
+
+Choose the context each agent receives: [Context is bought once](${CONTEXT_POLICY}).${[
+  found.kimono && !skill?.commands && `Kimono: one \`${found.kimono}aikido_snapshot\`, its \`snapshotId\` in every brief.`,
+  found.others.some((name) => /tameshigiri|^tam$/i.test(name)) && 'Test bench: replay only what the change touches.',
+].filter(Boolean).map((line, index) => `${index ? '' : '\n'}\n- ${line}`).join('')}`;
+
 /**
  * What the installation can see. `inventory`: the exact tool names given by the calling agent (AIKIDO_TOOLS), the best
  * evidence; otherwise the servers declared by the project. Nothing is contacted and no secret is read.
@@ -175,7 +185,8 @@ export function planTools(root, { env = process.env, kimono, catalog }) {
       found.rtk && RTK_SECTION, found.others.length && otherSection(found.others),
     ].filter(Boolean);
     if (found.known || !findBlock(text, 'tools', 'html')) {
-      text = upsertBlock(text, 'tools', `## Modules\n\n${sections.join('\n\n') || 'No module discovered: use the native tools of the host, several independent calls per message.'}`, 'html');
+      const context = contextSection(found, skills.find(({ name }) => name === KIMONO_SKILL));
+      text = upsertBlock(text, 'tools', `## Modules\n\n${sections.join('\n\n') || 'No module discovered: use the native tools of the host, several independent calls per message.'}\n\n${context}`, 'html');
     }
     text = upsertBlock(text, 'topology', topologySection(projectTopology(root)), 'html');
     text = upsertBlock(text, 'skills', `## Installed Skills\n\n${skills.map(({ name, path, description }) => `- [${name}](${path}): ${description || 'installed Skill'}`).join('\n')

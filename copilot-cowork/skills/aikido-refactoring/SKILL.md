@@ -1,12 +1,12 @@
 ---
 name: aikido-refactoring
 description: "Use when refactoring or mass-editing a codebase or the Memory Bank: choose the cheapest deterministic route (existing tool, generic Node engine, temporary script outside Git, or direct edit), split large file sets into wide batches, and report only short ok/failure results. Do NOT use for changes that need editorial judgement on many files without a reviewed plan."
-license: MIT (c) 2025-2026 aikido.fr, see LICENSE.txt
+license: MIT (c) 2025-2026 DEDALE-SOFTWARE SAS, see LICENSE.txt
 metadata:
   category: productivity
   icon: Wrench
   plugin: aikido
-  source: "AI-KIDO 1.6.4 system skill refactoring"
+  source: "AI-KIDO 1.6.5 system skill refactoring"
 ---
 
 # Refactoring - System Skill

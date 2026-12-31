@@ -37,7 +37,7 @@ features, documents that do not write the same files), then take the first line 
 **Parallel subagents**: launch them **all in the same message**. Each brief holds the task profile, its scope, the files it alone writes, the
 expected result, the checks to run, and the lines of `tools.md` it needs, copied (a subagent may not see that file). Ask for
 a report of a few lines. Then check the whole once, without redoing their work. Parts that write the same files go to one
-agent. Unsure: `node .aikido/hard_points/system/task-store/task.mjs task plan batches --file plan.json` tells which can run together.
+agent. Unsure: `node .aikido/hard_points/system/task-store/task.mjs task plan batches --file plan.json` tells which can start now, and what each of the others waits for.
 
 **Same replacement everywhere**: the request itself is the approval.
 `node .aikido/hard_points/system/refactoring/scripts/refactor.mjs plan --find "old" --replace "new" --word --apply`

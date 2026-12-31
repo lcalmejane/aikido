@@ -48,4 +48,4 @@ You may sell products that incorporate or work with this content. However:
 
 ## Questions?
 
-For questions about trademark usage, or to discuss official partnership or endorsement opportunities, please contact: **lcalmejane@gmail.com**
+For questions about trademark usage, or to discuss official partnership or endorsement opportunities, please contact: **contact@dedale-software.com**

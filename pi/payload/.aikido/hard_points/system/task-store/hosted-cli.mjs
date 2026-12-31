@@ -136,6 +136,7 @@ async function coreCards(client) {
 const localArgs = (argv, ...args) => [...args, ...['--workspace', '--store'].flatMap(name => value(argv, name) ? [name, value(argv, name)] : [])];
 function localCard(argv, id, cwd, env) {
   const { exitCode, result } = runTaskCLI(localArgs(argv, 'task', 'show', id), { cwd, env });
+  if (exitCode && result.code !== 'not_found') fail(result.code, result.message);
   return exitCode ? undefined : result.task;
 }
 const scheduleInput = (argv, options, at) => ({ scheduledAt: at ?? value(argv, '--at') ?? new Date().toISOString(),
@@ -318,7 +319,7 @@ async function taskCommand(core, operation, argv, cwd, env, options) {
   const client = core.available ? core.client : undefined;
   if (operation === 'delete' && !options['--confirm']) fail('confirmation_required', 'task delete requires --confirm');
   if (operation === 'sync' && !options['--confirm']) fail('confirmation_required', 'task sync requires --confirm');
-  if (CORE_ONLY.has(operation) && !client) fail('host_unavailable', `No Core Agent is available: ${core.reason}`);
+  if (CORE_ONLY.has(operation) && !client) fail('host_unavailable', `No Core Agent is available: ${core.reason}${operation === 'launch' ? '. Locally, use `task next` then `task start <id>`' : ''}`);
   if (operation === 'plan-send') return ok('core-agent', await sendPlan(client, argv, cwd, options));
   if (operation === 'preflight') return ok('core-agent', await preflight(client, argv, cwd));
   if (operation === 'series') return ok('core-agent', await seriesCommand(client, argv, cwd, options));

@@ -1,150 +1,150 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "e12265d5712c653565927f3356100d294f33db25",
+  "sourceRevision": "ad1b99662dc19934f6fde19aff4e7582d756e496",
   "hosts": [
     {
       "host": "amazon-q",
       "status": "end-of-support-2027-04-30-not-tested",
       "generated": true,
       "commandDelivery": "rule-file",
-      "fileCount": 303,
+      "fileCount": 307,
       "agentFormat": null,
-      "agentCount": 16
+      "agentCount": 17
     },
     {
       "host": "antigravity",
       "status": "qualified-not-tested",
       "generated": true,
       "commandDelivery": "fallback-skill",
-      "fileCount": 510,
+      "fileCount": 517,
       "agentFormat": "antigravity",
-      "agentCount": 16
+      "agentCount": 17
     },
     {
       "host": "atx",
       "status": "qualified-not-tested",
       "generated": true,
       "commandDelivery": "entry-skill",
-      "fileCount": 354,
+      "fileCount": 358,
       "agentFormat": null,
-      "agentCount": 16
+      "agentCount": 17
     },
     {
       "host": "claude-code",
       "status": "qualified-not-tested",
       "generated": true,
       "commandDelivery": "native-command",
-      "fileCount": 529,
+      "fileCount": 536,
       "agentFormat": "claude-plugin",
-      "agentCount": 16
+      "agentCount": 17
     },
     {
       "host": "claude-cowork",
       "status": "qualified-with-conditions-not-tested",
       "generated": true,
       "commandDelivery": "native-command",
-      "fileCount": 528,
+      "fileCount": 535,
       "agentFormat": "claude-plugin",
-      "agentCount": 16
+      "agentCount": 17
     },
     {
       "host": "codex",
       "status": "qualified-not-tested",
       "generated": true,
       "commandDelivery": "fallback-skill",
-      "fileCount": 510,
+      "fileCount": 517,
       "agentFormat": "codex",
-      "agentCount": 16
+      "agentCount": 17
     },
     {
       "host": "copilot-cowork",
       "status": "qualified-with-conditions-not-tested",
       "generated": true,
       "commandDelivery": "bundled-skill",
-      "fileCount": 440,
+      "fileCount": 445,
       "agentFormat": null,
-      "agentCount": 16
+      "agentCount": 17
     },
     {
       "host": "copilot-github",
       "status": "qualified-not-tested",
       "generated": true,
       "commandDelivery": "fallback-skill",
-      "fileCount": 509,
+      "fileCount": 516,
       "agentFormat": "copilot",
-      "agentCount": 16
+      "agentCount": 17
     },
     {
       "host": "copilot-vscode",
       "status": "qualified-not-tested",
       "generated": true,
       "commandDelivery": "native-plugin-prompt",
-      "fileCount": 523,
+      "fileCount": 530,
       "agentFormat": "copilot",
-      "agentCount": 16
+      "agentCount": 17
     },
     {
       "host": "cursor",
       "status": "qualified-not-tested",
       "generated": true,
       "commandDelivery": "native-skill-command",
-      "fileCount": 510,
+      "fileCount": 517,
       "agentFormat": "cursor",
-      "agentCount": 16
+      "agentCount": 17
     },
     {
       "host": "devin",
       "status": "qualified-not-tested",
       "generated": true,
       "commandDelivery": "native-skill-command",
-      "fileCount": 510,
+      "fileCount": 517,
       "agentFormat": "devin",
-      "agentCount": 16
+      "agentCount": 17
     },
     {
       "host": "hermes",
       "status": "qualified-not-tested",
       "generated": true,
       "commandDelivery": "native-skill-command",
-      "fileCount": 494,
+      "fileCount": 500,
       "agentFormat": null,
-      "agentCount": 16
+      "agentCount": 17
     },
     {
       "host": "kiro-cli",
       "status": "qualified-not-tested",
       "generated": true,
       "commandDelivery": "native-skill-command",
-      "fileCount": 510,
+      "fileCount": 517,
       "agentFormat": "kiro",
-      "agentCount": 16
+      "agentCount": 17
     },
     {
       "host": "opencode",
       "status": "qualified-not-tested",
       "generated": true,
       "commandDelivery": "native-command",
-      "fileCount": 510,
+      "fileCount": 517,
       "agentFormat": "opencode",
-      "agentCount": 16
+      "agentCount": 17
     },
     {
       "host": "pi",
       "status": "qualified-not-tested",
       "generated": true,
       "commandDelivery": "native-command",
-      "fileCount": 494,
+      "fileCount": 500,
       "agentFormat": null,
-      "agentCount": 16
+      "agentCount": 17
     },
     {
       "host": "zoo-code",
       "status": "qualified-not-tested",
       "generated": true,
       "commandDelivery": "native-command",
-      "fileCount": 496,
+      "fileCount": 502,
       "agentFormat": "roomodes",
-      "agentCount": 16
+      "agentCount": 17
     }
   ]
 }

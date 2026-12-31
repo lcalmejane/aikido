@@ -220,6 +220,10 @@ export type TaskStoreOptions = {
   idGenerator?: () => string;
   authorizedCommands?: string[];
   lockStaleCheck?: (lock: unknown) => boolean;
+  /** Longest wait for the writer lock while a live process holds it; 0 (default) fails at once with `writer_locked`. */
+  lockWaitMs?: number;
+  /** Reads the journal without the writer lock; every write then fails with `read_only`. */
+  readOnly?: boolean;
 };
 export class TaskStoreError extends Error {
   code: string;
@@ -375,7 +379,7 @@ export function planChainOutputs(chain: WorkflowChain, end: { card: { id: string
 export function simulateChain(chain: unknown, options?: { start?: string; maxPaths?: number }): { valid: boolean; errors: string[];
   warnings?: string[]; paths: { trail: string[]; end: string }[]; truncated?: boolean; unused?: string[] };
 export function touchesOverlap(left: string, right: string): boolean;
-export function planSubtaskBatches(subtasks: { id: string; touches?: string[] }[]): { batches: string[][];
+export function planTaskStarts(tasks: { id: string; touches?: string[]; dependsOn?: string[] }[], options?: { checkedWrites?: boolean }): { starts: { id: string; after: string[] }[];
   shared: { path: string; subtasks: string[]; owner: string }[]; unknown: string[]; conflicts: { between: string[]; paths: string[] }[]; parallel: boolean };
 export type SyncRef = { version: string; sha256: string };
 export type SyncItem = SyncRef & { id: string; updatedAt: string | null; updatedBy: string | null };

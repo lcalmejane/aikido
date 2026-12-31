@@ -1,12 +1,12 @@
 ---
 name: aikido-memory-bank
 description: "Entry point for the AI-KIDO method in a project that holds an AI-KIDO Memory Bank (AGENTS.md plus a .aikido/ tree). Use when the user asks to \"use AI-KIDO\", \"read the Memory Bank\", \"apply the AI-KIDO hard points\", which aikido skill serves an AI-KIDO command, or which agent persona fits a task. Sets the core rules: read learned.md and ai-kido.md first, enter through .aikido/index.md, hierarchy Hard Points > Truth Tables > personal specs. Do NOT use for projects without an AI-KIDO Memory Bank or for general questions unrelated to AI-KIDO."
-license: MIT (c) 2025-2026 aikido.fr, see LICENSE.txt
+license: MIT (c) 2025-2026 DEDALE-SOFTWARE SAS, see LICENSE.txt
 metadata:
   category: productivity
   icon: BookOpen
   plugin: aikido
-  source: "AI-KIDO 1.6.4 AGENTS.md entry and command map"
+  source: "AI-KIDO 1.6.5 AGENTS.md entry and command map"
 ---
 
 # AI-KIDO Memory Bank - Entry Skill

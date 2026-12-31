@@ -1,12 +1,12 @@
 ---
 name: aikido-projet
 description: "Run the AI-KIDO project and Memory Bank commands: init-aikido, init-glossaire, init-raci-aikido, learn, check-truth, analyse-project, analyse-aikido, show-plan and aikido-plan-task. Use when the user says \"init aikido\", \"initialise le glossaire\", \"init RACI\", \"retiens ça\" or \"learn\", \"vérifie la vérité de la Memory Bank\", \"analyse le projet\", \"montre le plan\" or \"planifie la tâche\". Do NOT use for method updates (use aikido-maj), one search (use aikido-search) or task cards (use aikido-tasks)."
-license: MIT (c) 2025-2026 aikido.fr, see LICENSE.txt
+license: MIT (c) 2025-2026 DEDALE-SOFTWARE SAS, see LICENSE.txt
 metadata:
   category: productivity
   icon: BookOpen
   plugin: aikido
-  source: "AI-KIDO 1.6.4 commands init-aikido, init-glossaire, init-raci-aikido, learn, check-truth, analyse-project, analyse-aikido, show-plan, aikido-plan-task"
+  source: "AI-KIDO 1.6.5 commands init-aikido, init-glossaire, init-raci-aikido, learn, check-truth, analyse-project, analyse-aikido, show-plan, aikido-plan-task"
 ---
 
 # aikido-projet

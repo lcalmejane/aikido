@@ -1,12 +1,12 @@
 ---
 name: aikido-web
 description: "Use when downloading a bounded website section and converting it to Markdown or structured JSON in an isolated destination. Do NOT use for searching the Memory Bank or code, or for content whose reuse licence is unknown."
-license: MIT (c) 2025-2026 aikido.fr, see LICENSE.txt
+license: MIT (c) 2025-2026 DEDALE-SOFTWARE SAS, see LICENSE.txt
 metadata:
   category: research
   icon: Globe
   plugin: aikido
-  source: "AI-KIDO 1.6.4 system skill web; commands download-site"
+  source: "AI-KIDO 1.6.5 system skill web; commands download-site"
 ---
 
 # Web – AI-KIDO Internal Skill
@@ -16,7 +16,7 @@ The AI-KIDO **Web Skill** manages interactions with the Web: site downloading, r
 
 ## Metadata
 - **Name**: Web
-- **Version**: 1.6.4
+- **Version**: 1.6.5
 - **Author**: AI-KIDO Team
 - **Category**: system / web
 - **Metadata tokens** ≈ 100

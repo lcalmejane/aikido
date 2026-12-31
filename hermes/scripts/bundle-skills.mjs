@@ -165,7 +165,7 @@ export function buildBundles({
       packed = true;
     }
     const skillMd = `---\nname: ${name}\ndescription: ${JSON.stringify(description.replace(/\s+/g, ' ').trim())}\n`
-      + 'license: MIT (c) 2025-2026 aikido.fr, see LICENSE.txt\nmetadata:\n'
+      + 'license: MIT (c) 2025-2026 DEDALE-SOFTWARE SAS, see LICENSE.txt\nmetadata:\n'
       + `  category: ${meta.category}\n  icon: ${meta.icon}\n  plugin: aikido\n`
       + `  source: ${JSON.stringify(`AI-KIDO ${version} ${sourceLabel}`)}\n---\n\n${main}`;
     const all = new Map([['SKILL.md', skillMd], ['LICENSE.txt', license], ...files]);

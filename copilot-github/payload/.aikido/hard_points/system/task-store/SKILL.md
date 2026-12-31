@@ -9,53 +9,79 @@ Use the installed `task-store/task.mjs` script with Node 24+, or the
 `@aikido-method/cli/task-store` package API. The canonical runtime, CLI, declarations
 and data/API contract are shipped in this Skill directory. Do not edit private
 task JSON, projections or journals directly. An LLM applies progress
-transitions only through these commands and only from observable facts (see
-*Card progress*); it never decides a human acceptance.
+transitions only through these commands and only from observable facts; it never
+decides a human acceptance.
 
-## Card progress — mandatory for every agent using the store
+## Local path: the store organises, the agents of this CLI work
 
-Keep cards in step with the work, transparently, without asking the user:
+With the file store, no execution host is needed and nothing waits for a person,
+unless a card says `review:human`. When a Core Agent also runs on the machine, add
+`--local` to every `task` and `workflow` command: without it, `task create` creates
+the card on the Core Agent. The coordinator loops until `next` is empty:
 
-1. When work on a card starts, move it `backlog → ready → running`.
-2. When the work is delivered, move it to `review` and update its `summary`
-   with what was delivered (commits, proofs) and what remains.
-3. Blocked work goes to `waiting` with the reason; abandoned work is not
-   silently left `running`.
-4. Report the resulting card states in the turn's answer.
+1. `task plan create --file` then `instantiate`, or `task create --file`: each
+   card has a `prompt`, `acceptanceCriteria` and the `touches` it may write. No
+   workflow named: `automatic`. A new one is saved with `workflow save`, which
+   validates it, and is usable at once.
+2. `task next`: `together` can start now, `after` waits for the files of the cards
+   in its `waitsFor`, `unknown` has no `touches` (add them or run it alone), `rejected` starts again.
+3. `task start <id>` for each card of `together`: its `brief` is what the lead
+   agent needs. Launch the lead agents together.
+4. `task deliver <id> --file <{ summary, proofs: { <criterion>: <evidence> } }>`
+   with the agent's report. The card goes to review once every criterion has its proof.
+5. Score the result out of 10 against the criteria, then
+   `task finish <id> --score <n> --reason <verdict>`. From 6 the card is `done`
+   and `launchable` lists what follows; below, start it again: the next brief
+   carries the reason.
 
-Each card states its review mode with a label; without one it takes the review
-default of its pinned workflow (`review:automated` for Full Auto workflows),
-else `review:human`:
+Do steps 4, 5 and 3 as soon as **one** agent reports, without waiting for the
+others: a card starts when what it waits for is finished, not when a group is.
 
-- `review:human` — stop at `review`, present the delivery and remaining
-  criteria, and wait. Only the user accepts (`task accept`) or marks `done`.
-  Dependent cards wait until the dependency is accepted; say so instead of
-  forcing it.
-- `review:automated` — acceptance comes from a scored review by an agent: it rereads
-  the result against each entry of `acceptanceCriteria`, runs the deterministic
-  checks they name (tests, CI, validator) and gives a score out of 10 with a
-  verdict. An accepted verdict scored 6 or more, with no failed check, is the
-  evidence: record `task accept --accepted true` with it in `--reason`, then
-  `done`. Without a scored review the card stays in `review`.
-  When the review rejects, record the rejection and keep the card out of `done`; a new
-  attempt follows the retry policy, otherwise the card is `blocked` with the
-  reason. Never ask a person to confirm a passing automated review.
+The user's request to do the work covers these steps: do not ask again for each
+card. Blocked work: `task transition <id> --to waiting --reason <why>`. End the
+turn with the state of the cards.
 
-Never mark a `review:human` card accepted or done, and never invent an
-automated check to bypass a human review.
+**Agents on the same files.** When `aikido_root` lists `checked-writes` and they
+share a Kimono work session (`aikido_snapshot begin` with `session` and the
+`workRoot` of a worktree, its id in every brief), add `--checked-writes` to
+`task next` and `task finish`: files no longer hold a card back, only dependencies
+do. It holds only if every agent writes with `operation: write` and sends as `base`
+the `sha256` its read returned (`null` for a new file); after a refused write, read
+the file again before writing.
+Without that session, or for work that writes through a shell, leave it out: files
+in common wait again. Kimono absent: report it `OFF` with its reason.
 
-Mechanics that `done` enforces:
+Review mode of a card: `review:human` when labelled so or when its workflow has an
+approval step; else `review:automated`.
 
-- `acceptanceCriteria` are stable identifiers (`[A-Za-z0-9._-]`, e.g.
-  `v0.1`); put each criterion's wording in the card `prompt` as
-  `<id> : <description>`. Free sentences can never be verified.
-- Record one verification per criterion, with its evidence, through the
-  package API `recordVerification(id, criterionId, evidence, {expectedRevision})`
-  (the CLI has no verify command yet).
-- Keep the workflow step in step with the state: for `implementation`,
-  `design` → `implement` (running) → `verify` (review) → `approval` →
-  `accepted` (after acceptance) through `advanceWorkflow`; `done` requires a
-  terminal step. The CLI advances steps only for `automatic`.
+- `review:automated`: the score comes from a review that rereads the result and
+  runs the checks named by the criteria, never from the worker's own claim. A
+  failed check scores below 6. Attempts are bounded by the retry policy.
+- `review:human`: stop at `review`, present the delivery, go on with the cards
+  that do not depend on it. Only the user accepts: `task finish <id>
+  --person-said "<their words>"`. Never remove the label, never invent the words.
+
+Criteria are stable identifiers (`[A-Za-z0-9._-]`, e.g. `v0.1`), worded in the
+`prompt` as `<id> : <description>`.
+
+## One lead agent per card
+
+Applies to every store. Whoever starts cards is the coordinator; it does not work
+through several cards one after the other itself.
+
+1. Launch one lead agent per card with the agent tool of the current CLI
+   ([which type](../../concepts/task-preparation.md#context-is-bought-once)). It owns
+   the card from design to proof and delegates parts only when the host allows
+   nested agents.
+2. Launch in one go all cards of `together`, then each following card as soon as it
+   is free. Serialize what the machine holds only once (local model, port, device).
+3. Send the `brief`, the forbidden actions and the expected report (changes, proof
+   per criterion, what is unverified). What else to send, and how to keep it
+   cacheable: [task preparation](../../concepts/task-preparation.md).
+4. The coordinator alone moves cards, integrates, runs the common checks and
+   commits. It may lead one card itself while the others run.
+5. When the host cannot launch agents, do the cards in sequence and say so. In
+   LIGHT mode keep one worker unless the user asks for more.
 
 ## Commands
 
@@ -66,6 +92,8 @@ workspace/session scope, host and capabilities from authenticated host context.
 Never accept them from card JSON, event payloads or model output.
 
 ## Host boundary
+
+For scheduled or remote execution only; the local path above needs none of it.
 
 - AI-KIDO is a knowledge base and deterministic Node library, not a server,
   scheduler, worker, watcher or orchestration runtime. It starts no resident
@@ -128,6 +156,6 @@ See `task-store.md` for the data model and public API.
 
 ## Execution contract
 
-1. Preview every write and apply it only after the user's confirmation (with the plan ID when a script gives one).
+1. Cards and plans the user asked for are written without another confirmation. Preview and confirm deletion, purge, import and anything sent to a host.
 2. If a required tool, runtime, file or permission is missing, stop before writing and report `blocked`.
 3. Answer in short Markdown citing the files used; for an agent caller, return one JSON `task-result/1` object ([contract](../orchestrator/contract.schema.json)).

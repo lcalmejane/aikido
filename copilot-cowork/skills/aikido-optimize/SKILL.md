@@ -1,12 +1,12 @@
 ---
 name: aikido-optimize
 description: "Measure prompt automation and compile deterministic steps into reusable scripts. Do not use for bulk file replacements; use refactoring."
-license: MIT (c) 2025-2026 aikido.fr, see LICENSE.txt
+license: MIT (c) 2025-2026 DEDALE-SOFTWARE SAS, see LICENSE.txt
 metadata:
   category: productivity
   icon: Gauge
   plugin: aikido
-  source: "AI-KIDO 1.6.4 system skill optimize; commands optimize-command-with-aikido-agents"
+  source: "AI-KIDO 1.6.5 system skill optimize; commands optimize-command-with-aikido-agents"
 ---
 
 > **Packed Skill.** This host limits the files of a Skill, so the files referenced below are packed in `runtime.mjs`. First run `node <this-skill-folder>/runtime.mjs extract <work-dir>` (a writable folder outside this Skill), then resolve every relative path from `<work-dir>`.

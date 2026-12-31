@@ -1,12 +1,12 @@
 ---
 name: aikido-createur
 description: "Create AI-KIDO building blocks: personas and agent-aikido-* technical agents, commands, skills, agents compiled from a use, and the list of AI-KIDO commands with the aikido-* skill serving each. Use when the user asks to \"create an AI-KIDO persona\", \"create an AI-KIDO command\", \"create a skill\", \"compile an agent from this use case\" or \"list the AI-KIDO commands\". Do NOT use for editing workflow definitions (use aikido-workflow) or optimizing commands (use aikido-optimize)."
-license: MIT (c) 2025-2026 aikido.fr, see LICENSE.txt
+license: MIT (c) 2025-2026 DEDALE-SOFTWARE SAS, see LICENSE.txt
 metadata:
   category: productivity
   icon: Wrench
   plugin: aikido
-  source: "AI-KIDO 1.6.4 commands create-persona, create-command, create-skill, compile-agent-from-use, list-command"
+  source: "AI-KIDO 1.6.5 commands create-persona, create-command, create-skill, compile-agent-from-use, list-command"
 ---
 
 # aikido-createur

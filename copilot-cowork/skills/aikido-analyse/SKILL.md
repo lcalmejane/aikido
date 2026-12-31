@@ -1,12 +1,12 @@
 ---
 name: aikido-analyse
 description: "Use when summarising or extracting entities, facts and structure from a supplied text, code or data excerpt into the JSON the skill defines. Do NOT use for whole-project analysis (/analyse-project), Memory Bank audits (/analyse-aikido) or private Task Store files."
-license: MIT (c) 2025-2026 aikido.fr, see LICENSE.txt
+license: MIT (c) 2025-2026 DEDALE-SOFTWARE SAS, see LICENSE.txt
 metadata:
   category: analysis
   icon: Brain
   plugin: aikido
-  source: "AI-KIDO 1.6.4 system skill analyse; commands create-analyse-plan, validate-analyse-plan"
+  source: "AI-KIDO 1.6.5 system skill analyse; commands create-analyse-plan, validate-analyse-plan"
 ---
 
 # Analyse – AI-KIDO Internal Skill
@@ -17,7 +17,7 @@ It lets the agent interpret, summarize, and extract relevant information from va
 
 ## Metadata
 - **Name**: analyse
-- **Version**: 1.6.4
+- **Version**: 1.6.5
 - **Author**: AI-KIDO Team
 - **Category**: analysis / comprehension
 - **Metadata tokens**: ~100 (loaded on each invocation)

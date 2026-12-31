@@ -8,6 +8,7 @@ This directory describes the different AI-KIDO technical agents usable in prompt
 
 - [`agent-aikido-orchestrator.md`](agent-aikido-orchestrator.md) - **Conditional Runtime Coordinator** - Copilot only, without another general orchestrator; [system skill](../system/orchestrator/SKILL.md)
 - [`agent-aikido-bank-populate.md`](agent-aikido-bank-populate.md) - **Memory Bank Automatic Populator** - Orchestrates automatic creation of missing or invalid documents by collecting information from code/context and delegating to experts
+- [`agent-aikido-card-lead.md`](agent-aikido-card-lead.md) - **Card Lead** - Leads one Task Store card with few tools and a short brief, and looks in the conversation for what it lacks
 
 ### 🔍 Exploration and Analysis Agents
 
