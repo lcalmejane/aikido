@@ -5,7 +5,7 @@ description: "Use when choosing how the AI-KIDO orchestrator coordinates (lead, 
 
 # Orchestration - System Skill
 
-> **Version**: 1.6.4 | **Date**: 2026-10-09 | **Status**: Active
+> **Version**: 1.6.5 | **Date**: 2026-10-09 | **Status**: Active
 
 ## Scope
 
