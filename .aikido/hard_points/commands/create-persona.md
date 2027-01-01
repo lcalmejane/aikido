@@ -45,8 +45,8 @@ All generated personas, agents and mappings link to the shared
 relative to each output file. At delegation or a collaboration brief, consider
 useful parallelism, verified peer/relay tools and same-task context retention.
 Clean reuse requires a real verified host reset; otherwise use fresh context.
-The coordinator passes `task.context.collaboration`; the worker verifies its
-own tools and scope. Do not copy the full policy or add permissions for Swarm.
+The brief says who to ask for a missing fact; the worker verifies its own tools
+and scope. Do not copy the full policy or add permissions for Swarm.
 
 Each persona has a REMEMBER section stating its role, what it must do and what
 it must not do. For an `agent-aikido-*` internal agent only, include in both

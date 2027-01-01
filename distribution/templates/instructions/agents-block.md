@@ -35,7 +35,8 @@ features, documents that do not write the same files), then take the first line 
 - Group independent searches, reads and commands in one call, or in several calls of the same message.
 
 **Parallel subagents**: launch them **all in the same message**. Each brief holds the task profile, its scope, the files it alone writes, the
-expected result, the checks to run, and the lines of `tools.md` it needs, copied (a subagent may not see that file). Ask for
+expected result, the checks to run, and the lines of `tools.md` it needs, copied (a subagent may not see that file), and who to ask
+for a missing fact when a message tool exists. Plain text, no JSON descriptor, no copy of the conversation. Ask for
 a report of a few lines. Then check the whole once, without redoing their work. Parts that write the same files go to one
 agent. Unsure: `node .aikido/hard_points/system/task-store/task.mjs task plan batches --file plan.json` tells which can start now, and what each of the others waits for.
 

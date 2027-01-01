@@ -81,7 +81,9 @@ do not supply a stateful pool. Apply the [Swarm policy](swarm.md) to every task.
 At every delegation apply [Swarm, peer communication and reuse](swarm.md).
 Choose useful parallelism, communication (`none|relay|peer`) and lifecycle
 (`fresh|retain|reset`) independently from verified executor capabilities.
-Pass the decision and known peers through `task.context.collaboration`.
+A tool that reads `task-request/2` gets the decision and known peers in
+`task.context.collaboration`; a host subagent gets a short text brief
+([form of the brief](swarm.md#delegation-brief-coordinator-responsibility)).
 Do not infer peer mailboxes or reset support from a launch/follow-up tool.
 
 Capture exact Tool IDs and input schemas, including MCP server/tool namespaces.

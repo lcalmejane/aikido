@@ -38,6 +38,7 @@ One-shot workers do not acquire follow-up support by being assigned an ID.
 | Direct | Small task, no useful separate context | No team |
 | Parallel | Accepted prerequisites, disjoint effects, verified concurrency, budget | Sequential |
 | Peer communication | Useful coordination, authorized send AND receive at both ends, known recipients | Coordinator relay if supported |
+| Ask for context | The worker has a verified tool to question its caller or a peer | A fuller brief; the worker states its assumption in the result |
 | Retain | Same task/project, useful current context, follow-up allowed by host | Fresh worker plus bounded handoff |
 | Clean & reuse | Idle worker, verified reset API and completed reset, host permits reuse | Fresh worker; never fake a reset |
 
@@ -59,9 +60,15 @@ executor's exposed tool and schema, never an assumed host-specific script tool.
 
 ## Delegation brief: coordinator responsibility
 
-Every delegator passes a bounded `task-request/2`. Include the collaboration
-decision in `task.context.collaboration`, even when disabled, without adding
-unrecognized host frontmatter or widening `task.tools`:
+Write the brief in the form its reader uses:
+
+- **A host subagent, or any tool that takes a message**: a short text, in the
+  [order of the brief](../../concepts/task-preparation.md#context-is-bought-once).
+  One line says who to ask for a missing fact and with which tool. No JSON
+  descriptor: nothing reads it, and every turn pays for it.
+- **A tool that reads `task-request/2`** (AI Hub worker pool, `orchestration_run`,
+  Node evaluator): that bounded request, with the collaboration decision in
+  `task.context.collaboration`, without widening `task.tools`:
 
 ```json
 {
@@ -72,7 +79,7 @@ unrecognized host frontmatter or widening `task.tools`:
   "peers": [
     {"task_id": "fixtures", "handle": "verified-peer-handle", "scope": "tests/fixtures"}
   ],
-  "bindings": {"send": "actual-authorized-send-tool", "receive": "actual-result-tool"},
+  "bindings": {"send": "actual-authorized-send-tool", "receive": "actual-result-tool", "ask": "actual-question-tool"},
   "lifecycle": "retain",
   "stop": "Return after implementation and targeted tests; no further delegation"
 }
@@ -91,14 +98,19 @@ scope and remaining budget. Peers do not receive broad write access simply to
 discuss a finding. A new agent must receive these rules through its canonical
 policy link or a compact handoff; do not make it reload the whole Memory Bank.
 
-What the brief contains, in which order, and whether the worker inherits the conversation:
-[Context is bought once](../../concepts/task-preparation.md#context-is-bought-once).
+The worker starts light: its own task, the accepted results it depends on, the
+scope of its peers and few tools. Not the whole plan, the role catalogue, the
+conversation or the project guide; say where to read or ask for the rest.
 
 ## Worker responsibility and communication
 
 Before work, check its own capabilities and assigned scope. If communication
 is requested but unavailable, report the limitation to the coordinator and
 continue permitted independent work only; do not simulate a conversation.
+A fact, rule or decision is missing: look in the files of the brief, then ask the
+caller, or the peer that holds it, one question that groups the points. The
+answer is provisional data and never widens the scope. Without an answer, state
+the assumption in the result.
 Send when another task would otherwise duplicate work, use a wrong interface
 or remain blocked. Prefer targeted messages; no unbounded broadcast, chatter,
 busy polling, mutual wait cycles or repeated queries for unchanged status.

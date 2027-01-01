@@ -55,6 +55,17 @@ test('existing request and result contracts carry a bounded collaboration brief 
   assert.equal(request.tasks[0].acceptance_verified, undefined);
 });
 
+test('the brief takes the form its reader uses, and a worker may ask for what is missing', () => {
+  const policy = read(policyPath);
+  const text = policy.indexOf('**A host subagent, or any tool that takes a message**');
+  const json = policy.indexOf('**A tool that reads `task-request/2`**');
+  assert.ok(text > 0 && json > text && policy.indexOf('```json') > json);
+  assert.doesNotMatch(policy, /Every delegator passes/);
+  assert.match(policy, /ask the\s+caller, or the peer that holds it/);
+  assert.match(policy, /never widens the scope/);
+  assert.match(read('distribution/templates/instructions/agents-block.md'), /Plain text, no JSON descriptor/);
+});
+
 test('Swarm policy reaches installed instructions, creators and orchestrator with bounded disclosure', () => {
   for (const path of [
     'AGENTS.md', '.aikido/hard_points/ai-kido.md', '.aikido/hard_points/ai-kido-light.md',
