@@ -64,8 +64,9 @@ Write the brief in the form its reader uses:
 
 - **A host subagent, or any tool that takes a message**: a short text, in the
   [order of the brief](../../concepts/task-preparation.md#context-is-bought-once).
-  One line says who to ask for a missing fact and with which tool. No JSON
-  descriptor: nothing reads it, and every turn pays for it.
+  Its last line says to ask for a missing fact before answering, whom and with
+  which tool: placed earlier, models skip it and return a text with gaps. No
+  JSON descriptor: nothing reads it, and every turn pays for it.
 - **A tool that reads `task-request/2`** (AI Hub worker pool, `orchestration_run`,
   Node evaluator): that bounded request, with the collaboration decision in
   `task.context.collaboration`, without widening `task.tools`:
