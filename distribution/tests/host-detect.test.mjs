@@ -69,6 +69,15 @@ test('detects Codex through its VS Code extension when no binary is on PATH', po
   assert.equal(hosts[0].evidence[0].kind, 'extension');
 });
 
+test('detects Antigravity by its command line, on PATH or in the folder of its extension', posixOnly, () => {
+  const agy = fakeBinary(join(sandbox, '.gemini', 'bin'), 'agy');
+  const find = (env, home) => detectHosts({ root: sandbox, env: { AIKIDO_EXTENSION_DIRS: '', ...env }, home }).hosts;
+  assert.deepEqual(find({ PATH: '' }, sandbox), [{ host: 'antigravity', evidence: [{ kind: 'binary', name: 'agy', path: agy }] }]);
+  const elsewhere = fakeBinary(join(sandbox, 'bin'), 'agy');
+  assert.equal(find({ PATH: join(sandbox, 'bin') }, sandbox)[0].evidence[0].path, elsewhere);
+  assert.deepEqual(find({ PATH: '' }, join(sandbox, 'nobody')), []);
+});
+
 test('single-host workspace markers and project-local binaries are evidence, shared markers stay hints', posixOnly, () => {
   mkdirSync(join(sandbox, '.kiro'));
   mkdirSync(join(sandbox, '.claude'));

@@ -40,6 +40,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Antigravity is detected by its command line `agy` (formerly Gemini CLI), on `PATH` or in `~/.gemini/bin`, where its VS Code extension installs it.
+
 ## [1.6.5] - 2026-12-31
 
 ### Added

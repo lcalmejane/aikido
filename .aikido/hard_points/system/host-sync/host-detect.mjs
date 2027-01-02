@@ -15,7 +15,8 @@ export const HOST_SIGNALS = Object.freeze({
   // In VS Code, Codex ships as the "openai.chatgpt" extension and exposes no `codex` binary on PATH.
   codex: { binaries: ['codex'], extensions: [/^openai\.chatgpt-\d/i] },
   'kiro-cli': { binaries: ['kiro-cli', 'kiro'] },
-  antigravity: { binaries: ['antigravity'] },
+  // Gemini CLI became Antigravity (`agy`); its VS Code extension installs it in its own folder, outside PATH.
+  antigravity: { binaries: ['antigravity', 'agy'], folders: ['.gemini/bin'] },
   'zoo-code': { extensions: [/^zoocodeorganization\.zoo-code-\d/i] },
   // Windsurf became Devin Desktop; Cursor became Grok Build (its project files keep the .cursor/ folder).
   devin: { binaries: ['devin', 'windsurf'] },
@@ -132,7 +133,8 @@ function installedExtensions(env, home) {
  *   distribution catalog; when absent every host known to HOST_SIGNALS is considered
  */
 export function detectHosts({
-  root, env = process.env, home = homedir(), platform = process.platform, catalog,
+  root, env = process.env, platform = process.platform,
+  home = (platform === 'win32' ? env.USERPROFILE : env.HOME) || homedir(), catalog,
 } = {}) {
   const usable = (host) => (catalog ? Boolean(catalog.hosts?.[host]?.enabled && catalog.hosts[host].workspace) : host in HOST_SIGNALS);
   const extensions = installedExtensions(env, home);
@@ -142,7 +144,8 @@ export function detectHosts({
     if (!usable(host)) continue;
     const evidence = [];
     for (const binary of signals.binaries ?? []) {
-      const path = findExecutable(binary, { env, platform });
+      const own = (signals.folders ?? []).map((folder) => join(home, ...folder.split('/'))).join(delimiter);
+      const path = findExecutable(binary, { env, platform }) ?? (own ? findExecutable(binary, { env: { ...env, PATH: own }, platform }) : null);
       if (path) {
         evidence.push({ kind: 'binary', name: binary, path });
         continue;
